@@ -1,0 +1,16 @@
+<template>
+  <main>
+    <h1>Partial Prerendering</h1>
+    <p>The shell arrives immediately; the activity feed streams in later.</p>
+    <Defer id="activity">
+      <ul>
+        <li v-for="(row, i) in rows" :key="i">{{ row }}</li>
+      </ul>
+      <template #fallback><p>Loading activity…</p></template>
+      <template #error><p>Activity is unavailable.</p></template>
+    </Defer>
+  </main>
+</template>
+<script>
+export default { data() { return { rows: [] }; } };
+</script>

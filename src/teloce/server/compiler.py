@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 
+import re
+
 from teloce.ast.nodes import (
     ElementNode,
     TextNode,
@@ -16,14 +18,20 @@ from teloce.server.expressions import compile_expression
 from teloce.sfc.parser import SFCParser
 from teloce.css.hashing import HashGenerator
 
+# Programs without a deferred boundary keep version 1 and render byte-identically.
+# A program that contains `<Defer>` is version 2 so a renderer that does not know
+# the `defer` op rejects the artifact instead of dropping boundary content.
 VERSION = 1
+DEFER_VERSION = 2
+DEFER_TAG = "defer"
+DEFER_ID = re.compile(r"^[A-Za-z_][A-Za-z0-9_-]*$")
 
 
 class SSRCompileError(ValueError):
-    def __init__(self, message, *, filename, line=1, column=1):
+    def __init__(self, message, *, filename, line=1, column=1, code="SSR_UNSUPPORTED"):
         self.diagnostic = {
             "category": "compile",
-            "code": "SSR_UNSUPPORTED",
+            "code": code,
             "message": message,
             "component": filename,
             "line": line,
@@ -32,7 +40,16 @@ class SSRCompileError(ValueError):
         super().__init__(f"{filename}:{line}:{column}: {message}")
 
 
-def compile_program(source, filename="<input>", *, components=None):
+def mentions_request(encoded):
+    """Whether an expression tree reads the server-only ``request`` scope."""
+    if isinstance(encoded, dict):
+        return any(mentions_request(item) for item in encoded.values())
+    if isinstance(encoded, list):
+        return any(mentions_request(item) for item in encoded)
+    return encoded == "request"
+
+
+def compile_program(source, filename="<input>", *, components=None, cacheable=False):
     parser = SFCParser({"html_mode": True})
     component = parser.parse(source, filename)
     if component is None:
@@ -44,6 +61,7 @@ def compile_program(source, filename="<input>", *, components=None):
         if component.style.scoped
         else None
     )
+    deferred = []
 
     def column(node):
         return (node.column or 1) + (
@@ -61,7 +79,36 @@ def compile_program(source, filename="<input>", *, components=None):
                 column=column(node),
             ) from error
 
-    def encode(node):
+    def require_top_level_defer(node, *, in_list=False, in_condition=False):
+        location = {
+            "line": (node.line or 1) + offset,
+            "column": column(node),
+        }
+        tag = getattr(node, "tag", None) or getattr(node, "name", None)
+        if isinstance(tag, str) and tag.lower() == DEFER_TAG and (in_list or in_condition):
+            raise SSRCompileError(
+                "<Defer> is only allowed at the top level of a template",
+                filename=filename,
+                code="SSR_DEFER_SCOPE",
+                **location,
+            )
+        child_list = isinstance(node, ForNode)
+        child_condition = isinstance(node, IfNode)
+        for child in getattr(node, "children", []):
+            require_top_level_defer(
+                child,
+                in_list=in_list or child_list,
+                in_condition=in_condition or child_condition,
+            )
+        for child in getattr(node, "else_children", []):
+            require_top_level_defer(child, in_list=in_list, in_condition=True)
+
+    def encode(node, *, boundary=False):
+        """Encode one node.
+
+        ``boundary`` marks the subtree of one boundary, so a `<Defer>` inside
+        it can be rejected as nested.
+        """
         location = {"line": (node.line or 1) + offset, "column": column(node)}
         record = {"location": location}
         children = lambda nodes: [encode(item) for item in nodes]
@@ -119,6 +166,8 @@ def compile_program(source, filename="<input>", *, components=None):
             attributes = dict(
                 node.props if isinstance(node, ComponentNode) else node.attributes
             )
+            if tag.lower() == DEFER_TAG:
+                return encode_defer(node, attributes, boundary=boundary)
             if tag == "slot":
                 return {
                     **record,
@@ -209,9 +258,91 @@ def compile_program(source, filename="<input>", *, components=None):
             **location,
         )
 
+    def encode_defer(node, attributes, *, boundary):
+        location = {"line": (node.line or 1) + offset, "column": column(node)}
+        if boundary:
+            raise SSRCompileError(
+                "<Defer> cannot contain another <Defer>",
+                filename=filename,
+                code="SSR_DEFER_SCOPE",
+                **location,
+            )
+        identifier = attributes.pop("id", None)
+        if not identifier:
+            raise SSRCompileError(
+                "<Defer> requires an id", filename=filename, code="SSR_DEFER_ID", **location
+            )
+        if not DEFER_ID.match(identifier):
+            raise SSRCompileError(
+                f"<Defer> id {identifier!r} must start with a letter or underscore and "
+                "contain only letters, digits, '-' and '_'",
+                filename=filename,
+                code="SSR_DEFER_ID",
+                **location,
+            )
+        if identifier in deferred:
+            raise SSRCompileError(
+                f"Duplicate <Defer> id {identifier!r}",
+                filename=filename,
+                code="SSR_DEFER_DUPLICATE",
+                **location,
+            )
+        for name in attributes:
+            if name.startswith(":") or name.startswith("v-") or name.startswith("@"):
+                raise SSRCompileError(
+                    "<Defer> accepts only static attributes",
+                    filename=filename,
+                    code="SSR_DEFER_ATTRIBUTE",
+                    **location,
+                )
+        fallback = []
+        errors = []
+        content = []
+        for child in node.children:
+            if isinstance(child, ElementNode) and child.tag.lower() == "template":
+                names = [name for name in child.attributes if name in {"fallback", "error"}]
+                if names:
+                    target = {"fallback": fallback, "error": errors}[names[0]]
+                    if target:
+                        raise SSRCompileError(
+                            f"<Defer> id {identifier!r} has more than one #{names[0]} template",
+                            filename=filename,
+                            code="SSR_DEFER_TEMPLATE",
+                            **location,
+                        )
+                    for item in child.children:
+                        target.append(encode(item))
+                    continue
+            content.append(encode(child, boundary=True))
+        if cacheable and any(
+            mentions_request(item) for item in [*content, *fallback, *errors]
+        ):
+            raise SSRCompileError(
+                "A cacheable shell cannot read request data; serve that value from a loader",
+                filename=filename,
+                code="SSR_DEFER_CACHE",
+                **location,
+            )
+        deferred.append(identifier)
+        return {
+            **{"location": location},
+            "op": "defer",
+            "id": identifier,
+            "attributes": attributes,
+            "children": content,
+            "fallback": fallback,
+            "error": errors,
+        }
+
+    # Version 1 only allows a boundary at the top level of a template: a row or
+    # a conditional branch has no stable id in the shell the client receives.
+    for item in component.template:
+        require_top_level_defer(item)
+    nodes = [encode(item) for item in component.template]
     return {
-        "version": VERSION,
+        "version": DEFER_VERSION if deferred else VERSION,
         "component": filename,
-        "nodes": [encode(node) for node in component.template],
+        "nodes": nodes,
         "imports": imports,
+        **({"cacheable": True} if cacheable else {}),
     }

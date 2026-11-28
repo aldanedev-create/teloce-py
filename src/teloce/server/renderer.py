@@ -16,6 +16,10 @@ from urllib.parse import urlsplit
 
 from teloce.ast.elements import VOID_ELEMENTS
 from teloce.server.expressions import UNDEFINED, evaluate, string, truthy
+from teloce.server.document import build_stream_document
+
+# Version 1 has no deferred boundaries; version 2 adds the `defer` op.
+PROGRAM_VERSIONS = (1, 2)
 
 
 @dataclass(frozen=True)
@@ -26,6 +30,9 @@ class RenderResult:
     diagnostics: tuple[dict, ...] = ()
     head: tuple[str, ...] = ()
     csp_nonce: str | None = None
+    # Deferred boundary ids in author order. Empty for a version 1 program.
+    deferred: tuple[str, ...] = ()
+    entry: str | None = None
 
 
 @dataclass(frozen=True)
@@ -174,6 +181,7 @@ class Renderer:
         self._cache_times = {}
         self._cache_bytes = 0
         self.max_output = max_output
+        self.max_boundary_output = max_output
         self.max_iterations = max_iterations
         loaded = {}
         for entry, item in self.entries.items():
@@ -182,7 +190,7 @@ class Renderer:
             if path not in loaded:
                 loaded[path] = json.loads(path.read_text())
             program = loaded[path]
-            if program.get("version") != 1:
+            if program.get("version") not in PROGRAM_VERSIONS:
                 raise ValueError("Unsupported SSR artifact version")
             self.programs[entry] = program
 
@@ -208,6 +216,53 @@ class Renderer:
             else:
                 self._cache.move_to_end(cache_key)
                 return self._cache[cache_key]
+        program = self.programs[entry]
+        scope = {
+            **data,
+            **({"request": request_data} if request_data is not None else {}),
+        }
+        parts, head_parts = self._interpret(
+            program, program["nodes"], scope, (entry,), request_data
+        )
+        assets = []
+        visited = set()
+
+        def collect_assets(name):
+            if name in visited:
+                return
+            visited.add(name)
+            assets.extend(self.entries[name].get("assets", []))
+            for child in self.programs[name].get("imports", {}).values():
+                collect_assets(child)
+
+        collect_assets(entry)
+        result = RenderResult(
+            "".join(parts),
+            payload,
+            tuple(dict.fromkeys(assets)),
+            head=tuple(head_parts),
+            csp_nonce=request.csp_nonce if isinstance(request, SSRRequest) else None,
+            deferred=tuple(self.deferred_ids(entry)),
+            entry=entry,
+        )
+        if self.cache_size:
+            self._cache[cache_key] = result
+            self._cache_times[cache_key] = time.monotonic()
+            self._cache_bytes += len(result.html.encode()) + len(payload.encode())
+            while len(self._cache) > self.cache_size or self._cache_bytes > 8_000_000:
+                removed_key, removed = self._cache.popitem(last=False)
+                self._cache_times.pop(removed_key, None)
+                self._cache_bytes -= len(removed.html.encode()) + len(
+                    removed.props_json.encode()
+                )
+        return result
+
+    def _interpret(self, program, nodes, scope, stack, request_data=None):
+        """Run validated instructions and return (body parts, head parts).
+
+        One implementation serves the shell and each deferred boundary, so
+        escaping, iteration, nesting and output limits cannot diverge.
+        """
         parts = []
         head_parts = []
         active_parts = parts
@@ -383,6 +438,57 @@ class Renderer:
                             if is_head:
                                 head_parts.append("".join(active_parts))
                             active_parts = previous_parts
+                    elif op == "defer":
+                        # The shell carries only the envelope: fallback markup
+                        # in an inert template, and the props this boundary's
+                        # hydration needs. Boundary content is rendered later,
+                        # when its loader answers, and never joins props_json.
+                        extra = "".join(
+                            attribute(name, value)
+                            for name, value in node["attributes"].items()
+                            if name != "hidden"
+                        )
+                        local = {
+                            "id": node["id"],
+                            "state": "pending",
+                            "shell": public_data(
+                                {
+                                    key: value
+                                    for key, value in scope.items()
+                                    if key not in {"request", "index"}
+                                }
+                            ),
+                        }
+                        write(
+                            '<div data-teloce-defer="'
+                            + html.escape(node["id"], quote=True)
+                            + '" data-teloce-defer-state="pending"'
+                            + extra
+                            + ' hidden="">'
+                        )
+                        # The fallback lives inside an inert template so it
+                        # cannot run or flash before the host flushes.
+                        previous_parts = active_parts
+                        active_parts = []
+                        try:
+                            render_nodes(node["fallback"], local, program, stack, slots)
+                            fallback_html = "".join(active_parts)
+                        finally:
+                            active_parts = previous_parts
+                        write(
+                            '<template data-teloce-defer-fallback>'
+                            + fallback_html
+                            + "</template>"
+                        )
+                        # A data block, not a script: an unknown type is never
+                        # executed, and the JSON escapes "<" so it cannot close
+                        # the element early.
+                        write(
+                            '<script type="application/json" data-teloce-defer-props>'
+                            + props_json({"__teloce_shell": local["shell"]})
+                            + "</script>"
+                        )
+                        write("</div>")
                     else:
                         raise ValueError("Unknown SSR instruction")
                 except SSRRenderError:
@@ -400,42 +506,78 @@ class Renderer:
                         location=node.get("location"),
                     ) from error
 
-        program = self.programs[entry]
+        render_nodes(nodes, scope, program, stack)
+        return parts, head_parts
+
+    def deferred_ids(self, entry):
+        """Boundary ids declared by one program, in author order."""
+        found = []
+
+        def walk(nodes):
+            for node in nodes:
+                if node.get("op") == "defer":
+                    found.append(node["id"])
+                else:
+                    walk(node.get("children", []))
+
+        walk(self.programs[entry]["nodes"])
+        return found
+
+    def boundary_node(self, entry, identifier):
+        """Find one boundary declaration, or raise a clear error."""
+        if identifier not in self.deferred_ids(entry):
+            raise ValueError(f"Unknown deferred boundary: {identifier}")
+        found = []
+
+        def walk(nodes):
+            for node in nodes:
+                if node.get("op") == "defer" and node["id"] == identifier:
+                    found.append(node)
+                else:
+                    walk(node.get("children", []))
+
+        walk(self.programs[entry]["nodes"])
+        return found[0]
+
+    def boundary_props(self, entry, identifier, data, *, shell=None):
+        """Validate one boundary's own props and return the public JSON string."""
+        self.boundary_node(entry, identifier)
+        if data is not None and type(data) is not dict:
+            raise ValueError("SSR public props must be a plain JSON object")
+        return props_json(public_data({} if data is None else data))
+
+    def render_boundary(self, entry, identifier, data, *, shell=None):
+        """Render one boundary's content with its own props.
+
+        The result is the escaped fragment the host streams inside the
+        boundary envelope. ``shell`` values are visible to the boundary, but
+        they never include ``request`` and they are not merged back into the
+        page props.
+        """
+        node = self.boundary_node(entry, identifier)
+        if shell is not None and type(shell) is not dict:
+            raise ValueError("SSR shell values must be a plain JSON object")
         scope = {
-            **data,
-            **({"request": request_data} if request_data is not None else {}),
+            **public_data(shell or {}),
+            **public_data({} if data is None else data),
         }
-        render_nodes(program["nodes"], scope, program, (entry,))
-        assets = []
-        visited = set()
+        program = self.programs[entry]
+        parts, _head = self._interpret(program, node["children"], scope, (entry,), None)
+        return "".join(parts)
 
-        def collect_assets(name):
-            if name in visited:
-                return
-            visited.add(name)
-            assets.extend(self.entries[name].get("assets", []))
-            for child in self.programs[name].get("imports", {}).values():
-                collect_assets(child)
-
-        collect_assets(entry)
-        result = RenderResult(
-            "".join(parts),
-            payload,
-            tuple(dict.fromkeys(assets)),
-            head=tuple(head_parts),
-            csp_nonce=request.csp_nonce if isinstance(request, SSRRequest) else None,
+    def render_nodes(self, entry, nodes, scope, *, shell=None):
+        """Render a fragment of one program with a validated scope."""
+        if shell is not None and type(shell) is not dict:
+            raise ValueError("SSR shell values must be a plain JSON object")
+        program = self.programs[entry]
+        parts, _head = self._interpret(
+            program,
+            nodes,
+            {**public_data(shell or {}), **public_data(scope or {})},
+            (entry,),
+            None,
         )
-        if self.cache_size:
-            self._cache[cache_key] = result
-            self._cache_times[cache_key] = time.monotonic()
-            self._cache_bytes += len(result.html.encode()) + len(payload.encode())
-            while len(self._cache) > self.cache_size or self._cache_bytes > 8_000_000:
-                removed_key, removed = self._cache.popitem(last=False)
-                self._cache_times.pop(removed_key, None)
-                self._cache_bytes -= len(removed.html.encode()) + len(
-                    removed.props_json.encode()
-                )
-        return result
+        return "".join(parts)
 
     def clear_cache(self, entry=None):
         """Invalidate all cached renders, or only renders for one entry."""
@@ -484,6 +626,223 @@ class Renderer:
             {**initial, **resolved},
             request=request,
         )
+
+    async def stream(
+        self,
+        entry,
+        context=None,
+        *,
+        request=None,
+        defer=None,
+        timeouts=None,
+        loader_concurrency=4,
+        chunk_size=65536,
+        cacheable=False,
+    ):
+        """Yield bytes: the shell first, then each boundary as it resolves.
+
+        The shell's status and headers must be fixed by the host before the
+        first chunk is sent; a boundary that fails can only change in-band
+        markup. ``defer`` maps declared boundary ids to Python loaders that
+        may be synchronous or awaitable. Each loader receives the public shell
+        scope; its result is validated by :func:`public_data` and is visible
+        only inside its own boundary.
+
+        Boundaries flush in completion order. Pending loaders are cancelled
+        if the consumer closes the generator (client disconnect).
+        """
+        if int(chunk_size) <= 0:
+            raise ValueError("SSR stream chunk_size must be positive")
+        if int(loader_concurrency) <= 0:
+            raise ValueError("loader_concurrency must be positive")
+        if context is not None and type(context) is not dict:
+            raise ValueError("SSR public props must be a plain JSON object")
+        shell_data = public_data({} if context is None else context)
+        request_data = _request_scope(request)
+        if cacheable and request_data is not None:
+            raise SSRRenderError(
+                "A cacheable shell cannot use request data", component=entry
+            )
+        defer = dict(defer or {})
+        timeouts = dict(timeouts or {})
+        declared = self.deferred_ids(entry)
+        for identifier in defer:
+            if identifier not in declared:
+                raise ValueError(f"Unknown deferred boundary: {identifier}")
+        result = self.render(
+            entry,
+            shell_data,
+            request=request,
+        )
+        shell = build_stream_document(self.root, self, result)
+        limit = self.max_output
+        total = 0
+
+        def emit(text_value):
+            nonlocal total
+            data = text_value.encode("utf-8")
+            total += len(data)
+            if total > limit:
+                raise ValueError("SSR output limit exceeded")
+            return data
+
+        size = int(chunk_size)
+        semaphore = asyncio.Semaphore(int(loader_concurrency))
+        pending = set()
+        finished = asyncio.Queue()
+        hard_error = object()
+
+        async def resolve(load, scope):
+            # Synchronous loaders (a DB driver, a file read) run on a worker
+            # thread so they cannot block the event loop, which would delay the
+            # shell flush and every other boundary. Async loaders stay on the
+            # loop: calling one here would create a coroutine we might never
+            # await if the consumer disconnects first.
+            if inspect.iscoroutinefunction(load):
+                return await load(scope)
+            value = await asyncio.to_thread(load, scope)
+            if inspect.iscoroutine(value):
+                try:
+                    return await value
+                except asyncio.CancelledError:
+                    value.close()
+                    raise
+            if inspect.isawaitable(value):
+                return await value
+            return value
+
+        async def run_loader(identifier, load):
+            await semaphore.acquire()
+            try:
+                scope = {**shell_data}
+                wait = timeouts.get(identifier)
+                if wait is None:
+                    resolved = await resolve(load, scope)
+                else:
+                    resolved = await asyncio.wait_for(
+                        resolve(load, scope), float(wait)
+                    )
+                if resolved is None:
+                    resolved = {}
+                if type(resolved) is not dict:
+                    raise ValueError("Loader data must resolve to a plain JSON object")
+                # Validation failures are hard errors: data that reaches the
+                # browser must always be the validated subset.
+                try:
+                    data = public_data(resolved)
+                except (ValueError, TypeError) as error:
+                    await finished.put((identifier, hard_error, error))
+                    return
+                await finished.put((identifier, data, None))
+            except asyncio.CancelledError:
+                raise
+            except (Exception, asyncio.TimeoutError) as error:
+                await finished.put((identifier, None, error))
+            finally:
+                semaphore.release()
+
+        # Start loaders before the first yield: they overlap the shell flush and
+        # cancel cleanly if the consumer stops after the first chunk.
+        missing = []
+        for identifier in declared:
+            load = defer.get(identifier)
+            if load is None:
+                missing.append(identifier)
+                continue
+            pending.add(asyncio.create_task(run_loader(identifier, load)))
+        try:
+            for offset in range(0, len(shell), size):
+                yield emit(shell[offset : offset + size])
+
+            for identifier in missing:
+                # No loader: hide the boundary instead of leaving a permanent
+                # fallback on screen forever.
+                escaped = html.escape(identifier, quote=True)
+                chunk = (
+                    '<template data-teloce-flush="'
+                    + escaped
+                    + '" data-teloce-defer-hidden></template>'
+                )
+                for offset in range(0, len(chunk), size):
+                    yield emit(chunk[offset : offset + size])
+
+            remaining = len(pending)
+            while remaining:
+                identifier, data, error = await finished.get()
+                remaining -= 1
+                if data is hard_error:
+                    raise error
+                node = self.boundary_node(entry, identifier)
+                failed = error is not None or data is None
+                if failed:
+                    fallback = node["error"]
+                    markup = self.render_nodes(
+                        entry, fallback, shell_data, shell=shell_data
+                    )
+                    if not markup:
+                        yield emit(
+                            '<template data-teloce-flush="'
+                            + html.escape(identifier, quote=True)
+                            + '" data-teloce-defer-hidden></template>'
+                        )
+                        continue
+                    attribute = ' data-teloce-defer-error=""'
+                else:
+                    markup = self.render_boundary(
+                        entry, identifier, data, shell=shell_data
+                    )
+                    attribute = ""
+                if len(markup.encode("utf-8")) > self.max_boundary_output:
+                    raise ValueError("SSR boundary output limit exceeded")
+                props = self.boundary_props(
+                    entry,
+                    identifier,
+                    {} if failed else data,
+                    shell=shell_data,
+                )
+                escaped_id = html.escape(identifier, quote=True)
+                chunk = (
+                    '<template data-teloce-flush="'
+                    + escaped_id
+                    + '"'
+                    + attribute
+                    + ">"
+                    + markup
+                    + "</template>"
+                    '<script type="application/json" data-teloce-flush-props="'
+                    + escaped_id
+                    + '">'
+                    + props
+                    + "</script>"
+                )
+                nonce = (
+                    request.csp_nonce
+                    if isinstance(request, SSRRequest) and request.csp_nonce
+                    else None
+                )
+                nonce_attr = (
+                    ' nonce="' + html.escape(nonce, quote=True) + '"' if nonce else ""
+                )
+                client = self.entries[entry].get("client", "")
+                chunk += (
+                    '<script type="module"'
+                    + nonce_attr
+                    + ">import { registerBoundary } from '/boundaries.js';"
+                    + "import { hydrateBoundary } from "
+                    + json.dumps("/" + client).replace("<", "\\u003c")
+                    + ";registerBoundary("
+                    + json.dumps(identifier)
+                    + ", (props, el) => hydrateBoundary("
+                    + json.dumps(identifier)
+                    + ", el, props));</script>"
+                )
+                for offset in range(0, len(chunk), size):
+                    yield emit(chunk[offset : offset + size])
+        finally:
+            for task in pending:
+                task.cancel()
+            if pending:
+                await asyncio.gather(*pending, return_exceptions=True)
 
     async def render_stream(
         self,

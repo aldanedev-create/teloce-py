@@ -2,7 +2,14 @@
 
 ### Added
 
+<<<<<<< ours
 - Optional in-memory builds: `teloce.build.memory.build_in_memory(root)` builds into a temporary folder, keeps the files in memory and deletes the folder, so no `dist/` is left behind. `MemoryBuild.wsgi_app()` and `.asgi_app()` serve the files (known paths only, MIME types, ETag/304, `nosniff`). Disk stays the default; `teloce build` always writes to disk.
+=======
+- **Partial Prerendering (PPR).** Mark a top-level region with `<Defer id="…">` and stream it from a Python loader with `Renderer.stream()`. The shell flushes first; boundaries arrive as inert templates and hydrate once with their own props. Builds emit a static shell and boundary list in the manifest. Includes dependency-free ASGI and WSGI adapters (Flask, Django), freshness helpers, a runnable `examples/ppr-streaming/` app and real-browser tests under a strict CSP. `render_stream()` is unchanged. See `docs/ppr-design.md`.
+
+- **WSGI streaming adapter.** `teloce.adapters.wsgi.stream_wsgi()` returns a Flask/Django response body that streams PPR pages without buffering, and `render_all()` is the synchronous wait-for-all mode for crawlers. No new dependency.
+
+>>>>>>> theirs
 - `teloce create` now writes `AGENTS.md`, `CLAUDE.md` and an offline copy of the reference docs (`docs/teloce/`, with a task index and a known-issues list) into every new project. Use `--no-ai-docs` to skip them.
 - New `teloce ai-docs` command that adds or refreshes those files in an existing project (`--backend`, `--force`, `--no-docs`).
 - `AGENTS.md` and `CLAUDE.md` for contributors to this repository, and `scripts/sync_ai_docs.py` to keep the shipped doc copies in sync.
@@ -13,6 +20,7 @@
 
 ### Fixed
 
+- A synchronous boundary loader no longer blocks the event loop. A loader doing blocking I/O delayed the shell flush, its own boundary and every other stream on the loop; loaders now run on a worker thread in both the ASGI and WSGI adapters. Async loaders keep running on the loop.
 - `v-scrolly` now finds steps that are rendered after the container is bound (`v-for`, `v-if`, async data). It watches for new steps and binds again.
 - `teloce typecheck` no longer reports `TS2440` for an explicitly imported signal helper in a TypeScript script, and a bad import is reported once instead of twice (the duplicate at 1:1 is dropped).
 - `v-model` on a `<select>` now picks up the current value when its `<option>` elements are rendered later.

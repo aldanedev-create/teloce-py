@@ -575,7 +575,43 @@ class Builder:
                 ssr_entries[compiled_client] = ssr_entries[source]
                 ssr_entries[stable_client] = ssr_entries[source]
         if ssr_entries:
+            # Write a preliminary manifest so a Renderer can resolve the
+            # artifacts, then emit a static shell for every program that
+            # declares a deferred boundary.
             results['ssr'] = {'version': 1, 'entries': ssr_entries}
+            self.writer.write_json(
+                self.out_dir / 'manifest.json',
+                self.manifest.generate(results, self.out_dir),
+            )
+            try:
+                from teloce.server import Renderer, SSRRequest
+                from teloce.server.document import build_stream_document
+
+                renderer = Renderer(self.out_dir)
+                for source, item in list(ssr_entries.items()):
+                    program = renderer.programs.get(source)
+                    if program is None or program.get('version') != 2:
+                        item['program_version'] = 1
+                        item['deferred'] = []
+                        continue
+                    item['program_version'] = 2
+                    item['deferred'] = renderer.deferred_ids(source)
+                    shell_name = str(Path(source).with_suffix('.shell.html'))
+                    result = renderer.render(source, {}, request=SSRRequest())
+                    (self.out_dir / shell_name).write_text(
+                        build_stream_document(self.out_dir, renderer, result),
+                        encoding='utf-8',
+                    )
+                    item['shell'] = shell_name
+                    results['files'].append({
+                        'input': source,
+                        'output': shell_name,
+                        'size': (self.out_dir / shell_name).stat().st_size,
+                    })
+            except (ValueError, KeyError, OSError):
+                # A build with inconsistent SSR artifacts should still report
+                # its own diagnostics rather than fail here.
+                pass
         manifest = self.manifest.generate(results, self.out_dir)
         self.writer.write_json(self.out_dir / 'manifest.json', manifest)
         report_path = self.options.get('report')

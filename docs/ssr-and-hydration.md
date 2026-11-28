@@ -123,3 +123,61 @@ Flaxon's adapter adds the development overlay, source-map resolution and dashboa
 ## Legacy compatibility
 
 `ssr: "legacy"` retains Jinax/Jinja `.html` artifacts. Existing `teloce.ssr.render_ssr()` remains a legacy adapter and does not acquire the explicit hydration contract. The new `ssr: true` build uses AST programs. `teloce build --static` retains legacy output unless `ssr` is explicitly configured. Migrate a host to `teloce.server.Renderer` before switching its artifact reader.
+
+## Partial Prerendering (PPR)
+
+For pages where one region is slow or per-request, mark it with `<Defer>` at the top level of a template and give it a stable id:
+
+```html
+<Defer id="activity">
+  <ul><li v-for="row in rows">{{ row }}</li></ul>
+  <template #fallback><p>Loading activity…</p></template>
+  <template #error><p>Activity is unavailable.</p></template>
+</Defer>
+```
+
+Build as usual. A program that contains a boundary is version 2; older renderers reject it rather than silently dropping content. The build writes `dist/ui/App.shell.html` and records the shell path and boundary ids in the manifest, so the shell can be served from disk or a CDN.
+
+Stream a page from a Python host:
+
+```python
+async for chunk in renderer.stream(
+    "ui/App.html",
+    {"title": "Home"},
+    defer={"activity": load_activity},
+    request=SSRRequest(path="/", csp_nonce=nonce),
+    timeouts={"activity": 2.0},
+):
+    ...  # write bytes to the response
+```
+
+The shell is flushed first. Each loader receives the public shell scope, resolves independently, and is validated with the same `public_data` rules as `server_data`. Its result is visible only inside its own boundary and is never merged into the page props. Boundaries arrive in completion order as inert `<template>` payloads with their own JSON props blocks; the nonce-aware module in `boundaries.js` swaps the fallback and hydrates that subtree once. A timeout or loader failure renders the `#error` fallback, or hides the boundary when none is authored.
+
+Loaders run under `loader_concurrency` (default 4) with per-boundary `timeouts`. Closing the stream cancels them. Per-boundary and total output caps apply on top of the existing SSR limits. `<Defer>` is rejected inside `v-for`, `v-if` or another `<Defer>`; ids must be unique.
+
+**Headers and status code are fixed when the shell flushes.** A boundary that fails later can only change in-band markup. Decide any header that depends on request or loader data before the first byte.
+
+For ASGI hosts, `teloce.adapters.asgi.stream_response()` drives the stream with no framework dependency and sets `Content-Type`, `Cache-Control: no-cache` and `X-Accel-Buffering: no`. `wait_for_all()` buffers everything for crawlers. See `examples/ppr-streaming/` for a runnable app with a slow loader.
+
+For WSGI hosts, `teloce.adapters.wsgi.stream_wsgi()` returns a body that yields bytes, with the same headers:
+
+```python
+# Flask
+body = stream_wsgi(renderer, "ui/App.html", {}, defer={"feed": load_feed})
+return Response(body, status=200, headers=dict(body.headers))
+
+# Django
+body = stream_wsgi(renderer, "ui/App.html", {}, defer={"feed": load_feed})
+response = StreamingHttpResponse(body, status=200)
+for name, value in body.headers:
+    response[name] = value
+return response
+```
+
+Each response runs its own event loop on a worker thread, so a synchronous loader that blocks delays only its own request. Loaders do not run on the request thread: read what you need from the shell scope the loader receives, or close over it, instead of relying on `flask.request`, `flask.g` or a thread-local session. `render_all()` is the synchronous `wait_for_all()` twin for crawlers and exporters.
+
+A synchronous loader is called on a worker thread, never on the event loop, in both adapters: a blocking driver would otherwise hold up the shell flush and every other render on that loop. Per-boundary `timeouts` cancel the wait, but a synchronous call that has already started keeps running until it returns.
+
+`Renderer.render_stream()` is unchanged: it still slices a completed render and is not progressive. Freshness helpers in `teloce.server.freshness` format `Cache-Control`, compute ETags and check `If-None-Match`; `revalidate()` refuses request data for a shell marked cacheable. Invalidate cached entries with `clear_cache(entry)`.
+
+The full protocol, decisions and assumptions are in `docs/ppr-design.md`.

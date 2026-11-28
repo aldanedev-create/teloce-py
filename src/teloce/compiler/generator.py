@@ -505,7 +505,7 @@ class Generator:
         self.indent_level -= 1
         lines.append('};')
         lines.append('')
-        lines.extend(self._generate_runtime(component, template_code, style_code))
+        lines.extend(self._generate_runtime(component, template_code, style_code, nodes))
         lines.append('export default __component;')
         
         code = '\n'.join(lines)
@@ -794,6 +794,7 @@ class Generator:
         component: Component,
         template_code: str,
         style_code: str = "",
+        nodes=None,
     ) -> List[str]:
         """Generate a dependency-free browser mount function.
 
@@ -817,6 +818,8 @@ class Generator:
         component_map = ', '.join(f'{json.dumps(name)}: {name}' for name in imports)
         custom_filters = self._generate_js_filters()
         shared_runtime_import = self.options.get("shared_runtime_import")
+        boundary_templates = self._boundary_templates(nodes or [])
+        boundary_literal = json.dumps(boundary_templates, ensure_ascii=False)
         if shared_runtime_import:
             # A project build emits one shared compiled-component renderer.
             # Keep each component module limited to its definition, template,
@@ -840,6 +843,13 @@ class Generator:
                 f'__runtimeOptions.sourceLocations = {json.dumps(self._source_locations(component))};',
                 'export const mount = (target, props = {}, options = {}) => __teloceCreateCompiledComponent(__component, { ...__runtimeOptions, ...options, props }).mount(target, props);',
                 'export const hydrate = (target, props = {}) => mount(target, props, { hydrate: true });',
+                f'const __boundaryTemplates = {boundary_literal};',
+                'export const hydrateBoundary = (id, target, props = {}) => {',
+                '  const template = __boundaryTemplates[id];',
+                '  if (template === undefined) throw new Error("Unknown deferred boundary: " + id);',
+                '  const options = { ...__runtimeOptions, template, props };',
+                '  return __teloceCreateCompiledComponent(__component, options).mount(target, props);',
+                '};',
                 '__component.hydrate = hydrate',
                 'export const createApp = mount;',
                 '__component.mount = mount;',
@@ -1431,6 +1441,31 @@ class Generator:
             bindings.append(literal)
         return json.dumps(plan, ensure_ascii=False)[:-1] + ', "bindings": [' + ', '.join(bindings) + ']}'
 
+    def _boundary_templates(self, nodes: List[ASTNode]) -> dict:
+        """Client template strings for top-level <Defer> regions."""
+        templates = {}
+
+        def walk(items):
+            for node in items:
+                tag = getattr(node, "tag", None)
+                if isinstance(node, ElementNode) and isinstance(tag, str) and tag.lower() == "defer":
+                    identifier = node.attributes.get("id")
+                    if identifier:
+                        content = [
+                            child
+                            for child in node.children
+                            if not (
+                                isinstance(child, ElementNode)
+                                and getattr(child, "tag", "").lower() == "template"
+                            )
+                        ]
+                        templates[identifier] = self._generate_template(content)
+                else:
+                    walk(getattr(node, "children", []) or [])
+
+        walk(nodes)
+        return templates
+
     def _generate_template(self, nodes: List[ASTNode]) -> str:
         """Generate template code from AST nodes."""
         result = []
@@ -1462,6 +1497,17 @@ class Generator:
         tag = node.tag
         attrs = []
         direct_binding_ids = []
+
+        if tag.lower() == "defer":
+            # The server renders a deferred region as a div. Keep the client
+            # template the same shape and mark it as a boundary so root
+            # hydration does not reconcile a streamed subtree.
+            tag = "div"
+            identifier = node.attributes.get("id", "")
+            attrs.append(
+                'data-teloce-defer="' + html.escape(identifier, quote=True) + '"'
+            )
+            attrs.append("data-teloce-ssr-boundary")
 
         dynamic_expression = None
         if tag.lower() == "component":
