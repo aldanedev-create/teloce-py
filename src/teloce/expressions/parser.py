@@ -4,13 +4,22 @@ Expression parser - builds AST from tokens.
 Parses JavaScript expressions into an Abstract Syntax Tree.
 """
 
-from typing import List, Optional, Any, Dict, Tuple
-from teloce.expressions.lexer import Token, TokenType
+from typing import cast
+
 from teloce.expressions.ast import (
-    ExpressionNode, IdentifierNode, LiteralNode, BinaryNode,
-    UnaryNode, CallNode, MemberNode, ArrayNode, ObjectNode,
-    TernaryNode, AssignmentNode
+    ArrayNode,
+    AssignmentNode,
+    BinaryNode,
+    CallNode,
+    ExpressionNode,
+    IdentifierNode,
+    LiteralNode,
+    MemberNode,
+    ObjectNode,
+    TernaryNode,
+    UnaryNode,
 )
+from teloce.expressions.lexer import Token, TokenType
 
 
 class ExpressionParser:
@@ -21,11 +30,11 @@ class ExpressionParser:
     """
     
     def __init__(self):
-        self.tokens: List[Token] = []
+        self.tokens: list[Token] = []
         self.position = 0
-        self.errors: List[str] = []
+        self.errors: list[str] = []
     
-    def parse(self, tokens: List[Token]) -> Optional[ExpressionNode]:
+    def parse(self, tokens: list[Token]) -> ExpressionNode | None:
         """Parse tokens into an expression AST."""
         self.tokens = tokens
         self.position = 0
@@ -45,11 +54,11 @@ class ExpressionParser:
         
         return result
     
-    def _parse_expression(self) -> Optional[ExpressionNode]:
+    def _parse_expression(self) -> ExpressionNode | None:
         """Parse an expression."""
         return self._parse_assignment()
     
-    def _parse_assignment(self) -> Optional[ExpressionNode]:
+    def _parse_assignment(self) -> ExpressionNode | None:
         """Parse an assignment expression."""
         left = self._parse_logical_or()
         
@@ -70,71 +79,71 @@ class ExpressionParser:
         
         return left
     
-    def _parse_logical_or(self) -> Optional[ExpressionNode]:
+    def _parse_logical_or(self) -> ExpressionNode | None:
         """Parse a logical OR expression."""
         left = self._parse_nullish()
         
         while self._match(TokenType.OR):
             right = self._parse_nullish()
             if right:
-                left = BinaryNode(left, '||', right)
+                left = BinaryNode(cast(ExpressionNode, left), '||', right)
         
         return left
 
-    def _parse_nullish(self) -> Optional[ExpressionNode]:
+    def _parse_nullish(self) -> ExpressionNode | None:
         """Parse JavaScript's nullish-coalescing operator."""
         left = self._parse_logical_and()
         while self._match(TokenType.NULLISH):
             right = self._parse_logical_and()
             if right:
-                left = BinaryNode(left, '??', right)
+                left = BinaryNode(cast(ExpressionNode, left), '??', right)
         return left
     
-    def _parse_logical_and(self) -> Optional[ExpressionNode]:
+    def _parse_logical_and(self) -> ExpressionNode | None:
         """Parse a logical AND expression."""
         left = self._parse_bitwise_or()
         
         while self._match(TokenType.AND):
             right = self._parse_bitwise_or()
             if right:
-                left = BinaryNode(left, '&&', right)
+                left = BinaryNode(cast(ExpressionNode, left), '&&', right)
         
         return left
     
-    def _parse_bitwise_or(self) -> Optional[ExpressionNode]:
+    def _parse_bitwise_or(self) -> ExpressionNode | None:
         """Parse a bitwise OR expression."""
         left = self._parse_bitwise_xor()
         
         while self._match(TokenType.BITWISE_OR):
             right = self._parse_bitwise_xor()
             if right:
-                left = BinaryNode(left, '|', right)
+                left = BinaryNode(cast(ExpressionNode, left), '|', right)
         
         return left
     
-    def _parse_bitwise_xor(self) -> Optional[ExpressionNode]:
+    def _parse_bitwise_xor(self) -> ExpressionNode | None:
         """Parse a bitwise XOR expression."""
         left = self._parse_bitwise_and()
         
         while self._match(TokenType.BITWISE_XOR):
             right = self._parse_bitwise_and()
             if right:
-                left = BinaryNode(left, '^', right)
+                left = BinaryNode(cast(ExpressionNode, left), '^', right)
         
         return left
     
-    def _parse_bitwise_and(self) -> Optional[ExpressionNode]:
+    def _parse_bitwise_and(self) -> ExpressionNode | None:
         """Parse a bitwise AND expression."""
         left = self._parse_equality()
         
         while self._match(TokenType.BITWISE_AND):
             right = self._parse_equality()
             if right:
-                left = BinaryNode(left, '&', right)
+                left = BinaryNode(cast(ExpressionNode, left), '&', right)
         
         return left
     
-    def _parse_equality(self) -> Optional[ExpressionNode]:
+    def _parse_equality(self) -> ExpressionNode | None:
         """Parse an equality expression."""
         left = self._parse_comparison()
         
@@ -142,25 +151,25 @@ class ExpressionParser:
             if self._match(TokenType.STRICT_EQUAL):
                 right = self._parse_comparison()
                 if right:
-                    left = BinaryNode(left, '===', right)
+                    left = BinaryNode(cast(ExpressionNode, left), '===', right)
             elif self._match(TokenType.STRICT_NOT_EQUAL):
                 right = self._parse_comparison()
                 if right:
-                    left = BinaryNode(left, '!==', right)
+                    left = BinaryNode(cast(ExpressionNode, left), '!==', right)
             elif self._match(TokenType.EQUAL_EQUAL):
                 right = self._parse_comparison()
                 if right:
-                    left = BinaryNode(left, '==', right)
+                    left = BinaryNode(cast(ExpressionNode, left), '==', right)
             elif self._match(TokenType.NOT_EQUAL):
                 right = self._parse_comparison()
                 if right:
-                    left = BinaryNode(left, '!=', right)
+                    left = BinaryNode(cast(ExpressionNode, left), '!=', right)
             else:
                 break
         
         return left
     
-    def _parse_comparison(self) -> Optional[ExpressionNode]:
+    def _parse_comparison(self) -> ExpressionNode | None:
         """Parse a comparison expression."""
         left = self._parse_shift()
         
@@ -168,25 +177,25 @@ class ExpressionParser:
             if self._match(TokenType.GREATER):
                 right = self._parse_shift()
                 if right:
-                    left = BinaryNode(left, '>', right)
+                    left = BinaryNode(cast(ExpressionNode, left), '>', right)
             elif self._match(TokenType.GREATER_EQUAL):
                 right = self._parse_shift()
                 if right:
-                    left = BinaryNode(left, '>=', right)
+                    left = BinaryNode(cast(ExpressionNode, left), '>=', right)
             elif self._match(TokenType.LESS):
                 right = self._parse_shift()
                 if right:
-                    left = BinaryNode(left, '<', right)
+                    left = BinaryNode(cast(ExpressionNode, left), '<', right)
             elif self._match(TokenType.LESS_EQUAL):
                 right = self._parse_shift()
                 if right:
-                    left = BinaryNode(left, '<=', right)
+                    left = BinaryNode(cast(ExpressionNode, left), '<=', right)
             else:
                 break
         
         return left
     
-    def _parse_shift(self) -> Optional[ExpressionNode]:
+    def _parse_shift(self) -> ExpressionNode | None:
         """Parse a shift expression."""
         left = self._parse_additive()
         
@@ -194,21 +203,21 @@ class ExpressionParser:
             if self._match(TokenType.LEFT_SHIFT):
                 right = self._parse_additive()
                 if right:
-                    left = BinaryNode(left, '<<', right)
+                    left = BinaryNode(cast(ExpressionNode, left), '<<', right)
             elif self._match(TokenType.RIGHT_SHIFT):
                 right = self._parse_additive()
                 if right:
-                    left = BinaryNode(left, '>>', right)
+                    left = BinaryNode(cast(ExpressionNode, left), '>>', right)
             elif self._match(TokenType.UNSIGNED_RIGHT_SHIFT):
                 right = self._parse_additive()
                 if right:
-                    left = BinaryNode(left, '>>>', right)
+                    left = BinaryNode(cast(ExpressionNode, left), '>>>', right)
             else:
                 break
         
         return left
     
-    def _parse_additive(self) -> Optional[ExpressionNode]:
+    def _parse_additive(self) -> ExpressionNode | None:
         """Parse an additive expression."""
         left = self._parse_multiplicative()
         
@@ -216,17 +225,17 @@ class ExpressionParser:
             if self._match(TokenType.PLUS):
                 right = self._parse_multiplicative()
                 if right:
-                    left = BinaryNode(left, '+', right)
+                    left = BinaryNode(cast(ExpressionNode, left), '+', right)
             elif self._match(TokenType.MINUS):
                 right = self._parse_multiplicative()
                 if right:
-                    left = BinaryNode(left, '-', right)
+                    left = BinaryNode(cast(ExpressionNode, left), '-', right)
             else:
                 break
         
         return left
     
-    def _parse_multiplicative(self) -> Optional[ExpressionNode]:
+    def _parse_multiplicative(self) -> ExpressionNode | None:
         """Parse a multiplicative expression."""
         left = self._parse_exponent()
         
@@ -234,21 +243,21 @@ class ExpressionParser:
             if self._match(TokenType.STAR):
                 right = self._parse_exponent()
                 if right:
-                    left = BinaryNode(left, '*', right)
+                    left = BinaryNode(cast(ExpressionNode, left), '*', right)
             elif self._match(TokenType.SLASH):
                 right = self._parse_exponent()
                 if right:
-                    left = BinaryNode(left, '/', right)
+                    left = BinaryNode(cast(ExpressionNode, left), '/', right)
             elif self._match(TokenType.PERCENT):
                 right = self._parse_exponent()
                 if right:
-                    left = BinaryNode(left, '%', right)
+                    left = BinaryNode(cast(ExpressionNode, left), '%', right)
             else:
                 break
         
         return left
 
-    def _parse_exponent(self) -> Optional[ExpressionNode]:
+    def _parse_exponent(self) -> ExpressionNode | None:
         """Parse right-associative exponentiation."""
         left = self._parse_unary()
         if self._match(TokenType.EXPONENT):
@@ -257,7 +266,7 @@ class ExpressionParser:
                 return BinaryNode(left, '**', right)
         return left
     
-    def _parse_unary(self) -> Optional[ExpressionNode]:
+    def _parse_unary(self) -> ExpressionNode | None:
         """Parse a unary expression."""
         if self._match(TokenType.TYPEOF):
             operand = self._parse_unary()
@@ -286,7 +295,7 @@ class ExpressionParser:
         
         return self._parse_primary()
     
-    def _parse_primary(self) -> Optional[ExpressionNode]:
+    def _parse_primary(self) -> ExpressionNode | None:
         """Parse a primary expression."""
         token = self._peek()
         
@@ -360,7 +369,7 @@ class ExpressionParser:
                     self._advance()
                     node = MemberNode(node, prop_token.value)
                 else:
-                    self.errors.append(f"Expected identifier after '.'")
+                    self.errors.append("Expected identifier after '.'")
                     return node
             
             # Computed member access: [expression]
@@ -404,7 +413,7 @@ class ExpressionParser:
         
         return node
     
-    def _parse_array(self) -> Optional[ArrayNode]:
+    def _parse_array(self) -> ArrayNode | None:
         """Parse an array literal."""
         self._advance()  # Skip '['
         
@@ -421,7 +430,7 @@ class ExpressionParser:
         
         return ArrayNode(elements)
     
-    def _parse_object(self) -> Optional[ObjectNode]:
+    def _parse_object(self) -> ObjectNode | None:
         """Parse an object literal."""
         self._advance()  # Skip '{'
         
@@ -431,13 +440,7 @@ class ExpressionParser:
             key_token = self._peek()
             key = None
             
-            if key_token.type == TokenType.IDENTIFIER:
-                self._advance()
-                key = key_token.value
-            elif key_token.type == TokenType.STRING:
-                self._advance()
-                key = key_token.value
-            elif key_token.type == TokenType.NUMBER:
+            if key_token.type == TokenType.IDENTIFIER or key_token.type == TokenType.STRING or key_token.type == TokenType.NUMBER:
                 self._advance()
                 key = key_token.value
             else:
@@ -473,7 +476,7 @@ class ExpressionParser:
         """Peek at the next token."""
         if self._is_at_end():
             return Token(TokenType.EOF, "", 0, 0)
-        return self.tokens[self.position]
+        return cast(Token, self.tokens[self.position])
     
     def _advance(self) -> Token:
         """Advance to the next token."""
@@ -483,7 +486,7 @@ class ExpressionParser:
     
     def _is_at_end(self) -> bool:
         """Check if we've reached the end of tokens."""
-        return self.position >= len(self.tokens) or self.tokens[self.position].type == TokenType.EOF
+        return self.position >= len(self.tokens) or bool(self.tokens[self.position].type == TokenType.EOF)
     
     @property
     def has_errors(self) -> bool:

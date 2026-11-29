@@ -4,7 +4,6 @@ Number filters for Teloce templates.
 Provides filters for number manipulation and formatting.
 """
 
-from typing import Any, Optional
 
 
 class NumberFilters:

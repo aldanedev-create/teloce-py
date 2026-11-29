@@ -2,14 +2,13 @@
 Tests for the filters module.
 """
 
-import pytest
 
+from teloce.filters.arrays import ArrayFilters
+from teloce.filters.dates import DateFilters
+from teloce.filters.numbers import NumberFilters
+from teloce.filters.objects import ObjectFilters
 from teloce.filters.registry import FilterRegistry
 from teloce.filters.strings import StringFilters
-from teloce.filters.numbers import NumberFilters
-from teloce.filters.dates import DateFilters
-from teloce.filters.arrays import ArrayFilters
-from teloce.filters.objects import ObjectFilters
 
 
 class TestFilters:

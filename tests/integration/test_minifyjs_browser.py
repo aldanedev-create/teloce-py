@@ -1,11 +1,12 @@
 """Real production output checked in Chromium; opt in via TELOCE_BROWSER_TESTS."""
+import os
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
-import os
 from pathlib import Path
 from threading import Thread
 
 import pytest
+
 from teloce.build import build_project
 from teloce.router.compiler import RouterCompiler
 from teloce.router.generator import RouterGenerator

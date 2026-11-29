@@ -1,9 +1,9 @@
-from pathlib import Path
 import os
+from pathlib import Path
 
 from flask import Flask, jsonify, send_from_directory
-from teloce.build import build_project
 
+from teloce.build import build_project
 
 ROOT = Path(__file__).resolve().parent
 DIST = ROOT / "dist"

@@ -2,9 +2,8 @@
 Show directive (:show, :hide) for conditional visibility.
 """
 
-import re
-from typing import Optional, List
-from teloce.directives.base import Directive, DirectiveType, DirectiveContext
+
+from teloce.directives.base import Directive, DirectiveContext, DirectiveType
 
 
 class ShowDirective(Directive):
@@ -22,7 +21,7 @@ class ShowDirective(Directive):
             description='Conditional show/hide directive'
         )
     
-    def validate(self, value: str, context: DirectiveContext) -> List[str]:
+    def validate(self, value: str, context: DirectiveContext) -> list[str]:
         """Validate the show expression."""
         errors = []
         

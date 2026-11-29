@@ -6,7 +6,6 @@ from pathlib import Path
 
 from teloce.build import build_project
 
-
 ROOT = Path(__file__).resolve().parent
 
 

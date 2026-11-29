@@ -4,7 +4,8 @@ Filter plugin - plugin for custom filters.
 Provides a plugin for adding custom filters to Teloce.
 """
 
-from typing import Dict, Callable, Optional
+from collections.abc import Callable
+
 from teloce.plugins.api import Plugin, PluginAPI
 
 
@@ -22,7 +23,7 @@ class FilterPlugin(Plugin):
         )
     """
     
-    def __init__(self, name: str, filters: Dict[str, Callable],
+    def __init__(self, name: str, filters: dict[str, Callable],
                  version: str = "1.0.0", description: str = ""):
         super().__init__(name=name, version=version, description=description)
         self.filters = filters

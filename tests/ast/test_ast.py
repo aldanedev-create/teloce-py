@@ -2,14 +2,20 @@
 Tests for the AST module.
 """
 
-import pytest
 
 from teloce.ast.nodes import (
-    ASTNode, ElementNode, TextNode, InterpolationNode,
-    ForNode, IfNode, EventNode, BindingNode,
-    ComponentNode, SlotNode, FragmentNode, NodeType
+    BindingNode,
+    ComponentNode,
+    ElementNode,
+    EventNode,
+    ForNode,
+    FragmentNode,
+    IfNode,
+    InterpolationNode,
+    SlotNode,
+    TextNode,
 )
-from teloce.ast.visitors import ASTVisitor, ASTTransformer, ASTPrinter
+from teloce.ast.visitors import ASTTransformer, ASTVisitor
 
 
 class TestAST:

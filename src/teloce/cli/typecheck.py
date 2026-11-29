@@ -10,7 +10,12 @@ from typing import Any
 
 def typecheck_command(args: Any) -> int:
     """Run ``teloce typecheck``. Exit codes: 0 clean, 1 type errors found, 2 not available / bad input."""
-    from teloce.typecheck import TypecheckUnavailable, check_project, checker_info, discover_roots
+    from teloce.typecheck import (
+        TypecheckUnavailable,
+        check_project,
+        checker_info,
+        discover_roots,
+    )
 
     roots = [Path(p) for p in (args.paths or [])] or discover_roots(Path.cwd())
     missing = [str(r) for r in roots if not r.exists()]

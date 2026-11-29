@@ -4,12 +4,13 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
+from typing import Any
 
 from teloce.server import Renderer
 from teloce.server.document import build_document
 
 
-def prerender_command(args):
+def prerender_command(args: Any) -> int:
     """Render an already-built entry; return a useful nonzero status on failure."""
     try:
         root = Path(args.build_dir).resolve()

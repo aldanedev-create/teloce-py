@@ -1,7 +1,8 @@
 """Behavior regressions for queued effects and reactive collections."""
-from pathlib import Path
 import shutil
 import subprocess
+from pathlib import Path
+
 import pytest
 
 RUNTIME = Path(__file__).parents[2] / 'src/teloce/runtime'
@@ -14,7 +15,7 @@ def run_js(tmp_path, source):
     script.write_text(f"import {{ reactive, createEffect, createSignal, batch }} from {(RUNTIME / 'signals.js').as_uri()!r};\n"
                       f"import {{ queueJob, flushJobs }} from {(RUNTIME / 'scheduler.js').as_uri()!r};\n"
                       "import assert from 'node:assert/strict';\n" + source)
-    result = subprocess.run(['node', str(script)], capture_output=True, text=True, timeout=10)
+    result = subprocess.run(['node', str(script)], capture_output=True, text=True, timeout=10, check=False)
     assert result.returncode == 0, result.stderr
 
 

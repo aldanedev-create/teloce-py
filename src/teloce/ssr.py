@@ -8,9 +8,10 @@ Python host application.
 
 from __future__ import annotations
 
-import re
 import inspect
-from typing import Any, Mapping
+import re
+from collections.abc import Mapping
+from typing import Any
 
 
 def to_jinax_template(template: str) -> str:
@@ -93,7 +94,7 @@ async def render_static_component(
     ``.vel`` source. It is deliberately explicit: server rendering must not
     import arbitrary files or execute JavaScript discovered in a template.
     """
-    match = re.search(r"<template(?:\s[^>]*)?>([\s\S]*?)</template\s*>", str(source), re.I)
+    match = re.search(r"<template(?:\s[^>]*)?>([\s\S]*?)</template\s*>", str(source), re.IGNORECASE)
     if not match:
         raise ValueError("Static component rendering requires a <template> block")
     template = match.group(1).strip()
@@ -109,9 +110,9 @@ async def render_static_component(
         bindings = []
         for attribute in re.finditer(r'([:@]?[-\w]+)(?:\s*=\s*"([^"]*)")?', raw_attributes):
             name, value = attribute.groups()
-            if not name or name.startswith("v-") or name.startswith("@"):
+            if not name or name.startswith(("v-", "@")):
                 continue
-            key = name[1:] if name.startswith(":") else name
+            key = name.removeprefix(":")
             if not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", key):
                 continue
             if name.startswith(":"):
@@ -123,22 +124,28 @@ async def render_static_component(
     def expand(value: str, active: tuple[str, ...] = ()) -> str:
         result = str(value)
         for lookup, (display_name, child_source) in allowed.items():
-            child_match = re.search(r"<template(?:\s[^>]*)?>([\s\S]*?)</template\s*>", child_source, re.I)
+            child_match = re.search(r"<template(?:\s[^>]*)?>([\s\S]*?)</template\s*>", child_source, re.IGNORECASE)
             if not child_match:
                 raise ValueError(f"Imported static component {display_name!r} has no <template> block")
             child_template = child_match.group(1).strip()
             pair_pattern = re.compile(
-                rf"<{re.escape(display_name)}\b([^>]*)>([\s\S]*?)</{re.escape(display_name)}\s*>", re.I
+                rf"<{re.escape(display_name)}\b([^>]*)>([\s\S]*?)</{re.escape(display_name)}\s*>", re.IGNORECASE
             )
-            self_pattern = re.compile(rf"<{re.escape(display_name)}\b([^>]*)/\s*>", re.I)
+            self_pattern = re.compile(rf"<{re.escape(display_name)}\b([^>]*)/\s*>", re.IGNORECASE)
             if lookup in active and (pair_pattern.search(result) or self_pattern.search(result)):
                 raise ValueError(f"Recursive static component import: {' -> '.join((*active, display_name))}")
             if lookup in active:
                 continue
 
-            def render_child(child_match: re.Match[str], slot: str = "") -> str:
+            def render_child(
+                child_match: re.Match[str],
+                slot: str = "",
+                *,
+                child_template: str = child_template,
+                lookup: str = lookup,
+            ) -> str:
                 nested = expand(child_template, (*active, lookup))
-                nested = re.sub(r"<slot(?:\s[^>]*)?/?\s*>", slot, nested, flags=re.I)
+                nested = re.sub(r"<slot(?:\s[^>]*)?/?\s*>", slot, nested, flags=re.IGNORECASE)
                 bindings = prop_bindings(child_match.group(1) or "")
                 if bindings:
                     return f"{{% with {bindings} %}}{nested}{{% endwith %}}"

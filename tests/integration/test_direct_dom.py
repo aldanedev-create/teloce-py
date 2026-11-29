@@ -1,5 +1,4 @@
 import re
-import shutil
 import time
 from pathlib import Path
 
@@ -8,7 +7,6 @@ import pytest
 from teloce.build import build_project
 from teloce.cli.server import start_dev_server
 from tests.integration.test_browser_e2e import _chrome, _dump_dom
-
 
 SOURCE = '''<template>
   <main>

@@ -2,11 +2,10 @@
 Tests for the template parser.
 """
 
-import pytest
 
+from teloce.ast.nodes import ElementNode, InterpolationNode
 from teloce.template.lexer import TemplateLexer, TokenType
 from teloce.template.parser import TemplateParser
-from teloce.ast.nodes import ElementNode, TextNode, InterpolationNode
 
 
 class TestTemplate:

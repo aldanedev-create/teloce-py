@@ -4,8 +4,8 @@ Date filters for Teloce templates.
 Provides filters for date manipulation and formatting.
 """
 
-from typing import Any, Optional
-from datetime import datetime, timedelta
+from datetime import datetime
+from typing import Any
 
 
 class DateFilters:
@@ -20,7 +20,7 @@ class DateFilters:
             try:
                 value = datetime.fromisoformat(value)
             except ValueError:
-                return value
+                return str(value)
         if isinstance(value, datetime):
             return value.strftime(format_str)
         return str(value)
@@ -34,7 +34,7 @@ class DateFilters:
             try:
                 value = datetime.fromisoformat(value)
             except ValueError:
-                return value
+                return str(value)
         if isinstance(value, datetime):
             now = datetime.now()
             diff = now - value
@@ -62,7 +62,7 @@ class DateFilters:
         return str(value)
     
     @staticmethod
-    def date_from_iso(value: str) -> Optional[datetime]:
+    def date_from_iso(value: str) -> datetime | None:
         """Parse a date from ISO format."""
         if not value:
             return None
@@ -80,7 +80,7 @@ class DateFilters:
             try:
                 value = datetime.fromisoformat(value)
             except ValueError:
-                return value
+                return str(value)
         if isinstance(value, datetime):
             now = datetime.now()
             diff = now - value

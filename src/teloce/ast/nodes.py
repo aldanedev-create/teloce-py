@@ -4,9 +4,8 @@ AST node definitions for Teloce templates.
 Defines all node types used in the Abstract Syntax Tree.
 """
 
-from enum import Enum, auto
 from dataclasses import dataclass, field
-from typing import List, Optional, Any, Dict
+from enum import Enum, auto
 
 
 class NodeType(Enum):
@@ -27,12 +26,17 @@ class NodeType(Enum):
     DOCTYPE = auto()
 
 
-@dataclass
+@dataclass(init=False)
 class ASTNode:
     """Base class for all AST nodes."""
     type: NodeType
-    line: int = 0
-    column: int = 0
+    line: int
+    column: int
+
+    def __init__(self, type: NodeType, line: int = 0, column: int = 0):
+        self.type = type
+        self.line = line
+        self.column = column
     
     def accept(self, visitor):
         """Accept a visitor."""
@@ -47,18 +51,18 @@ class ASTNode:
 class ElementNode(ASTNode):
     """HTML element node."""
     tag: str
-    attributes: Dict[str, str] = field(default_factory=dict)
-    events: List['EventNode'] = field(default_factory=list)
-    bindings: List['BindingNode'] = field(default_factory=list)
-    transitions: List['TransitionDirectiveNode'] = field(default_factory=list)
-    children: List[ASTNode] = field(default_factory=list)
+    attributes: dict[str, str] = field(default_factory=dict)
+    events: list['EventNode'] = field(default_factory=list)
+    bindings: list['BindingNode'] = field(default_factory=list)
+    transitions: list['TransitionDirectiveNode'] = field(default_factory=list)
+    children: list[ASTNode] = field(default_factory=list)
     
-    def __init__(self, tag: str, attributes: Dict[str, str] = None,
-                 events: List['EventNode'] = None,
-                 bindings: List['BindingNode'] = None,
-                 children: List[ASTNode] = None,
+    def __init__(self, tag: str, attributes: dict[str, str] | None = None,
+                 events: list['EventNode'] | None = None,
+                 bindings: list['BindingNode'] | None = None,
+                 children: list[ASTNode] | None = None,
                  line: int = 0, column: int = 0,
-                 transitions: List['TransitionDirectiveNode'] = None):
+                 transitions: list['TransitionDirectiveNode'] | None = None):
         super().__init__(NodeType.ELEMENT, line, column)
         self.tag = tag
         self.attributes = attributes or {}
@@ -103,19 +107,21 @@ class ForNode(ASTNode):
     item: str
     collection: str
     key: str = ""
-    children: List[ASTNode] = field(default_factory=list)
+    index: str = "index"
+    children: list[ASTNode] = field(default_factory=list)
     virtual: bool = False
-    virtual_options: Dict[str, str] = field(default_factory=dict)
+    virtual_options: dict[str, str] = field(default_factory=dict)
     
     def __init__(self, item: str, collection: str, key: str = "",
-                 children: List[ASTNode] = None,
+                 children: list[ASTNode] | None = None,
                  line: int = 0, column: int = 0,
                  virtual: bool = False,
-                 virtual_options: Dict[str, str] = None):
+                 virtual_options: dict[str, str] | None = None):
         super().__init__(NodeType.FOR, line, column)
         self.item = item
         self.collection = collection
         self.key = key
+        self.index = "index"
         self.children = children or []
         self.virtual = virtual
         self.virtual_options = virtual_options or {}
@@ -128,11 +134,11 @@ class ForNode(ASTNode):
 class IfNode(ASTNode):
     """If directive node."""
     condition: str
-    children: List[ASTNode] = field(default_factory=list)
-    else_children: List[ASTNode] = field(default_factory=list)
+    children: list[ASTNode] = field(default_factory=list)
+    else_children: list[ASTNode] = field(default_factory=list)
     
-    def __init__(self, condition: str, children: List[ASTNode] = None,
-                 else_children: List[ASTNode] = None,
+    def __init__(self, condition: str, children: list[ASTNode] | None = None,
+                 else_children: list[ASTNode] | None = None,
                  line: int = 0, column: int = 0):
         super().__init__(NodeType.IF, line, column)
         self.condition = condition
@@ -146,9 +152,9 @@ class IfNode(ASTNode):
 @dataclass(init=False)
 class ElseNode(ASTNode):
     """Else directive node."""
-    children: List[ASTNode] = field(default_factory=list)
+    children: list[ASTNode] = field(default_factory=list)
     
-    def __init__(self, children: List[ASTNode] = None,
+    def __init__(self, children: list[ASTNode] | None = None,
                  line: int = 0, column: int = 0):
         super().__init__(NodeType.ELSE, line, column)
         self.children = children or []
@@ -214,13 +220,13 @@ class BindingNode(ASTNode):
 class ComponentNode(ASTNode):
     """Custom component node."""
     name: str
-    props: Dict[str, str] = field(default_factory=dict)
-    children: List[ASTNode] = field(default_factory=list)
-    slots: Dict[str, List[ASTNode]] = field(default_factory=dict)
+    props: dict[str, str] = field(default_factory=dict)
+    children: list[ASTNode] = field(default_factory=list)
+    slots: dict[str, list[ASTNode]] = field(default_factory=dict)
     
-    def __init__(self, name: str, props: Dict[str, str] = None,
-                 children: List[ASTNode] = None,
-                 slots: Dict[str, List[ASTNode]] = None,
+    def __init__(self, name: str, props: dict[str, str] | None = None,
+                 children: list[ASTNode] | None = None,
+                 slots: dict[str, list[ASTNode]] | None = None,
                  line: int = 0, column: int = 0):
         super().__init__(NodeType.COMPONENT, line, column)
         self.name = name
@@ -236,9 +242,9 @@ class ComponentNode(ASTNode):
 class SlotNode(ASTNode):
     """Slot node."""
     name: str = "default"
-    children: List[ASTNode] = field(default_factory=list)
+    children: list[ASTNode] = field(default_factory=list)
     
-    def __init__(self, name: str = "default", children: List[ASTNode] = None,
+    def __init__(self, name: str = "default", children: list[ASTNode] | None = None,
                  line: int = 0, column: int = 0):
         super().__init__(NodeType.SLOT, line, column)
         self.name = name
@@ -251,9 +257,9 @@ class SlotNode(ASTNode):
 @dataclass(init=False)
 class FragmentNode(ASTNode):
     """Fragment node (multiple root elements)."""
-    children: List[ASTNode] = field(default_factory=list)
+    children: list[ASTNode] = field(default_factory=list)
     
-    def __init__(self, children: List[ASTNode] = None,
+    def __init__(self, children: list[ASTNode] | None = None,
                  line: int = 0, column: int = 0):
         super().__init__(NodeType.FRAGMENT, line, column)
         self.children = children or []

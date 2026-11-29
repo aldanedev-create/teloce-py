@@ -2,10 +2,8 @@
 Template lexer - tokenizes Teloce template source code.
 """
 
-import re
-from enum import Enum, auto
 from dataclasses import dataclass
-from typing import List, Optional, Tuple
+from enum import Enum, auto
 
 
 class TokenType(Enum):
@@ -71,10 +69,10 @@ class TemplateLexer:
         self.position = 0
         self.line = 1
         self.column = 1
-        self.tokens: List[Token] = []
-        self.errors: List[str] = []
+        self.tokens: list[Token] = []
+        self.errors: list[str] = []
     
-    def tokenize(self) -> List[Token]:
+    def tokenize(self) -> list[Token]:
         """Tokenize the source string."""
         self.tokens = []
         self.errors = []
@@ -290,9 +288,10 @@ class TemplateLexer:
             char = self._current_char()
             
             # Stop at tag or interpolation
-            if char == '<':
-                if self._peek(1).isalpha() or self._peek(1) == '/' or self._peek(1) == '!':
-                    break
+            if char == '<' and (
+                self._peek(1).isalpha() or self._peek(1) in ('/', '!')
+            ):
+                break
             if char == '{' and self._peek(1) == '{':
                 break
             

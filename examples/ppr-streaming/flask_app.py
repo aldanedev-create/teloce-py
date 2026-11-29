@@ -10,6 +10,7 @@ import argparse
 
 from app import ENTRY, build, load_activity
 from flask import Flask, Response
+
 from teloce.adapters.wsgi import STREAM_HEADERS, stream_wsgi
 
 app = Flask(__name__)

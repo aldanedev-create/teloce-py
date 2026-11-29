@@ -4,7 +4,9 @@ import json
 import statistics
 import tempfile
 from pathlib import Path
+
 from playwright.sync_api import sync_playwright
+
 from teloce.build import build_project
 from teloce.cli.server import start_dev_server
 
@@ -32,7 +34,7 @@ def run(output):
             (root / 'dist/index.html').write_text('<div id="app"></div><script type="module">import {mount} from "/static/App.js";window.app=mount("#app");</script>')
             server = start_dev_server('127.0.0.1', 0, root / 'dist', hmr=False)
             try:
-                page = browser.new_page(); errors = []; page.on('pageerror', lambda error: errors.append(str(error)))
+                page = browser.new_page(); errors = []; page.on('pageerror', lambda error, errors=errors: errors.append(str(error)))
                 page.goto(f'http://127.0.0.1:{server.server_port}/?no_hmr=1'); page.wait_for_function('window.app')
                 result = page.evaluate('''async name => {
                   const measure = async (iterations, kind) => {

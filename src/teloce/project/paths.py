@@ -5,7 +5,6 @@ Provides utilities for working with project paths.
 """
 
 from pathlib import Path
-from typing import Optional, List, Union
 
 
 class ProjectPaths:
@@ -13,12 +12,12 @@ class ProjectPaths:
     Manages project paths.
     """
     
-    def __init__(self, root_dir: str | Path = None):
+    def __init__(self, root_dir: str | Path | None = None):
         self.root_dir = Path(root_dir) if root_dir else Path.cwd()
-        self._static_dir: Optional[Path] = None
-        self._templates_dir: Optional[Path] = None
-        self._js_dir: Optional[Path] = None
-        self._build_dir: Optional[Path] = None
+        self._static_dir: Path | None = None
+        self._templates_dir: Path | None = None
+        self._js_dir: Path | None = None
+        self._build_dir: Path | None = None
     
     def set_root(self, root_dir: str | Path) -> None:
         """Set the project root directory."""
@@ -32,7 +31,7 @@ class ProjectPaths:
         self._js_dir = None
         self._build_dir = None
     
-    def get_static_dir(self) -> Optional[Path]:
+    def get_static_dir(self) -> Path | None:
         """Get the static directory."""
         if self._static_dir:
             return self._static_dir
@@ -46,7 +45,7 @@ class ProjectPaths:
         
         return None
     
-    def get_templates_dir(self) -> Optional[Path]:
+    def get_templates_dir(self) -> Path | None:
         """Get the templates directory."""
         if self._templates_dir:
             return self._templates_dir
@@ -58,7 +57,7 @@ class ProjectPaths:
         
         return None
     
-    def get_js_dir(self) -> Optional[Path]:
+    def get_js_dir(self) -> Path | None:
         """Get the JavaScript directory."""
         if self._js_dir:
             return self._js_dir
@@ -84,7 +83,7 @@ class ProjectPaths:
         self._build_dir = self.root_dir / 'dist'
         return self._build_dir
     
-    def get_vel_files(self) -> List[Path]:
+    def get_vel_files(self) -> list[Path]:
         """Get all .vel files in the project."""
         js_dir = self.get_js_dir()
         if not js_dir:
@@ -92,7 +91,7 @@ class ProjectPaths:
         
         return list(js_dir.rglob('*.vel'))
     
-    def get_component_dirs(self) -> List[Path]:
+    def get_component_dirs(self) -> list[Path]:
         """Get component directories."""
         js_dir = self.get_js_dir()
         if not js_dir:

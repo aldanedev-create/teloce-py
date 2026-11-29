@@ -4,7 +4,6 @@ String filters for Teloce templates.
 Provides filters for string manipulation.
 """
 
-from typing import Any, List, Optional
 import re
 
 

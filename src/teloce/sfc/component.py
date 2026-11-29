@@ -5,7 +5,7 @@ Represents a parsed .vel component with all its parts.
 """
 
 from dataclasses import dataclass, field
-from typing import Optional, Dict, Any, List
+from typing import Any
 
 
 @dataclass
@@ -13,36 +13,42 @@ class ComponentScript:
     """
     Parsed script section of a component.
     """
-    data: Optional[str] = None
+    data: str | None = None
     # The object expression is kept for backwards compatibility, while the
     # complete function body preserves local variables used by ``return``.
     # Without this, compact data functions such as
     # ``data() { const defaults = ...; return { ...defaults }; }`` lose the
     # local declaration during code generation.
-    data_body: Optional[str] = None
-    methods: Dict[str, str] = field(default_factory=dict)
-    method_params: Dict[str, str] = field(default_factory=dict)
-    method_async: Dict[str, bool] = field(default_factory=dict)
-    computed: Dict[str, str] = field(default_factory=dict)
-    props: Dict[str, Any] = field(default_factory=dict)
-    lifecycle: Dict[str, str] = field(default_factory=dict)
-    lifecycle_params: Dict[str, str] = field(default_factory=dict)
-    lifecycle_async: Dict[str, bool] = field(default_factory=dict)
-    watch: Dict[str, str] = field(default_factory=dict)
-    watch_params: Dict[str, str] = field(default_factory=dict)
-    watch_async: Dict[str, bool] = field(default_factory=dict)
-    emits: List[str] = field(default_factory=list)
-    name: Optional[str] = None
+    data_body: str | None = None
+    methods: dict[str, str] = field(default_factory=dict)
+    method_params: dict[str, str] = field(default_factory=dict)
+    method_async: dict[str, bool] = field(default_factory=dict)
+    # ``use:name`` handlers declared as a component option. They run against
+    # the mounted element, exactly like module-scope actions, but stay local to
+    # the component and can use ``this``.
+    actions: dict[str, str] = field(default_factory=dict)
+    action_params: dict[str, str] = field(default_factory=dict)
+    action_async: dict[str, bool] = field(default_factory=dict)
+    computed: dict[str, str] = field(default_factory=dict)
+    props: dict[str, Any] = field(default_factory=dict)
+    lifecycle: dict[str, str] = field(default_factory=dict)
+    lifecycle_params: dict[str, str] = field(default_factory=dict)
+    lifecycle_async: dict[str, bool] = field(default_factory=dict)
+    watch: dict[str, str] = field(default_factory=dict)
+    watch_params: dict[str, str] = field(default_factory=dict)
+    watch_async: dict[str, bool] = field(default_factory=dict)
+    emits: list[str] = field(default_factory=list)
+    name: str | None = None
     raw: str = ""
     module_code: str = ""
-    imports: List[Any] = field(default_factory=list)
+    imports: list[Any] = field(default_factory=list)
     line: int = 0
     lang: str = "js"
     setup: bool = False
     # Raw JavaScript option source used by browser-only runtime integrations
     # such as query-state synchronization. Keeping it raw avoids pretending
     # that arbitrary option expressions are JSON.
-    query_state: Optional[str] = None
+    query_state: str | None = None
     
     @property
     def has_data(self) -> bool:
@@ -82,7 +88,7 @@ class Component:
     template: Any  # AST nodes
     script: ComponentScript
     style: ComponentStyle
-    styles: List[ComponentStyle] = field(default_factory=list)
+    styles: list[ComponentStyle] = field(default_factory=list)
     filename: str = ""
     raw_source: str = ""
     
@@ -93,15 +99,15 @@ class Component:
             self.styles = [self.style] if self.style.has_css else []
     
     @property
-    def script_data(self) -> Optional[str]:
+    def script_data(self) -> str | None:
         return self.script.data
     
     @property
-    def script_methods(self) -> Dict[str, str]:
+    def script_methods(self) -> dict[str, str]:
         return self.script.methods
     
     @property
-    def script_computed(self) -> Dict[str, str]:
+    def script_computed(self) -> dict[str, str]:
         return self.script.computed
     
     @property

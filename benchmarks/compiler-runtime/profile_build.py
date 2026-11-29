@@ -6,6 +6,7 @@ import json
 import pstats
 import tracemalloc
 from pathlib import Path
+
 from build_benchmark import run
 
 if __name__ == '__main__':

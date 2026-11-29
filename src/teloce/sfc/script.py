@@ -6,25 +6,26 @@ support including ES modules, exports, imports, and component options.
 """
 
 import ast
-from functools import lru_cache
 import re
 from dataclasses import dataclass
-from typing import Any, Dict, List, Optional, Set, Tuple
+from functools import lru_cache
+from typing import Any
 
 from teloce.javascript.parser import (
     find_balanced_end,
-    parse_javascript,
     parse_javascript_top_level,
     tokenize_javascript,
 )
-from teloce.javascript.ts_transpile import transpile as transpile_ts
 from teloce.javascript.tree_sitter_backend import (
     TreeSitterUnavailable,
     default_export_object_source,
 )
-from teloce.project.extensions import normalize_source_extensions, source_extension_pattern
+from teloce.javascript.ts_transpile import transpile as transpile_ts
+from teloce.project.extensions import (
+    normalize_source_extensions,
+    source_extension_pattern,
+)
 from teloce.sfc.component import ComponentScript
-
 
 
 @lru_cache(maxsize=256)
@@ -175,10 +176,10 @@ def strip_typescript_annotations(source: str) -> str:
 class ScriptImport:
     """Represents an import statement."""
     source: str
-    names: List[str]
+    names: list[str]
     is_default: bool = False
     is_namespace: bool = False
-    alias: Optional[str] = None
+    alias: str | None = None
     line: int = 0
 
 
@@ -186,7 +187,7 @@ class ScriptImport:
 class ScriptExport:
     """Represents an export statement."""
     name: str
-    local_name: Optional[str] = None
+    local_name: str | None = None
     is_default: bool = False
     is_type: bool = False
     line: int = 0
@@ -197,7 +198,7 @@ class ScriptMethod:
     """Represents a method in the component."""
     name: str
     body: str
-    params: List[str]
+    params: list[str]
     is_async: bool = False
     line: int = 0
 
@@ -214,10 +215,10 @@ class ScriptComputed:
 class ScriptProp:
     """Represents a prop definition."""
     name: str
-    type: Optional[str] = None
+    type: str | None = None
     required: bool = False
-    default: Optional[str] = None
-    validator: Optional[str] = None
+    default: str | None = None
+    validator: str | None = None
     line: int = 0
 
 
@@ -234,23 +235,25 @@ class ScriptParser:
     Parses the script section of a .vel component with full JavaScript support.
     """
     
-    def __init__(self, options: Optional[Dict[str, Any]] = None):
+    def __init__(self, options: dict[str, Any] | None = None):
         self.options = options or {}
         self.source_extensions = normalize_source_extensions(
             self.options.get("source_extensions"),
             html_mode=bool(self.options.get("html_mode", False)),
         )
-        self.errors: List[str] = []
-        self.warnings: List[str] = []
-        self.imports: List[ScriptImport] = []
-        self.exports: List[ScriptExport] = []
-        self.components: Dict[str, str] = {}  # Component name -> import source
-        self._method_params: Dict[str, str] = {}
-        self._method_async: Dict[str, bool] = {}
-        self._lifecycle_params: Dict[str, str] = {}
-        self._lifecycle_async: Dict[str, bool] = {}
-        self._watch_params: Dict[str, str] = {}
-        self._watch_async: Dict[str, bool] = {}
+        self.errors: list[str] = []
+        self.warnings: list[str] = []
+        self.imports: list[ScriptImport] = []
+        self.exports: list[ScriptExport] = []
+        self.components: dict[str, str] = {}  # Component name -> import source
+        self._method_params: dict[str, str] = {}
+        self._method_async: dict[str, bool] = {}
+        self._lifecycle_params: dict[str, str] = {}
+        self._lifecycle_async: dict[str, bool] = {}
+        self._watch_params: dict[str, str] = {}
+        self._watch_async: dict[str, bool] = {}
+        self._action_params: dict[str, str] = {}
+        self._action_async: dict[str, bool] = {}
     
     def parse(self, source: str, filename: str = "<input>") -> ComponentScript:
         """
@@ -274,6 +277,8 @@ class ScriptParser:
         self._lifecycle_async = {}
         self._watch_params = {}
         self._watch_async = {}
+        self._action_params = {}
+        self._action_async = {}
         
         original_source = source
         script_language = str(self.options.get("lang", "js")).lower()
@@ -281,7 +286,7 @@ class ScriptParser:
         if is_typescript:
             try:
                 source = transpile_ts(source, "<script lang=ts>")
-            except Exception:
+            except Exception:  # noqa: BLE001 - any transpile failure uses the legacy lowering
                 # Constructs the tree-sitter path rejects (enum, etc.) keep using
                 # the legacy lowering so existing components don't regress.
                 source = strip_typescript_annotations(source)
@@ -319,6 +324,9 @@ class ScriptParser:
             script.methods = self._extract_methods(option_source)
             script.method_params = dict(self._method_params)
             script.method_async = dict(self._method_async)
+            script.actions = self._extract_actions(option_source)
+            script.action_params = dict(self._action_params)
+            script.action_async = dict(self._action_async)
             script.computed = self._extract_computed(option_source)
             script.props = self._extract_props(option_source)
             script.lifecycle = self._extract_lifecycle(option_source)
@@ -335,8 +343,8 @@ class ScriptParser:
             script.emits = self._extract_emits(option_source)
             script.query_state = self._scan_object_properties(option_source).get('queryState')
             
-        except Exception as e:
-            self.errors.append(f"Error parsing script: {str(e)}")
+        except Exception as e:  # noqa: BLE001 - collected as a diagnostic, not raised
+            self.errors.append(f"Error parsing script: {e!s}")
         
         return script
 
@@ -375,13 +383,13 @@ class ScriptParser:
         return code.strip()
 
     @staticmethod
-    def _matching_token_index(tokens: List[Any], opening: int) -> Optional[int]:
+    def _matching_token_index(tokens: list[Any], opening: int) -> int | None:
         """Return the token index closing a delimiter at ``opening``."""
         pairs = {'{': '}', '[': ']', '(': ')'}
         opener = tokens[opening].value if 0 <= opening < len(tokens) else None
         if opener not in pairs:
             return None
-        stack: List[str] = []
+        stack: list[str] = []
         for index in range(opening, len(tokens)):
             value = tokens[index].value
             if value in pairs:
@@ -394,7 +402,7 @@ class ScriptParser:
                     return index
         return None
 
-    def _extract_default_export_object(self, source: str) -> Optional[str]:
+    def _extract_default_export_object(self, source: str) -> str | None:
         """Return the object passed as the component's default export.
 
         Both ``export default { ... }`` and the common
@@ -436,8 +444,8 @@ class ScriptParser:
     def _scan_object_methods(
         self,
         source: str,
-        allowed_names: Optional[Set[str]] = None,
-    ) -> Dict[str, Tuple[str, str, bool]]:
+        allowed_names: set[str] | None = None,
+    ) -> dict[str, tuple[str, str, bool]]:
         """Read direct method-valued properties from a JavaScript object.
 
         Supports shorthand methods, ``function`` properties, and block-bodied
@@ -445,7 +453,7 @@ class ScriptParser:
         regex literals, and template literals.
         """
         tokens = tokenize_javascript(source)
-        methods: Dict[str, Tuple[str, str, bool]] = {}
+        methods: dict[str, tuple[str, str, bool]] = {}
         depth = 0
         index = 0
         while index < len(tokens) and tokens[index].kind != 'eof':
@@ -520,10 +528,10 @@ class ScriptParser:
             index = close_body + 1
         return methods
 
-    def _scan_object_properties(self, source: str) -> Dict[str, str]:
+    def _scan_object_properties(self, source: str) -> dict[str, str]:
         """Return direct ``name: value`` properties from an object literal."""
         tokens = tokenize_javascript(source)
-        properties: Dict[str, str] = {}
+        properties: dict[str, str] = {}
         depth = 0
         index = 0
         while index < len(tokens) and tokens[index].kind != 'eof':
@@ -551,7 +559,7 @@ class ScriptParser:
                 continue
             value_start = index + 2
             cursor = value_start
-            stack: List[str] = []
+            stack: list[str] = []
             pairs = {'{': '}', '[': ']', '(': ')'}
             while cursor < len(tokens):
                 value = tokens[cursor].value
@@ -577,11 +585,11 @@ class ScriptParser:
                 continue
             statement = node.source.strip().rstrip(";").strip()
             line = node.line
-            side_effect = re.fullmatch(r'import\s*([\'"])(.*?)\1', statement, re.S)
+            side_effect = re.fullmatch(r'import\s*([\'"])(.*?)\1', statement, re.DOTALL)
             if side_effect:
                 self.imports.append(ScriptImport(side_effect.group(2), [], line=line))
                 continue
-            match = re.fullmatch(r'import\s+(.+?)\s+from\s+([\'"])(.*?)\2', statement, re.S)
+            match = re.fullmatch(r'import\s+(.+?)\s+from\s+([\'"])(.*?)\2', statement, re.DOTALL)
             if not match:
                 raise ValueError(f"Invalid import declaration: {statement}")
             bindings, source_path = match.group(1).strip(), match.group(3)
@@ -651,7 +659,7 @@ class ScriptParser:
                     )
                 )
     
-    def _extract_component_name(self, source: str) -> Optional[str]:
+    def _extract_component_name(self, source: str) -> str | None:
         """Extract component name from the script."""
         name_value = self._scan_object_properties(source).get('name')
         if name_value:
@@ -670,7 +678,7 @@ class ScriptParser:
         
         return None
     
-    def _extract_data(self, source: str) -> Optional[str]:
+    def _extract_data(self, source: str) -> str | None:
         """Extract data function from the script."""
         self._data_body = None
 
@@ -738,11 +746,11 @@ class ScriptParser:
         
         return None
 
-    def _read_balanced(self, source: str, opening: int) -> Optional[str]:
+    def _read_balanced(self, source: str, opening: int) -> str | None:
         """Read a balanced JavaScript brace expression."""
         return self._read_balanced_pair(source, opening, '{', '}')
     
-    def _extract_methods(self, source: str) -> Dict[str, str]:
+    def _extract_methods(self, source: str) -> dict[str, str]:
         """Extract methods from the script."""
         methods = {}
         self._method_params = {}
@@ -762,7 +770,7 @@ class ScriptParser:
         for match in re.finditer(function_pattern, source):
             # Skip if inside another block
             context = source[:match.start()]
-            if self._is_inside_block(context, ['methods', 'computed', 'props', 'watch']):
+            if self._is_inside_block(context, ['methods', 'computed', 'props', 'watch', 'actions']):
                 continue
             name = match.group(1)
             # Skip lifecycle hooks
@@ -778,7 +786,25 @@ class ScriptParser:
         
         return methods
 
-    def _read_balanced_pair(self, source: str, opening: int, open_char: str, close_char: str) -> Optional[str]:
+    def _extract_actions(self, source: str) -> dict[str, str]:
+        """Extract ``use:name`` handlers declared as a component option.
+
+        Only the explicit ``actions`` block is read: unlike ``methods`` there is
+        no heuristic fallback, because a loose function in the module is already
+        a valid module-scope action.
+        """
+        actions: dict[str, str] = {}
+        self._action_params = {}
+        self._action_async = {}
+        actions_block = self._extract_block(source, 'actions')
+        if actions_block:
+            for name, (body, params, is_async) in self._scan_object_methods(actions_block).items():
+                actions[name] = body
+                self._action_params[name] = params
+                self._action_async[name] = is_async
+        return actions
+
+    def _read_balanced_pair(self, source: str, opening: int, open_char: str, close_char: str) -> str | None:
         """Read a balanced JS pair from source-located lexical tokens."""
         if opening < 0 or opening >= len(source) or source[opening] != open_char:
             return None
@@ -787,7 +813,7 @@ class ScriptParser:
             return None
         return source[opening:end]
     
-    def _extract_computed(self, source: str) -> Dict[str, str]:
+    def _extract_computed(self, source: str) -> dict[str, str]:
         """Extract computed properties from the script."""
         computed = {}
         
@@ -827,7 +853,7 @@ class ScriptParser:
         
         return computed
     
-    def _extract_props(self, source: str) -> Dict[str, Dict[str, Any]]:
+    def _extract_props(self, source: str) -> dict[str, dict[str, Any]]:
         """Extract props from the script."""
         props = {}
         
@@ -845,7 +871,7 @@ class ScriptParser:
             # arrays, nested objects, and validators remain intact.
             if props_block.strip().startswith('{') and props_block.strip().endswith('}'):
                 for name, value in self._scan_object_properties(props_block).items():
-                    definition = {
+                    definition: dict[str, Any] = {
                         'type': None,
                         'required': False,
                         'default': None,
@@ -871,7 +897,7 @@ class ScriptParser:
         
         return props
     
-    def _parse_prop_definitions(self, prop_str: str) -> Dict[str, Dict[str, Any]]:
+    def _parse_prop_definitions(self, prop_str: str) -> dict[str, dict[str, Any]]:
         """Parse prop definitions from a string."""
         props = {}
         i = 0
@@ -914,7 +940,7 @@ class ScriptParser:
         
         return props
     
-    def _parse_prop_definition(self, prop_str: str, start: int) -> Tuple[Dict[str, Any], int]:
+    def _parse_prop_definition(self, prop_str: str, start: int) -> tuple[dict[str, Any], int]:
         """Parse a single prop definition."""
         i = start
         
@@ -925,7 +951,7 @@ class ScriptParser:
         if i >= len(prop_str):
             return {}, i
         
-        prop_def = {'type': None, 'required': False, 'default': None, 'validator': None}
+        prop_def: dict[str, Any] = {'type': None, 'required': False, 'default': None, 'validator': None}
         
         # Check if it's a type literal (String, Number, etc.)
         if i < len(prop_str) and prop_str[i].isalpha():
@@ -1060,7 +1086,7 @@ class ScriptParser:
         
         return prop_def, i
     
-    def _extract_lifecycle(self, source: str) -> Dict[str, str]:
+    def _extract_lifecycle(self, source: str) -> dict[str, str]:
         """Extract lifecycle hooks from the script."""
         lifecycle = {}
         self._lifecycle_params = {}
@@ -1080,7 +1106,7 @@ class ScriptParser:
 
         return lifecycle
     
-    def _extract_watch(self, source: str) -> Dict[str, str]:
+    def _extract_watch(self, source: str) -> dict[str, str]:
         """Extract watch properties from the script."""
         watch = {}
         self._watch_params = {}
@@ -1113,22 +1139,25 @@ class ScriptParser:
                     closing = self._matching_token_index(tokens, index + 2)
                     if closing is not None:
                         try:
-                            prop = ast.literal_eval(token.value) if token.kind == 'string' else token.value
+                            watch_prop: str | None = (
+                                ast.literal_eval(token.value)
+                                if token.kind == 'string' else token.value
+                            )
                         except (ValueError, SyntaxError):
-                            prop = None
+                            watch_prop = None
                         nested = watch_block[tokens[index + 2].start:tokens[closing].end]
                         handlers = self._scan_object_methods(nested, {'handler'})
-                        if prop is not None and 'handler' in handlers:
+                        if watch_prop is not None and 'handler' in handlers:
                             body, params, is_async = handlers['handler']
-                            watch[str(prop)] = body
-                            self._watch_params[str(prop)] = params
-                            self._watch_async[str(prop)] = is_async
+                            watch[str(watch_prop)] = body
+                            self._watch_params[str(watch_prop)] = params
+                            self._watch_async[str(watch_prop)] = is_async
                         index = closing
                 index += 1
         
         return watch
     
-    def _extract_emits(self, source: str) -> List[str]:
+    def _extract_emits(self, source: str) -> list[str]:
         """Extract emits from the script."""
         emits = []
         
@@ -1159,7 +1188,7 @@ class ScriptParser:
                         self.components[local_name] = imp.source
                         break
     
-    def _extract_block(self, source: str, block_name: str) -> Optional[str]:
+    def _extract_block(self, source: str, block_name: str) -> str | None:
         """Extract a named block from the source."""
         start_match = self._find_property(source, block_name)
         if start_match is None:
@@ -1185,7 +1214,7 @@ class ScriptParser:
         return None
 
     @staticmethod
-    def _find_property(source: str, name: str) -> Optional[int]:
+    def _find_property(source: str, name: str) -> int | None:
         """Find a top-level-looking ``name:`` outside JS strings/comments.
 
         Option extraction is intentionally lightweight, but it must not let
@@ -1202,19 +1231,21 @@ class ScriptParser:
             m = match(source, pos)
             if m is None:
                 return None
+            if m is None:
+                return None
             if m.lastgroup == "prop":
-                return m.end()
-            pos = m.end()
+                return int(m.end())
+            pos = int(m.end())
 
-    def _extract_object_block(self, source: str, start: int) -> Optional[str]:
+    def _extract_object_block(self, source: str, start: int) -> str | None:
         """Extract an object block from the source."""
         return self._read_balanced_pair(source, start, '{', '}')
     
-    def _extract_array_block(self, source: str, start: int) -> Optional[str]:
+    def _extract_array_block(self, source: str, start: int) -> str | None:
         """Extract an array block from the source."""
         return self._read_balanced_pair(source, start, '[', ']')
     
-    def _is_inside_block(self, context: str, block_names: List[str]) -> bool:
+    def _is_inside_block(self, context: str, block_names: list[str]) -> bool:
         """Check if we're inside a specific block."""
         for block in block_names:
             pattern = rf'{block}\s*:'

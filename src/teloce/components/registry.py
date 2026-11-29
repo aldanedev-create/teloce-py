@@ -4,8 +4,8 @@ Component registry - maintains a registry of components.
 Provides component registration and lookup.
 """
 
-from typing import Optional, Dict, Any, List, Callable
 from dataclasses import dataclass, field
+from typing import Any
 
 
 @dataclass
@@ -13,9 +13,9 @@ class ComponentEntry:
     """An entry in the component registry."""
     name: str
     component: Any
-    source: Optional[str] = None
+    source: str | None = None
     is_default: bool = False
-    dependencies: List[str] = field(default_factory=list)
+    dependencies: list[str] = field(default_factory=list)
 
 
 class ComponentRegistry:
@@ -26,11 +26,11 @@ class ComponentRegistry:
     """
     
     def __init__(self):
-        self._components: Dict[str, ComponentEntry] = {}
-        self._aliases: Dict[str, str] = {}
+        self._components: dict[str, ComponentEntry] = {}
+        self._aliases: dict[str, str] = {}
     
     def register(self, name: str, component: Any, 
-                 source: Optional[str] = None, 
+                 source: str | None = None, 
                  is_default: bool = False) -> None:
         """
         Register a component.
@@ -52,7 +52,7 @@ class ComponentRegistry:
         """Register an alias for a component."""
         self._aliases[alias] = name
     
-    def get(self, name: str) -> Optional[Any]:
+    def get(self, name: str) -> Any | None:
         """
         Get a component by name.
         
@@ -69,7 +69,7 @@ class ComponentRegistry:
         entry = self._components.get(name)
         return entry.component if entry else None
     
-    def get_entry(self, name: str) -> Optional[ComponentEntry]:
+    def get_entry(self, name: str) -> ComponentEntry | None:
         """
         Get a component entry by name.
         
@@ -87,11 +87,11 @@ class ComponentRegistry:
         """Check if a component is registered."""
         return name in self._components or name in self._aliases
     
-    def get_all(self) -> Dict[str, Any]:
+    def get_all(self) -> dict[str, Any]:
         """Get all registered components."""
         return {name: entry.component for name, entry in self._components.items()}
     
-    def get_names(self) -> List[str]:
+    def get_names(self) -> list[str]:
         """Get all registered component names."""
         return list(self._components.keys())
     
@@ -103,6 +103,5 @@ class ComponentRegistry:
     def add_dependency(self, name: str, dependency: str) -> None:
         """Add a dependency to a component."""
         entry = self._components.get(name)
-        if entry:
-            if dependency not in entry.dependencies:
-                entry.dependencies.append(dependency)
+        if entry and dependency not in entry.dependencies:
+            entry.dependencies.append(dependency)

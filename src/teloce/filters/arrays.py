@@ -4,43 +4,43 @@ Array filters for Teloce templates.
 Provides filters for array manipulation.
 """
 
-from typing import Any, List, Optional, Callable
 from collections import defaultdict
+from typing import Any
 
 
 class ArrayFilters:
     """Array filters for templates."""
     
     @staticmethod
-    def join(value: List[Any], separator: str = ', ') -> str:
+    def join(value: list[Any], separator: str = ', ') -> str:
         """Join array elements with a separator."""
         if not value:
             return ''
         return separator.join(str(item) for item in value)
     
     @staticmethod
-    def first(value: List[Any]) -> Optional[Any]:
+    def first(value: list[Any]) -> Any | None:
         """Get the first element of an array."""
         if not value:
             return None
         return value[0]
     
     @staticmethod
-    def last(value: List[Any]) -> Optional[Any]:
+    def last(value: list[Any]) -> Any | None:
         """Get the last element of an array."""
         if not value:
             return None
         return value[-1]
     
     @staticmethod
-    def pluck(value: List[dict], key: str) -> List[Any]:
+    def pluck(value: list[dict], key: str) -> list[Any]:
         """Extract a property from an array of objects."""
         if not value:
             return []
         return [item.get(key) for item in value if isinstance(item, dict)]
     
     @staticmethod
-    def where(value: List[dict], key: str, operator: str, compare: Any) -> List[dict]:
+    def where(value: list[dict], key: str, operator: str, compare: Any) -> list[dict]:
         """Filter an array of objects by a property."""
         if not value:
             return []
@@ -63,16 +63,20 @@ class ArrayFilters:
         return [item for item in value if isinstance(item, dict) and op_func(item.get(key), compare)]
     
     @staticmethod
-    def order_by(value: List[dict], key: str, direction: str = 'asc') -> List[dict]:
+    def order_by(value: list[dict], key: str, direction: str = 'asc') -> list[dict]:
         """Sort an array of objects by a property."""
         if not value:
             return []
         
         reverse = direction.lower() == 'desc'
-        return sorted(value, key=lambda x: x.get(key) if isinstance(x, dict) else '', reverse=reverse)
+        return sorted(
+            value,
+            key=lambda x: str(x.get(key) or '') if isinstance(x, dict) else '',
+            reverse=reverse,
+        )
     
     @staticmethod
-    def group_by(value: List[dict], key: str) -> dict:
+    def group_by(value: list[dict], key: str) -> dict:
         """Group an array of objects by a property."""
         if not value:
             return {}

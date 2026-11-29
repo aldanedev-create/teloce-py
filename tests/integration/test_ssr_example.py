@@ -3,7 +3,6 @@ import subprocess
 import sys
 from pathlib import Path
 
-
 EXAMPLE = Path(__file__).parents[2] / "examples" / "ssr-python"
 
 

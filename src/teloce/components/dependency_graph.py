@@ -4,7 +4,6 @@ Dependency graph - manages component dependencies.
 Builds and analyzes dependency graphs between components.
 """
 
-from typing import Dict, List, Set, Optional, Tuple
 from collections import defaultdict, deque
 
 
@@ -16,9 +15,9 @@ class DependencyGraph:
     """
     
     def __init__(self):
-        self._graph: Dict[str, Set[str]] = defaultdict(set)
-        self._reverse_graph: Dict[str, Set[str]] = defaultdict(set)
-        self._components: Set[str] = set()
+        self._graph: dict[str, set[str]] = defaultdict(set)
+        self._reverse_graph: dict[str, set[str]] = defaultdict(set)
+        self._components: set[str] = set()
     
     def add_component(self, name: str) -> None:
         """Add a component to the graph."""
@@ -42,15 +41,15 @@ class DependencyGraph:
         self._graph[component].add(dependency)
         self._reverse_graph[dependency].add(component)
     
-    def get_dependencies(self, component: str) -> Set[str]:
+    def get_dependencies(self, component: str) -> set[str]:
         """Get all direct dependencies of a component."""
         return self._graph.get(component, set()).copy()
     
-    def get_dependents(self, component: str) -> Set[str]:
+    def get_dependents(self, component: str) -> set[str]:
         """Get all components that depend on a component."""
         return self._reverse_graph.get(component, set()).copy()
     
-    def get_all_dependencies(self, component: str) -> Set[str]:
+    def get_all_dependencies(self, component: str) -> set[str]:
         """
         Get all transitive dependencies of a component.
         
@@ -70,7 +69,7 @@ class DependencyGraph:
         visited.discard(component)
         return visited
     
-    def get_all_dependents(self, component: str) -> Set[str]:
+    def get_all_dependents(self, component: str) -> set[str]:
         """
         Get all transitive dependents of a component.
         
@@ -89,7 +88,7 @@ class DependencyGraph:
         visited.discard(component)
         return visited
     
-    def get_topological_order(self) -> List[str]:
+    def get_topological_order(self) -> list[str]:
         """
         Get components in topological order (dependencies first).
         
@@ -102,7 +101,7 @@ class DependencyGraph:
                      for component in self._components}
         
         # Start with components with no incoming edges
-        queue = deque()
+        queue: deque[str] = deque()
         for comp in sorted(self._components):
             if in_degree[comp] == 0:
                 queue.append(comp)
@@ -125,7 +124,7 @@ class DependencyGraph:
         
         return result
     
-    def has_cycle(self) -> Tuple[bool, Optional[List[str]]]:
+    def has_cycle(self) -> tuple[bool, list[str] | None]:
         """
         Check if the dependency graph has a cycle.
         
@@ -135,7 +134,7 @@ class DependencyGraph:
         visited = set()
         stack = set()
         
-        def dfs(node: str, path: List[str]) -> Optional[List[str]]:
+        def dfs(node: str, path: list[str]) -> list[str] | None:
             visited.add(node)
             stack.add(node)
             path.append(node)
@@ -148,7 +147,7 @@ class DependencyGraph:
                 elif neighbor in stack:
                     # Found a cycle
                     cycle_start = path.index(neighbor)
-                    return path[cycle_start:] + [neighbor]
+                    return [*path[cycle_start:], neighbor]
             
             stack.remove(node)
             path.pop()

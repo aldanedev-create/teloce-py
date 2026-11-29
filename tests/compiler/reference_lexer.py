@@ -5,7 +5,7 @@ Converts template source code into tokens.
 """
 
 from enum import Enum, auto
-from typing import List, Optional, Any
+from typing import ClassVar
 
 
 class TokenType(Enum):
@@ -128,10 +128,10 @@ class Lexer:
         self.position = 0
         self.line = 1
         self.column = 1
-        self.tokens: List[Token] = []
-        self.errors: List[str] = []
+        self.tokens: list[Token] = []
+        self.errors: list[str] = []
     
-    def tokenize(self) -> List[Token]:
+    def tokenize(self) -> list[Token]:
         """Tokenize the source string."""
         self.tokens = []
         self.errors = []
@@ -178,7 +178,6 @@ class Lexer:
     
     def _tokenize_tag(self):
         """Tokenize an HTML or Teloce tag."""
-        pos = self.position
         start_line = self.line
         start_col = self.column
         
@@ -541,7 +540,7 @@ class Lexer:
     
     _TRANSITION_PREFIXES = ('transition', 'in', 'out', 'animate')
 
-    def _peek_transition_prefix(self) -> Optional[str]:
+    def _peek_transition_prefix(self) -> str | None:
         """Return 'transition'/'in'/'out'/'animate' if the source at the
         current position matches PREFIX: followed by an identifier, else
         None. Does not advance the lexer position."""
@@ -595,7 +594,7 @@ class Lexer:
     @property
     def has_errors(self) -> bool:
         return len(self.errors) > 0
-    VOID_ELEMENTS = {
+    VOID_ELEMENTS: ClassVar[set[str]] = {
         "area", "base", "br", "col", "embed", "hr", "img", "input",
         "link", "meta", "param", "source", "track", "wbr",
     }

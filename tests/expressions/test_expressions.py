@@ -2,14 +2,18 @@
 Tests for the expressions module.
 """
 
-import pytest
 
+from teloce.expressions.ast import (
+    ArrayNode,
+    AssignmentNode,
+    BinaryNode,
+    CallNode,
+    IdentifierNode,
+    LiteralNode,
+    MemberNode,
+)
 from teloce.expressions.lexer import ExpressionLexer, TokenType
 from teloce.expressions.parser import ExpressionParser
-from teloce.expressions.ast import (
-    IdentifierNode, LiteralNode, BinaryNode, UnaryNode,
-    CallNode, MemberNode, ArrayNode, ObjectNode, AssignmentNode
-)
 
 
 class TestExpressions:

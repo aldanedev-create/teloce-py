@@ -5,7 +5,7 @@ Represents the extracted sections from a .vel file.
 """
 
 from dataclasses import dataclass, field
-from typing import Dict, List
+from typing import Any
 
 
 @dataclass
@@ -21,10 +21,10 @@ class SFCSections:
     script_line: int = 0
     style_line: int = 0
     style_scoped: bool = False
-    template_attrs: Dict[str, str] = field(default_factory=dict)
-    script_attrs: Dict[str, str] = field(default_factory=dict)
-    style_attrs: List[Dict[str, str]] = field(default_factory=list)
-    style_blocks: List[Dict[str, object]] = field(default_factory=list)
+    template_attrs: dict[str, str] = field(default_factory=dict)
+    script_attrs: dict[str, str] = field(default_factory=dict)
+    style_attrs: list[dict[str, str]] = field(default_factory=list)
+    style_blocks: list[dict[str, Any]] = field(default_factory=list)
     script_lang: str = "js"
     script_setup: bool = False
     style_lang: str = "css"

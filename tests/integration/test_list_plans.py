@@ -1,11 +1,12 @@
 """Default switches and conservative row-plan boundaries."""
-from pathlib import Path
 import shutil
 import subprocess
+
 import pytest
+
+from teloce.build.builder import Builder
 from teloce.compiler.compiler import Compiler
 from teloce.compiler.generator import SHARED_DOM_RUNTIME
-from teloce.build.builder import Builder
 from teloce.project.configuration import ProjectConfiguration
 
 
@@ -57,7 +58,7 @@ for(const values of fixtures){
  assert.equal(indices.length,optimum);
 }
 ''')
-    result=subprocess.run(['node',str(script)],capture_output=True,text=True,timeout=10)
+    result=subprocess.run(['node',str(script)],capture_output=True,text=True,timeout=10, check=False)
     assert result.returncode==0,result.stderr
 
 

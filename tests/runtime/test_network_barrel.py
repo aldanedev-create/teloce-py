@@ -29,6 +29,6 @@ const a = new rt.ActionClient({{ fetch: async (url, init) => new Response(JSON.s
 const result = await a.call('todos.create', {{}});
 console.log(JSON.stringify({{ missing: {json.dumps(NAMES)}.filter(name => !(name in rt)), url: result.data.url, signal: typeof rt.signal }}));
 """)
-    out = subprocess.run([node, str(probe)], capture_output=True, text=True, timeout=60)
+    out = subprocess.run([node, str(probe)], capture_output=True, text=True, timeout=60, check=False)
     assert out.returncode == 0, out.stderr[-1500:]
     assert json.loads(out.stdout) == {"missing": [], "url": "/_teloce/actions/todos.create", "signal": "function"}

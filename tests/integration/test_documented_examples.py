@@ -1,13 +1,12 @@
-from pathlib import Path
 import re
 import shutil
 import subprocess
+from pathlib import Path
 
 import pytest
 
 from teloce.compiler import compile as compile_source
 from teloce.compiler import compile_file
-
 
 ROOT = Path(__file__).parents[2]
 EXAMPLES = {

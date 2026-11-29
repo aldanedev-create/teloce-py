@@ -2,6 +2,7 @@
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+
 from teloce.build.builder import Builder
 from teloce.javascript.tree_sitter_backend import parse_tree
 
@@ -94,7 +95,7 @@ if __name__ == '__main__':
         assert not result['failed'], result['errors']
         assert builder._pool is not None
 ''')
-    result = subprocess.run([sys.executable, str(script)], capture_output=True, text=True, timeout=30)
+    result = subprocess.run([sys.executable, str(script)], capture_output=True, text=True, timeout=30, check=False)
     assert result.returncode == 0, result.stderr
 
 

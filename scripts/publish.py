@@ -50,7 +50,7 @@ def main(argv: list[str] | None = None) -> int:
     output = Path(tempfile.mkdtemp(prefix="publish-", dir=output_root))
     print(f"Building release artifacts in {output}", flush=True)
     try:
-        subprocess.run(  # noqa: S603 -- Fixed modules and freshly built artifact paths.
+        subprocess.run(
             [sys.executable, "-m", "build", "--outdir", str(output), str(ROOT)],
             cwd=ROOT,
             check=True,
@@ -61,7 +61,7 @@ def main(argv: list[str] | None = None) -> int:
                 "Expected exactly one fresh wheel and one source distribution"
             )
         artifacts = [str(path) for path in (*wheels, *sdists)]
-        subprocess.run(  # noqa: S603 -- Fixed modules and freshly built artifact paths.
+        subprocess.run(
             [sys.executable, "-m", "twine", "check", "--strict", *artifacts],
             cwd=ROOT,
             check=True,
@@ -77,7 +77,7 @@ def main(argv: list[str] | None = None) -> int:
             ]
             if args.non_interactive:
                 command.append("--non-interactive")
-            subprocess.run(  # noqa: S603 -- Fixed modules and freshly built artifact paths.
+            subprocess.run(
                 [*command, *artifacts], cwd=ROOT, check=True
             )
     except (subprocess.CalledProcessError, OSError, ValueError) as error:

@@ -8,7 +8,7 @@ class Product(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
-        ordering = ["name"]
+        ordering = ["name"]  # noqa: RUF012 - Django Meta API requires a list
 
     def __str__(self) -> str:
         return f"{self.name} ({self.sku})"

@@ -5,7 +5,6 @@ Orchestrates the build process for .vel files.
 """
 
 import copy
-from concurrent.futures import ProcessPoolExecutor
 import hashlib
 import inspect
 import json
@@ -13,29 +12,44 @@ import os
 import re
 import shutil
 import time
+from collections.abc import Sequence
+from concurrent.futures import ProcessPoolExecutor
 from importlib.resources import files as package_files
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
-from teloce.javascript.ts_transpile import rewrite_ts_specifiers, transpile as transpile_ts
+from minifyjs import Options as MinifyJSOptions
+from minifyjs import __version__ as minifyjs_version
+
 from teloce.build.assets import AssetManager
 from teloce.build.bundler import ModuleBundler
-from teloce.build.minifyjs import MinifyJSBundler, TeloceMinifyJSAdapter, rewrite_module_paths
-from minifyjs import Options as MinifyJSOptions, __version__ as minifyjs_version
 from teloce.build.esbuild import EsbuildBundler
 from teloce.build.manifest import ManifestGenerator
+from teloce.build.minifyjs import (
+    MinifyJSBundler,
+    TeloceMinifyJSAdapter,
+    rewrite_module_paths,
+)
 from teloce.build.writer import FileWriter
 from teloce.compiler.compiler import Compiler
-from teloce.compiler.optimizer import Optimizer
-from teloce.javascript.tree_sitter_backend import parse_tree
-from teloce.compiler.generator import Generator, SAFE_EXPRESSION_RUNTIME, SHARED_DOM_RUNTIME
+from teloce.compiler.generator import (
+    SAFE_EXPRESSION_RUNTIME,
+    SHARED_DOM_RUNTIME,
+    Generator,
+)
 from teloce.compiler.minifier import minify_css, minify_js
+from teloce.compiler.optimizer import Optimizer
 from teloce.components.dependency_graph import DependencyGraph
-from teloce.project.extensions import normalize_source_extensions, source_extension_pattern
+from teloce.javascript.tree_sitter_backend import parse_tree
+from teloce.javascript.ts_transpile import rewrite_ts_specifiers
+from teloce.javascript.ts_transpile import transpile as transpile_ts
+from teloce.project.extensions import (
+    normalize_source_extensions,
+    source_extension_pattern,
+)
 from teloce.project.scanner import ProjectScanner
 from teloce.router.facade import generate_spa_router
 from teloce.ssr import to_jinax_template
-
 
 # Options that only affect how a build is scheduled, not what it produces.
 _OUTPUT_NEUTRAL_OPTIONS = frozenset({"jobs", "parallel_min_files", "persistent_workers"})
@@ -70,6 +84,38 @@ def _compile_one(task):
         }, None
     except Exception as e:  # noqa: BLE001 - reported by the parent per file
         return path, None, str(e)
+
+
+def _module_specifiers(source: str) -> List[str]:
+    """Return every literal module specifier in a JavaScript module.
+
+    Uses the same tree-sitter walk as :func:`rewrite_module_paths`, so static
+    imports, re-exports, dynamic ``import()`` and ``require()`` are all seen and
+    ordinary string literals are never mistaken for module requests.
+    """
+    try:
+        root = parse_tree(source).root_node
+    except Exception:  # noqa: BLE001 - a parse failure must not fail the build
+        return []
+    data = source.encode("utf-8")
+    specifiers: List[str] = []
+    stack = [root]
+    while stack:
+        node = stack.pop()
+        literal = None
+        if node.type in ("import_statement", "export_statement"):
+            literal = node.child_by_field_name("source")
+        elif node.type == "call_expression":
+            function = node.child_by_field_name("function")
+            arguments = node.child_by_field_name("arguments")
+            if function is not None and arguments is not None and function.text in (b"import", b"require"):
+                children = arguments.named_children
+                if len(children) == 1 and children[0].type == "string":
+                    literal = children[0]
+        if literal is not None:
+            specifiers.append(data[literal.start_byte + 1:literal.end_byte - 1].decode("utf-8"))
+        stack.extend(node.named_children)
+    return specifiers
 
 
 class Builder:
@@ -128,6 +174,11 @@ class Builder:
             html_mode=bool(self.options.get("html_mode", False)),
         )
         self.options["source_extensions"] = list(self.source_extensions)
+        # Release builds must not ship development diagnostics unless the caller
+        # explicitly asks for them. Non-release builds keep the historical
+        # default so their reported mode is unchanged.
+        if self.production:
+            self.options.setdefault("dev", False)
         self.compiler = Compiler(self.options)
         self.writer = FileWriter()
         self.manifest = ManifestGenerator()
@@ -143,19 +194,20 @@ class Builder:
         # serve stale JavaScript after a generator/runtime fix.
         self.compiler_signature = self._compiler_signature()
         
-        self.root_dir: Optional[Path] = None
-        self.out_dir: Optional[Path] = None
+        # Both are set at the top of build(); helpers only run during a build.
+        self.root_dir: Path = None  # type: ignore[assignment]
+        self.out_dir: Path = None  # type: ignore[assignment]
         self.stats: Dict[str, Any] = {}
         self._source_texts: Dict[Path, str] = {}
         self._dependency_imports: Dict[str, Dict[str, Any]] = {}
         self._runtime_source: Optional[str] = None
-        self._pool = None
-        self._pool_key = None
-        self._previous_inputs = set()
-        self._dependency_resolution_signature = None
-        self._invalidated_inputs = set()
+        self._pool: ProcessPoolExecutor | None = None
+        self._pool_key: tuple | None = None
+        self._previous_inputs: set[Path] = set()
+        self._dependency_resolution_signature: str | None = None
+        self._invalidated_inputs: set[str] = set()
     
-    def build(self, root_dir: str | Path, out_dir: str | Path = None) -> Dict[str, Any]:
+    def build(self, root_dir: str | Path, out_dir: str | Path | None = None) -> Dict[str, Any]:
         """
         Build the project.
         
@@ -246,7 +298,9 @@ class Builder:
         for name in changed_inputs:
             self._invalidated_inputs.update(self.dependency_graph.get_all_dependents(name))
         
-        results = {
+        # A heterogeneous bag returned as Dict[str, Any]; annotating it keeps
+        # every results['files'].append() usable without a union type.
+        results: Dict[str, Any] = {
             'minifier': self.options.get('minifier'),
             'minifyjs_version': minifyjs_version,
             'mode': ('development' if self.options.get('dev', False)
@@ -316,6 +370,7 @@ class Builder:
                 cached = cache.get(input_name)
                 can_reuse = self._can_reuse_cached(vel_file, cache, source_hashes, changed_inputs)
                 if can_reuse:
+                    assert cached is not None  # _can_reuse_cached requires a cache hit
                     result_info = {
                         'input': input_name,
                         'output': cached['output'],
@@ -341,7 +396,7 @@ class Builder:
                     results['cache_misses'] += 1
                 results['files'].append(result_info)
                 if self.options.get('ssr') and (ssr_names is None or input_name in ssr_names):
-                    ssr_output = cached.get('ssr_output') if can_reuse else None
+                    ssr_output = cached.get('ssr_output') if can_reuse and cached else None
                     if not ssr_output or not (self.out_dir / ssr_output).is_file():
                         ssr_output = self._write_ssr_file(vel_file, self._read_source(vel_file))
                     results['files'].append({
@@ -387,6 +442,9 @@ class Builder:
         copied_asset_paths = self.assets.get_copied_assets()
         results['assets_copied'] = assets_copied
         results['asset_map'] = dict(self.assets.asset_map)
+        # Local modules imported by component scripts must exist before the
+        # bundler resolves the entry, and before asset accounting is finalized.
+        self._copy_script_modules(results)
         self._write_hashed_aliases(results)
         static_root = str(self.options.get("static_dir", "static")).strip("/\\")
         pages_relative = str(
@@ -422,7 +480,7 @@ class Builder:
         # rewrite pass so a production build never points at a filename that
         # was replaced by AssetManager.
         self._rewrite_generated_references(results)
-        asset_files = []
+        asset_files: list[dict[str, Any]] = []
         for copied in copied_asset_paths:
             copied_path = Path(copied)
             try:
@@ -500,13 +558,15 @@ class Builder:
                         packages=self.options.get('packages', 'bundle'), define=self.options.get('define'),
                         tree_shaking=bool(self.options.get('tree_shake', True)),
                     )
+                    bundle_result = native_bundler.result
+                    assert bundle_result is not None  # bundle() populates .result
                     results['bundler'] = 'minifyjs'
                     results['minifyjs_version'] = minifyjs_version
                     results['bundle_outputs'] = [
                         {'output': Path(item['path']).relative_to(self.out_dir.resolve()).as_posix(),
-                         'size': item['bytes']} for item in native_bundler.result.output_files
+                         'size': item['bytes']} for item in bundle_result.output_files
                     ]
-                    results['bundle_bytes'] = native_bundler.result.minified_bytes
+                    results['bundle_bytes'] = bundle_result.minified_bytes
                 elif self.options.get('bundler') == 'esbuild':
                     bundle_path = EsbuildBundler(self.root_dir).bundle(
                         entry,
@@ -535,7 +595,8 @@ class Builder:
                     'default' in info.get('exports', [])
                     and info.get('entryPoint')
                     and (self.root_dir / info['entryPoint']).resolve() == Path(entry).resolve()
-                    for info in native_bundler.result.metafile.get('outputs', {}).values()
+                    for info in (bundle_result.metafile.get('outputs', {})
+                                 if bundle_result is not None else {}).values()
                 )
                 self._map_bundle_entry(results, entry, results['bundle'], default_export=default_export)
                 emitted = results.get('bundle_outputs') or [{
@@ -550,6 +611,10 @@ class Builder:
                 results['failed'] += 1
                 results['errors'].append({'file': str(entry), 'error': str(error)})
 
+        # The bundler only optimizes the graph reachable from its entry; every
+        # other generated module still needs the release minifier.
+        self._minify_generated_artifacts(results)
+
         # Write the host entrypoint after the final asset map is known. This
         # is what makes a template reference the hashed component or bundle,
         # and it also injects extracted component stylesheets exactly once.
@@ -558,7 +623,7 @@ class Builder:
 
         from teloce.plugins.builtin import emit_plugins
         plugins = emit_plugins(self.out_dir, results, self.options,
-                               self._minify_generated_js if self.options.get("minify") else None)
+                               self._minify_module if self.options.get("minify") else None)
         if plugins:
             results["plugins"] = plugins
 
@@ -895,9 +960,93 @@ class Builder:
         # Let the bundler optimize once, after it resolves the module graph.
         if self.options.get('bundle') and self.options.get('bundler') == 'minifyjs':
             return source
+        return self._minify_module(source)
+
+    def _minify_module(self, source: str, *, source_name: str = 'generated.js',
+                       source_map: Optional[Dict[str, Any]] = None) -> str:
+        """Minify one module unconditionally, with the configured backend.
+
+        ``_minify_generated_js`` defers to the bundler when one is configured,
+        which is only correct for files the bundler actually reads.  Everything
+        else - the shared runtime, non-entry component modules, alias shims and
+        plugin bundles - has to be optimized here.
+        """
         if self.options.get('minifier') == 'minifyjs':
-            return self.native_adapter.transform(source).code
+            return self.native_adapter.transform(
+                source, source_name=source_name, source_map=source_map
+            ).code
         return minify_js(source)
+
+    def _minify_generated_artifacts(self, results: Dict[str, Any]) -> None:
+        """Minify generated modules the production bundler does not own.
+
+        With ``bundler=minifyjs`` the bundler only rewrites the graph reachable
+        from the bundle entry.  Every other emitted module - the shared runtime
+        barrel and its sibling modules, plus each component module that is not
+        the entry - was previously shipped in authored formatting, so a release
+        build was only partially minified.
+        """
+        if not self.options.get('minify', False) or not self.out_dir:
+            return
+        if not (self.options.get('bundle') and self.options.get('bundler') == 'minifyjs'):
+            # Every other backend minifies while writing.
+            return
+        bundled = {str(item.get('output', '')) for item in results.get('bundle_outputs') or []}
+        bundled.add(str(results.get('bundle') or ''))
+        delta = 0
+        for file_info in results.get('files', []):
+            output = str(file_info.get('output', ''))
+            input_name = str(file_info.get('input', ''))
+            if not output.endswith('.js') or output in bundled:
+                continue
+            if not (input_name.startswith('<shared-runtime>') or self._is_source_input(input_name)):
+                continue
+            path = self.out_dir / output
+            if not path.is_file():
+                continue
+            before = path.stat().st_size
+            self._minify_module_file(path)
+            after = path.stat().st_size
+            file_info['size'] = after
+            delta += after - before
+            for warning in results.get('size_warnings', []):
+                if warning.get('output') == output:
+                    warning['size'] = after
+        if delta:
+            results['total_bytes'] = int(results.get('total_bytes', 0)) + delta
+        if self.max_asset_size:
+            # Minification only shrinks, so a stale warning is the only risk.
+            results['size_warnings'] = [
+                warning for warning in results.get('size_warnings', [])
+                if int(warning.get('size', 0)) > self.max_asset_size
+            ]
+
+    def _minify_module_file(self, path: Path) -> None:
+        """Minify an emitted module in place, keeping its source map honest."""
+        source = path.read_text(encoding='utf-8')
+        map_path = path.with_name(path.name + '.map')
+        source_map = None
+        if map_path.is_file():
+            if f'sourceMappingURL={map_path.name}' not in source:
+                # The module was replaced (a bundle alias shim) and the map
+                # describes code that no longer lives here. Leave both alone
+                # rather than publishing a map for the wrong file.
+                return
+            try:
+                source_map = json.loads(map_path.read_text(encoding='utf-8'))
+            except (OSError, ValueError):
+                source_map = None
+        if source_map is None:
+            self.writer.write_js(path, self._minify_module(source, source_name=path.name))
+            return
+        source = source.split('\n//# sourceMappingURL=')[0]
+        transformed = self.native_adapter.transform(source, source_name=path.name, source_map=source_map)
+        code = transformed.code.rstrip() + f"\n//# sourceMappingURL={map_path.name}"
+        composed = json.loads(transformed.map or '{}')
+        composed.update({key: value for key, value in source_map.items() if key.startswith('x_')})
+        composed['file'] = path.name
+        self.writer.write_json(map_path, composed)
+        self.writer.write_js(path, code)
 
     @staticmethod
     def _minify_generated_css(source: str) -> str:
@@ -1045,7 +1194,10 @@ class Builder:
             exports = f'export * from "{relative}";'
             if default_export:
                 exports += f' export {{ default }} from "{relative}";'
-            alias.write_text(exports + '\n', encoding='utf-8')
+            content = exports + '\n'
+            if self.options.get('minify', False):
+                content = self._minify_module(content)
+            alias.write_text(content, encoding='utf-8')
 
     def _write_hashed_aliases(self, results: Dict[str, Any]) -> None:
         """Emit stable logical module shims for hashed production outputs."""
@@ -1070,12 +1222,87 @@ class Builder:
                 relative = './' + relative
             content = f'export * from "{relative}"; export {{ default }} from "{relative}";\n'
             if self.options.get('minify', False):
-                content = self._minify_generated_js(content)
+                content = self._minify_module(content)
             alias.parent.mkdir(parents=True, exist_ok=True)
             alias.write_text(content, encoding='utf-8')
             size = alias.stat().st_size
             aliases.append({'output': logical_name, 'target': output_name, 'size': size})
         results['asset_aliases'] = aliases
+
+    def _copy_script_modules(self, results: Dict[str, Any]) -> None:
+        """Emit the local modules a component ``<script>`` imports.
+
+        A component may import a sibling module
+        (``import { focus } from './actions.js'``).  The compiled module keeps
+        that specifier verbatim, so unless the target is emitted next to it the
+        browser 404s - and the production bundler cannot resolve the entry at
+        all.  Component imports are rewritten by ``_resolve_component_imports``
+        and ``.ts`` sources are compiled separately; this pass handles the rest.
+        """
+        if not self.out_dir or not self.root_dir:
+            return
+        pending: List[Path] = []
+        for file_info in results.get('files', []):
+            input_name = str(file_info.get('input', ''))
+            output_name = str(file_info.get('output', ''))
+            if not output_name.endswith('.js') or not input_name or input_name.startswith('<'):
+                continue
+            if not (self.root_dir / input_name).is_file():
+                continue
+            output_path = self.out_dir / output_name
+            if output_path.is_file():
+                pending.append(output_path)
+        seen: set[Path] = set()
+        while pending:
+            module = pending.pop(0)
+            if module in seen:
+                continue
+            seen.add(module)
+            try:
+                source = module.read_text(encoding='utf-8')
+            except OSError:
+                continue
+            for specifier in _module_specifiers(source):
+                if not specifier.startswith('.'):
+                    continue
+                target = (module.parent / specifier).resolve()
+                if target.suffix in {'', '.ts', '.tsx', '.vel', '.html', '.css'}:
+                    # Extensionless and non-module requests cannot be emitted
+                    # as-is; .ts/.vel targets are already produced by the build.
+                    continue
+                if not target.is_file():
+                    copied = self._copy_script_module(target, results)
+                    if copied is None:
+                        continue
+                    target = copied
+                pending.append(target)
+
+    def _copy_script_module(self, target: Path, results: Dict[str, Any]) -> Optional[Path]:
+        """Mirror one imported local module into the build output."""
+        try:
+            relative = target.relative_to(self.out_dir.resolve()).as_posix()
+        except ValueError:
+            try:
+                relative = target.relative_to(self.root_dir.resolve()).as_posix()
+            except ValueError:
+                # Imports that escape the project root cannot be mirrored; the
+                # authored specifier stays as written.
+                return None
+        source = self.root_dir / relative
+        if not source.is_file() or relative in self.assets.asset_map:
+            # Authored assets under ``static/`` are already copied (and hashed);
+            # ``_rewrite_generated_references`` repoints the import at them.
+            return None
+        destination = self.out_dir / relative
+        if destination.resolve() == source.resolve():
+            return None
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(source, destination)
+        results['files'].append({
+            'input': relative, 'output': relative, 'size': destination.stat().st_size,
+        })
+        self.assets.copied_assets.append(str(destination))
+        return destination
 
     def _resolve_bundle_entry(self, entry: str | Path) -> Path:
         """Resolve a logical or hashed bundle entry to an output file."""
@@ -1237,6 +1464,7 @@ class Builder:
                 pool = self._pool
             else:
                 pool = ProcessPoolExecutor(max_workers=jobs, initializer=_init_compile_worker, initargs=(worker,))
+            assert pool is not None  # both branches assign a live pool
             for path, info, error in pool.map(_compile_one, paths, chunksize=chunk):
                 done[Path(path)] = (info, error)
         except Exception:  # Broken pool/pickling/resource limits: retry missing files sequentially.
@@ -1470,7 +1698,9 @@ class Builder:
             self._source_texts[path] = path.read_text(encoding='utf-8')
         return self._source_texts[path]
 
-    def _build_dependency_graph(self, vel_files: List[Path], ts_files: List[Path] = ()) -> None:
+    def _build_dependency_graph(
+        self, vel_files: List[Path], ts_files: Sequence[Path] = ()
+    ) -> None:
         """Reuse unchanged import analysis, resolving against the current file set."""
         self.dependency_graph.clear()
         known = {path.resolve(): path.relative_to(self.root_dir).as_posix()

@@ -8,6 +8,7 @@ import mimetypes
 import os
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
 
 import pytest
 
@@ -111,7 +112,7 @@ def test_descriptor_lists_every_plugin_and_the_entry(site):
     plugins = result["plugins"]
     assert plugins["entry"] == "teloce-plugins/index.js"
     assert set(plugins["enabled"]) == {"forms", "i18n", "accessibility", "head", "pwa"}
-    assert json.loads(open(result["output"] + "/manifest.json").read())["plugins"]["entry"] == plugins["entry"] if "output" in result else True
+    assert json.loads(Path(result["output"], "manifest.json").read_text(encoding="utf-8"))["plugins"]["entry"] == plugins["entry"] if "output" in result else True
 
 
 def test_install_exposes_every_plugin_and_pwa_registers(page):

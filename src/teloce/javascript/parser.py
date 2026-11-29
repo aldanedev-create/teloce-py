@@ -9,12 +9,11 @@ executes JavaScript or attempts to be a formatter.
 
 from __future__ import annotations
 
-from bisect import bisect_left
-from functools import lru_cache
-
 import re
+from bisect import bisect_left
 from dataclasses import dataclass
-from typing import Optional
+from functools import lru_cache
+from typing import ClassVar, cast
 
 
 @dataclass(frozen=True)
@@ -30,8 +29,8 @@ class JSToken:
 class JavaScriptSyntaxError(ValueError):
     """Raised when JavaScript cannot be tokenized safely."""
 
-    def __init__(self, message: str, token: Optional[JSToken] = None,
-                 suggestion: Optional[str] = None):
+    def __init__(self, message: str, token: JSToken | None = None,
+                 suggestion: str | None = None):
         self.token = token
         self.suggestion = suggestion
         location = ""
@@ -54,8 +53,8 @@ class JSNode:
     # The original five fields remain the stable construction API. These
     # optional fields expose useful syntax structure to diagnostics, editor
     # tooling, and future transforms without altering emitted source.
-    children: tuple["JSNode", ...] = ()
-    name: Optional[str] = None
+    children: tuple[JSNode, ...] = ()
+    name: str | None = None
 
 
 @dataclass(frozen=True)
@@ -80,10 +79,10 @@ class JavaScriptParser:
     def parse(self) -> JSProgram:
         stack: list[JSToken] = []
         body: list[JSNode] = []
-        start_token: Optional[JSToken] = None
+        start_token: JSToken | None = None
         delimiters = {"{": "}", "[": "]", "(": ")"}
         closing = set(delimiters.values())
-        previous: Optional[JSToken] = None
+        previous: JSToken | None = None
         for index, token in enumerate(self.tokens):
             if token.kind == "eof":
                 break
@@ -135,7 +134,7 @@ class JavaScriptParser:
         text = self.source[first.start:last.end]
         stripped = text.lstrip()
         kind = "Statement"
-        name: Optional[str] = None
+        name: str | None = None
         if re.match(r"import(?:\s|\{)", stripped) and not re.match(r"import\s*\(", stripped):
             kind = "ImportDeclaration"
         elif re.match(r"export\b", stripped):
@@ -177,7 +176,7 @@ class JavaScriptLanguageParser:
     still hand emitted modules to a dedicated JavaScript tool such as esbuild.
     """
 
-    _BINARY_PRECEDENCE = {
+    _BINARY_PRECEDENCE: ClassVar[dict[str, int]] = {
         "=": 1, "+=": 1, "-=": 1, "*=": 1, "/=": 1, "??=": 1,
         "||": 2, "??": 2, "&&": 3, "|": 4, "^": 5, "&": 6,
         "==": 7, "!=": 7, "===": 7, "!==": 7,
@@ -185,8 +184,8 @@ class JavaScriptLanguageParser:
         "<<": 9, ">>": 9, ">>>": 9,
         "+": 10, "-": 10, "*": 11, "/": 11, "%": 11, "**": 12,
     }
-    _UNARY = {"!", "~", "+", "-", "typeof", "void", "delete", "await", "yield"}
-    _STATEMENT_STARTERS = {"const", "let", "var", "function", "class", "return", "throw", "if", "for", "while", "do", "try", "switch", "break", "continue", "debugger", "import", "export"}
+    _UNARY: ClassVar[set[str]] = {"!", "~", "+", "-", "typeof", "void", "delete", "await", "yield"}
+    _STATEMENT_STARTERS: ClassVar[set[str]] = {"const", "let", "var", "function", "class", "return", "throw", "if", "for", "while", "do", "try", "switch", "break", "continue", "debugger", "import", "export"}
 
     def __init__(self, source: str):
         self.source = source
@@ -201,7 +200,7 @@ class JavaScriptLanguageParser:
         index = min(self.cursor + offset, len(self.tokens) - 1)
         return self.tokens[index]
 
-    def _take(self, value: Optional[str] = None) -> JSToken:
+    def _take(self, value: str | None = None) -> JSToken:
         token = self.current
         if value is not None and token.value != value:
             raise JavaScriptSyntaxError(f"Expected {value!r}, found {token.value!r}", token)
@@ -209,7 +208,7 @@ class JavaScriptLanguageParser:
         return token
 
     def _node(self, kind: str, first: JSToken, last: JSToken,
-              children: tuple[JSNode, ...] = (), name: Optional[str] = None) -> JSNode:
+              children: tuple[JSNode, ...] = (), name: str | None = None) -> JSNode:
         return JSNode(kind, self.source[first.start:last.end], first.start, last.end,
                       first.line, first.column, children, name)
 
@@ -310,7 +309,10 @@ class JavaScriptLanguageParser:
             raise JavaScriptSyntaxError("Expected function name", name_token)
         self._consume_balanced("(")
         body = self._parse_block() if self.current.value == "{" else self._opaque_until_statement()
-        return self._node("FunctionDeclaration", first, self.tokens[self.cursor - 1], (body,), name_token.value)
+        return self._node(
+            "FunctionDeclaration", first, self.tokens[self.cursor - 1],
+            (cast(JSNode, body),), name_token.value,
+        )
 
     def _parse_class(self) -> JSNode:
         first = self._take("class")
@@ -334,7 +336,7 @@ class JavaScriptLanguageParser:
 
     def _parse_return_like(self) -> JSNode:
         first = self._take()
-        children = ()
+        children: tuple[JSNode, ...] = ()
         if self.current.value not in {";", "}", ""} and self.current.line == first.line:
             children = (self._parse_expression(),)
         last = self._finish_statement(self.tokens[self.cursor - 1])
@@ -364,7 +366,7 @@ class JavaScriptLanguageParser:
         if self.current.value == "{" :
             children.append(self._parse_block())
         else:
-            children.append(self._opaque_until_statement())
+            children.append(cast(JSNode, self._opaque_until_statement()))
         return self._node(f"{first.value.capitalize()}Statement", first, self.tokens[self.cursor - 1], tuple(children))
 
     def _parse_expression(self, minimum: int = 0) -> JSNode:
@@ -460,7 +462,6 @@ class JavaScriptLanguageParser:
 
     def _consume_balanced(self, opening: str) -> JSNode:
         pairs = {"(": ")", "[": "]", "{": "}"}
-        closing = pairs[opening]
         first = self._take(opening)
         children: list[JSNode] = []
         stack = [opening]
@@ -534,7 +535,7 @@ class JavaScriptLanguageParser:
 class LegacyJavaScriptLexer:
     """Reference character-by-character lexer (kept for exotic input and parity tests)."""
 
-    _PUNCTUATION = set("{}[]();,.:?")
+    _PUNCTUATION: ClassVar[set[str]] = set("{}[]();,.:?")
     _OPERATORS = (
         "===", "!==", ">>>=", "**=", "&&=", "||=", "??=", "=>", "...",
         "==", "!=", ">=", "<=", "++", "--", "&&", "||", "??", "?.",
@@ -732,9 +733,11 @@ _MASTER_RE = re.compile(
             r"(?P<ws>\s+)",
             r"(?P<lc>//[^\n]*)",
             r"(?P<bc>/\*[\s\S]*?\*/)",
-            r"(?P<str>'[^'\\]*(?:\\[\s\S][^'\\]*)*'"
-            r'|"[^"\\]*(?:\\[\s\S][^"\\]*)*"'
-            r"|`[^`\\]*(?:\\[\s\S][^`\\]*)*`)",
+            (
+                r"(?P<str>'[^'\\]*(?:\\[\s\S][^'\\]*)*'"
+                r'|"[^"\\]*(?:\\[\s\S][^"\\]*)*"'
+                r"|`[^`\\]*(?:\\[\s\S][^`\\]*)*`)"
+            ),
             r"(?P<ident>[A-Za-z_$][\w$]*)",
             r"(?P<num>(?=[0-9]|\.[0-9])" + _NUMBER_PATTERN + ")",
             "(?P<op>" + "|".join(re.escape(op) for op in LegacyJavaScriptLexer._OPERATORS) + ")",
@@ -780,6 +783,7 @@ def _iter_fast(source: str, pos: int = 0):
         if m is None:
             raise _FastLexFallback
         group = m.lastgroup
+        assert group is not None  # every alternative in _MASTER_RE is named
         end = m.end()
         if group == "ws" or group == "lc" or group == "bc":
             pos = end
@@ -810,7 +814,7 @@ def _iter_fast(source: str, pos: int = 0):
         if group == "str":
             kind = "template" if first == "`" else "string"
         else:
-            kind = _KIND_BY_GROUP[group]
+            kind = cast(str, _KIND_BY_GROUP[group])
         yield kind, value, pos, end
         prev_kind, prev_value = kind, value
         pos = end
@@ -842,6 +846,7 @@ def _fast_tokenize(source: str) -> list[JSToken]:
         if m is None:
             raise _FastLexFallback
         group = m.lastgroup
+        assert group is not None  # every alternative in _MASTER_RE is named
         end = m.end()
         if group == "ws" or group == "lc" or group == "bc":
             pos = end
@@ -869,7 +874,7 @@ def _fast_tokenize(source: str) -> list[JSToken]:
         elif group == "str":
             kind = "template" if value[0] == "`" else "string"
         else:
-            kind = kind_by_group[group]
+            kind = cast(str, kind_by_group[group])
         if pos > scanned:
             newlines = count("\n", scanned, pos)
             if newlines:
@@ -903,7 +908,7 @@ class JavaScriptLexer(LegacyJavaScriptLexer):
         return LegacyJavaScriptLexer.tokenize(self)
 
 
-def find_balanced_end(source: str, opening: int, open_char: str, close_char: str) -> Optional[int]:
+def find_balanced_end(source: str, opening: int, open_char: str, close_char: str) -> int | None:
     """Return the index just past the ``close_char`` matching the opener at ``opening``.
 
     Scans lexically (strings, comments and regex literals are opaque) and
@@ -912,14 +917,14 @@ def find_balanced_end(source: str, opening: int, open_char: str, close_char: str
     """
     try:
         depth = 0
-        for kind, value, start, end in _iter_fast(source, opening):
+        for kind, value, _start, end in _iter_fast(source, opening):
             if kind == "punctuation":
                 if value == open_char:
                     depth += 1
                 elif value == close_char:
                     depth -= 1
                     if depth == 0:
-                        return end
+                        return cast(int, end)
         return None
     except _FastLexFallback:
         depth = 0
@@ -974,7 +979,7 @@ def _slice_parent_tokens(parent_tokens, starts, offset: int, limit: int):
         return None  # the occurrence does not end on a token boundary
     head = parent_tokens[first]
     first_line, first_column = head.line, head.column
-    out = []
+    out: list[JSToken] = []
     append = out.append
     for token in parent_tokens[first:stop]:
         if token.line == first_line:
@@ -1000,7 +1005,7 @@ def _slice_parent_tokens(parent_tokens, starts, offset: int, limit: int):
 def _tokenize_cached(source: str) -> tuple[JSToken, ...]:
     reused = _tokens_from_parent(source)
     if reused is not None:
-        return reused
+        return cast(tuple[JSToken, ...], reused)
     tokens = tuple(JavaScriptLexer(source).tokenize())
     if len(source) >= _PARENT_MIN_CHARS:
         _RECENT_PARENTS.append((source, tokens, [token.start for token in tokens]))

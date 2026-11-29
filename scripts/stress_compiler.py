@@ -22,7 +22,7 @@ def component(index: int, *, malformed: bool = False) -> str:
     if malformed:
         return "<template><main><div>unterminated"
     cards = "".join(
-        f'<li v-for="item in items" :key="item.id">{{{{ item.name }}}}</li>'
+        '<li v-for="item in items" :key="item.id">{{ item.name }}</li>'
         for _ in range(3)
     )
     return f"""<template>
@@ -49,7 +49,7 @@ export default {{
 
 
 def node_check(path: Path) -> None:
-    result = subprocess.run(["node", "--check", str(path)], capture_output=True, text=True)
+    result = subprocess.run(["node", "--check", str(path)], capture_output=True, text=True, check=False)
     if result.returncode:
         raise RuntimeError(f"node --check failed for {path}: {result.stderr}")
 

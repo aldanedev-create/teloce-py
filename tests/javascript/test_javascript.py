@@ -2,16 +2,15 @@
 Tests for the JavaScript generator.
 """
 
-import pytest
 import subprocess
-from pathlib import Path
 import tempfile
+from pathlib import Path
 
-from teloce.javascript.generator import JavaScriptGenerator
+from teloce.ast.nodes import ElementNode, InterpolationNode, TextNode
 from teloce.javascript.dom import DOMGenerator
-from teloce.ast.nodes import ElementNode, TextNode, InterpolationNode
-from teloce.sfc.parser import SFCParser
+from teloce.javascript.generator import JavaScriptGenerator
 from teloce.javascript.helpers import HelperGenerator
+from teloce.sfc.parser import SFCParser
 
 
 class TestJavaScript:
@@ -57,7 +56,7 @@ class TestJavaScript:
         path = Path(__file__).parent / "_generated_legacy_test.js"
         try:
             path.write_text(code, encoding="utf-8")
-            checked = subprocess.run(["node", "--check", str(path)], capture_output=True, text=True)
+            checked = subprocess.run(["node", "--check", str(path)], capture_output=True, text=True, check=False)
             assert checked.returncode == 0, checked.stderr
         finally:
             path.unlink(missing_ok=True)
@@ -87,7 +86,7 @@ if (seen !== 2) throw new Error('effect stop failed');
             handle.write(source)
             path = Path(handle.name)
         try:
-            result = subprocess.run(["node", str(path)], capture_output=True, text=True)
+            result = subprocess.run(["node", str(path)], capture_output=True, text=True, check=False)
             assert result.returncode == 0, result.stderr
         finally:
             path.unlink(missing_ok=True)

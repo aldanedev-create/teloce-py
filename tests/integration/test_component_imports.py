@@ -8,7 +8,6 @@ from teloce.build.builder import Builder
 from teloce.build.bundler import BundleError, ModuleBundler
 from teloce.compiler.compiler import compile as compile_component
 
-
 PARENT = '''
 <template><section><Child /></section></template>
 <script>
@@ -50,7 +49,7 @@ def test_nested_vel_components_are_resolved_and_mounted():
         assert child_js.exists()
 
         for generated in (parent_js, child_js):
-            checked = subprocess.run(["node", "--check", str(generated)], capture_output=True, text=True)
+            checked = subprocess.run(["node", "--check", str(generated)], capture_output=True, text=True, check=False)
             assert checked.returncode == 0, checked.stderr
 
 
@@ -177,7 +176,7 @@ def test_release_build_extracts_shared_component_glue_and_styles(tmp_path: Path)
     assert app.name in index
     assert all(path.name in index for path in css)
     for path in [runtime, *generated]:
-        checked = subprocess.run(["node", "--check", str(path)], capture_output=True, text=True)
+        checked = subprocess.run(["node", "--check", str(path)], capture_output=True, text=True, check=False)
         assert checked.returncode == 0, f"{path}: {checked.stderr}"
 
 
@@ -324,6 +323,7 @@ def test_shared_runtime_build_emits_one_helper_module_and_imports_it():
             capture_output=True,
             text=True,
             timeout=10,
+            check=False,
         )
         assert completed.returncode == 0, completed.stderr
 
@@ -438,6 +438,7 @@ export default { props: ["title", "value"], methods: { save() { this.$emit("save
             ["node", "--check", str(root / "dist" / "static" / "js" / "App.js")],
             capture_output=True,
             text=True,
+            check=False,
         )
         assert checked.returncode == 0, checked.stderr
 
@@ -469,7 +470,7 @@ def test_production_bundle_resolves_nested_components_and_is_valid_js():
         assert result["failed"] == 0, result["errors"]
         bundle = root / "dist" / "static" / "js" / "App.bundle.js"
         assert bundle.exists()
-        checked = subprocess.run(["node", "--check", str(bundle)], capture_output=True, text=True)
+        checked = subprocess.run(["node", "--check", str(bundle)], capture_output=True, text=True, check=False)
         assert checked.returncode == 0, checked.stderr
 
 
@@ -506,7 +507,7 @@ def test_hashed_production_bundle_updates_entrypoint_and_asset_warnings():
         assert "/static/js/App.js" not in html
         assert result["asset_bytes"] >= 1
         assert any(item["output"].endswith(".svg") for item in result["size_warnings"])
-        checked = subprocess.run(["node", "--check", str(bundle)], capture_output=True, text=True)
+        checked = subprocess.run(["node", "--check", str(bundle)], capture_output=True, text=True, check=False)
         assert checked.returncode == 0, checked.stderr
 
 

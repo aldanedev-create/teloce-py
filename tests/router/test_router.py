@@ -8,9 +8,9 @@ from pathlib import Path
 
 import pytest
 
-from teloce.router.compiler import RouterCompiler, Route, RouterConfig
-from teloce.router.generator import RouterGenerator
 from teloce.router import generate_router, generate_spa_router
+from teloce.router.compiler import Route, RouterCompiler, RouterConfig
+from teloce.router.generator import RouterGenerator
 
 
 class TestRouter:
@@ -179,7 +179,7 @@ class TestRouter:
             handle.write("const Pages = {App: {}};\n" + code)
             path = Path(handle.name)
         try:
-            checked = subprocess.run(["node", "--check", str(path)], capture_output=True, text=True)
+            checked = subprocess.run(["node", "--check", str(path)], capture_output=True, text=True, check=False)
             assert checked.returncode == 0, checked.stderr
         finally:
             path.unlink(missing_ok=True)

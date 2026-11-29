@@ -4,20 +4,26 @@ Optimizer for the AST.
 Applies optimization passes to the AST for better performance.
 """
 
-from typing import List, Optional, Any, Set
-from functools import lru_cache
 import re
+from functools import lru_cache
+from typing import Any, ClassVar, cast
 
 from teloce.ast.nodes import (
-    ASTNode, ElementNode, TextNode, InterpolationNode, ForNode, IfNode,
-    ComponentNode, SlotNode, FragmentNode,
+    ASTNode,
+    ComponentNode,
+    ElementNode,
+    ForNode,
+    FragmentNode,
+    IfNode,
+    InterpolationNode,
+    SlotNode,
+    TextNode,
 )
 
 
-
 @lru_cache(maxsize=8192)
-def _dependencies_memo(owner, expression: str) -> tuple[str, ...]:
-    return owner._dependencies_uncached(expression)
+def _dependencies_memo(owner: Any, expression: str) -> tuple[str, ...]:
+    return cast(tuple[str, ...], owner._dependencies_uncached(expression))
 
 
 class Optimizer:
@@ -25,10 +31,10 @@ class Optimizer:
     Optimizes the AST for better performance.
     """
     
-    def __init__(self, options: Optional[dict] = None):
+    def __init__(self, options: dict | None = None):
         self.options = options or {}
-        self.static_nodes: Set[int] = set()
-        self.direct_plan = {
+        self.static_nodes: set[int] = set()
+        self.direct_plan: dict[str, Any] = {
             "version": 1,
             "enabled": bool(self.options.get("direct_dom_updates", True)),
             "structural": False,
@@ -42,7 +48,7 @@ class Optimizer:
             "unsupported": [],
         }
     
-    def optimize(self, nodes: List[ASTNode], computed: Optional[dict] = None) -> List[ASTNode]:
+    def optimize(self, nodes: list[ASTNode], computed: dict | None = None) -> list[ASTNode]:
         """Optimize the AST."""
         # First pass: mark static nodes
         self._mark_static_nodes(nodes)
@@ -59,12 +65,12 @@ class Optimizer:
         return self._optimize_nodes(nodes)
 
     _IDENTIFIER_RE = re.compile(r"(?<![.$\w])([A-Za-z_$][\w$]*)")
-    _NON_STATE_NAMES = {
+    _NON_STATE_NAMES: ClassVar[set[str]] = {
         "true", "false", "null", "undefined", "this", "Math", "Number",
         "String", "Boolean", "Array", "Object", "JSON", "Date", "parseInt",
         "parseFloat", "isNaN", "Infinity", "NaN", "event", "$event",
         "return", "typeof", "instanceof", "in", "of", "let", "const",
-        "var", "if", "else", "switch", "case", "default", "this",
+        "var", "if", "else", "switch", "case", "default",
     }
 
     _UNSUPPORTED_DIRECT_RE = re.compile(
@@ -95,7 +101,7 @@ class Optimizer:
         repeat the same expressions constantly, so results are memoized. Callers
         append to the returned list, so each call gets its own copy.
         """
-        return list(_dependencies_memo(cls, str(expression or "")))
+        return list(_dependencies_memo(cast(Any, cls), str(expression or "")))
 
     _STRING_LITERAL_RE = re.compile(r"'(?:\\.|[^'\\])*'|\"(?:\\.|[^\"\\])*\"")
     _THIS_PATTERNS = (
@@ -156,14 +162,14 @@ class Optimizer:
             names.append(name)
         return tuple(names)
 
-    def _collect_direct_plan(self, nodes: List[ASTNode]) -> None:
+    def _collect_direct_plan(self, nodes: list[ASTNode]) -> None:
         """Collect direct-update metadata in the same order as generation."""
         counters = {"text": 0, "binding": 0}
 
         def add(kind: str, expression: str, node: ASTNode, name: str = "") -> None:
             index = counters[kind]
             counters[kind] += 1
-            record = {
+            record: dict[str, Any] = {
                 "id": f"{kind[0]}{index}",
                 "kind": kind,
                 "name": name,
@@ -186,7 +192,7 @@ class Optimizer:
                 return
             if isinstance(node, ElementNode):
                 if any(
-                    name.startswith("use:") or name.startswith("v-")
+                    name.startswith(("use:", "v-"))
                     or name in {"poll", "live", "v-scrolly", "v-chart-annotation", "v-data-table"}
                     for name in node.attributes
                 ):
@@ -268,7 +274,7 @@ class Optimizer:
                         pending.append(root)
             record["dependencies"] = expanded
 
-    def _static_node_records(self, nodes: List[ASTNode]) -> list[dict]:
+    def _static_node_records(self, nodes: list[ASTNode]) -> list[dict]:
         """Serialize deterministic static-node metadata for tooling.
 
         Python object ids are useful inside an optimization pass but are not a
@@ -294,7 +300,7 @@ class Optimizer:
             visit(node)
         return records
     
-    def _mark_static_nodes(self, nodes: List[ASTNode]):
+    def _mark_static_nodes(self, nodes: list[ASTNode]):
         """Mark static nodes that don't need reactivity."""
         for node in nodes:
             self._mark_static_node(node)
@@ -331,9 +337,9 @@ class Optimizer:
             return all(self._mark_static_node(child) for child in children)
         return True
     
-    def _optimize_nodes(self, nodes: List[ASTNode]) -> List[ASTNode]:
+    def _optimize_nodes(self, nodes: list[ASTNode]) -> list[ASTNode]:
         """Optimize a list of nodes."""
-        result = []
+        result: list[ASTNode] = []
         for node in nodes:
             optimized = self._optimize_node(node)
             if optimized:
@@ -347,7 +353,7 @@ class Optimizer:
                     result.append(optimized)
         return result
     
-    def _optimize_node(self, node: ASTNode) -> Optional[ASTNode]:
+    def _optimize_node(self, node: ASTNode) -> ASTNode | None:
         """Optimize a single node."""
         if isinstance(node, ElementNode):
             return self._optimize_element(node)

@@ -5,8 +5,9 @@ This module provides directives for attribute binding in Teloce templates.
 """
 
 import re
-from typing import Optional, List, Set
-from teloce.directives.base import Directive, DirectiveType, DirectiveContext
+from typing import ClassVar
+
+from teloce.directives.base import Directive, DirectiveContext, DirectiveType
 
 
 class BindDirective(Directive):
@@ -17,7 +18,7 @@ class BindDirective(Directive):
     """
     
     # Supported bindings
-    BINDINGS = {
+    BINDINGS: ClassVar[dict[str, str]] = {
         'class': 'class',
         'style': 'style',
         'disabled': 'disabled',
@@ -35,7 +36,7 @@ class BindDirective(Directive):
     }
     
     # JavaScript keywords that are not allowed in bind expressions
-    FORBIDDEN_KEYWORDS: Set[str] = {
+    FORBIDDEN_KEYWORDS: ClassVar[set[str]] = {
         'if', 'else', 'for', 'while', 'do', 'switch', 'case', 'break',
         'continue', 'return', 'function', 'class', 'let', 'const', 'var',
         'import', 'export', 'default', 'new', 'delete', 'void', 'typeof',
@@ -51,7 +52,7 @@ class BindDirective(Directive):
             description='Attribute binding directive'
         )
     
-    def validate(self, value: str, context: DirectiveContext) -> List[str]:
+    def validate(self, value: str, context: DirectiveContext) -> list[str]:
         """Validate the bind expression."""
         errors = []
         
@@ -94,10 +95,7 @@ class BindDirective(Directive):
             return False
         
         # Check for forbidden keywords at the top level
-        if self._has_forbidden_keyword(value):
-            return False
-        
-        return True
+        return not self._has_forbidden_keyword(value)
     
     def _is_balanced(self, value: str) -> bool:
         """Check if parentheses, brackets, and braces are balanced."""
@@ -219,7 +217,7 @@ class ClassBindDirective(BindDirective):
         self.name = ':class'
         self.description = 'Class binding directive'
     
-    def validate(self, value: str, context: DirectiveContext) -> List[str]:
+    def validate(self, value: str, context: DirectiveContext) -> list[str]:
         """Validate the class expression."""
         errors = []
         
@@ -292,10 +290,7 @@ class ClassBindDirective(BindDirective):
             return True
         
         # Variable: className
-        if self._is_identifier(value):
-            return True
-        
-        return False
+        return bool(self._is_identifier(value))
     
     def _is_valid_object_expression(self, value: str) -> bool:
         """Check if an object expression is valid."""
@@ -363,7 +358,7 @@ class StyleBindDirective(BindDirective):
         self.name = ':style'
         self.description = 'Style binding directive'
     
-    def validate(self, value: str, context: DirectiveContext) -> List[str]:
+    def validate(self, value: str, context: DirectiveContext) -> list[str]:
         """Validate the style expression."""
         errors = []
         
@@ -412,10 +407,7 @@ class StyleBindDirective(BindDirective):
             return self._is_valid_object_expression(value[1:-1])
         
         # Variable: styleObject
-        if self._is_identifier(value):
-            return True
-        
-        return False
+        return bool(self._is_identifier(value))
     
     def _is_valid_object_expression(self, value: str) -> bool:
         """Check if an object expression is valid."""
@@ -445,7 +437,7 @@ class StyleBindDirective(BindDirective):
         
         return True
     
-    def _split_by_comma_outside_quotes(self, value: str) -> List[str]:
+    def _split_by_comma_outside_quotes(self, value: str) -> list[str]:
         """Split by comma, ignoring commas inside quotes."""
         parts = []
         current = []

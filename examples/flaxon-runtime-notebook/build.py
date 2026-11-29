@@ -1,7 +1,6 @@
+import shutil
 from importlib.resources import files
 from pathlib import Path
-import shutil
-
 
 ROOT = Path(__file__).resolve().parent
 DIST = ROOT / "dist"

@@ -13,7 +13,8 @@ See ``docs/network-api.md`` for the wire protocol and mounting examples.
 
 from __future__ import annotations
 
-from typing import Any, Awaitable, Callable
+from collections.abc import Awaitable, Callable
+from typing import Any
 
 from .actions import (
     ACTION_HEADER,
@@ -29,6 +30,7 @@ from .channels import ChannelHub, Connection, allow_all, deny_all
 
 __all__ = [
     "ACTION_HEADER",
+    "DEFAULT_PREFIX",
     "ActionContext",
     "ActionError",
     "ActionRegistry",
@@ -37,7 +39,6 @@ __all__ = [
     "Bridge",
     "ChannelHub",
     "Connection",
-    "DEFAULT_PREFIX",
     "allow_all",
     "deny_all",
     "dumps",

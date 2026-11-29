@@ -6,7 +6,14 @@ import {
 } from '../../src/teloce/runtime/network.js';
 
 const json = (body, init = {}) => new Response(JSON.stringify(body), { status: 200, headers: { 'content-type': 'application/json' }, ...init });
-const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
+const settle = async () => { for (let i = 0; i < 32; i += 1) await Promise.resolve(); };
+/** Advance the test-owned clock without a real sleep. */
+const advance = async (t, ms) => { t.mock.timers.tick(ms); await settle(); };
+/** Resolve a promise whose implementation waits on mocked timers. */
+const resolveWithTimers = async (t, promise, ticks = 12, step = 1) => {
+  for (let i = 0; i < ticks; i += 1) { t.mock.timers.tick(step); await settle(); }
+  return promise;
+};
 
 /** A fetch double that records calls and answers from a queue (or a function). */
 function fakeFetch(...answers) {
@@ -59,10 +66,14 @@ test('http: raw bodies are not JSON-encoded, GET never sends a body', async () =
   assert.equal(f.calls[1].body, undefined);
 });
 
-test('http: timeout and abort are NetworkErrors', async () => {
+test('http: timeout and abort are NetworkErrors', async t => {
+  t.mock.timers.enable({ apis: ['setTimeout', 'Date'] });
   const hang = (url, init) => new Promise((_, reject) => init.signal.addEventListener('abort', () => reject(Object.assign(new Error('x'), { name: 'AbortError' }))));
   const client = new HttpClient({ fetch: fakeFetch(hang) });
-  await assert.rejects(client.get('/slow', { timeout: 20 }), e => e instanceof NetworkError && e.code === 'timeout');
+  const timedOut = client.get('/slow', { timeout: 20 });
+  t.mock.timers.tick(20);
+  await settle();
+  await assert.rejects(timedOut, e => e instanceof NetworkError && e.code === 'timeout');
   const controller = new AbortController();
   const pending = client.get('/slow', { timeout: 0, signal: controller.signal });
   controller.abort();
@@ -71,10 +82,11 @@ test('http: timeout and abort are NetworkErrors', async () => {
   await assert.rejects(new HttpClient({ fetch: fakeFetch(new Error('offline')) }).get('/x'), e => e.code === 'network');
 });
 
-test('http: retries only safe methods, only retryable failures', async () => {
+test('http: retries only safe methods, only retryable failures', async t => {
+  t.mock.timers.enable({ apis: ['setTimeout', 'Date'] });
   const f = fakeFetch(json({}, { status: 503 }), json({}, { status: 503 }), json({ done: true }));
   const client = new HttpClient({ fetch: f, retry: { retries: 2, delay: 1 } });
-  assert.deepEqual((await client.get('/x')).data, { done: true });
+  assert.deepEqual((await resolveWithTimers(t, client.get('/x'))).data, { done: true });
   assert.equal(f.calls.length, 3);
 
   const post = fakeFetch(json({}, { status: 503 }));
@@ -82,7 +94,7 @@ test('http: retries only safe methods, only retryable failures', async () => {
   assert.deepEqual([res.status, post.calls.length], [503, 1]); // POST is not retried by default
 
   const flaky = fakeFetch(new Error('down'), json({ ok: 1 }));
-  assert.equal((await new HttpClient({ fetch: flaky, retry: { retries: 1, delay: 1 } }).get('/x')).data.ok, 1);
+  assert.equal((await resolveWithTimers(t, new HttpClient({ fetch: flaky, retry: { retries: 1, delay: 1 } }).get('/x'))).data.ok, 1);
 
   const notFound = fakeFetch(json({}, { status: 404 }));
   await new HttpClient({ fetch: notFound, retry: { retries: 3, delay: 1 } }).get('/x');
@@ -215,13 +227,14 @@ test('action: cache is off by default and can be enabled by config', async () =>
   assert.equal(f.calls.length, 3);
 });
 
-test('action: retries require idempotent: true', async () => {
+test('action: retries require idempotent: true', async t => {
+  t.mock.timers.enable({ apis: ['setTimeout', 'Date'] });
   const f = fakeFetch(new Error('down'), json({ success: true, data: 'ok' }));
   const client = new ActionClient({ fetch: f, retry: 1 });
   await assert.rejects(client.call('charge', {}), NetworkError);          // a payment-like POST is never replayed
   assert.equal(f.calls.length, 1);
   const g = fakeFetch(new Error('down'), json({ success: true, data: 'ok' }));
-  const safe = await new ActionClient({ fetch: g, retry: 1 }).call('read', {}, { idempotent: true });
+  const safe = await resolveWithTimers(t, new ActionClient({ fetch: g, retry: 1 }).call('read', {}, { idempotent: true }), 5, 1000);
   assert.equal(safe.data, 'ok'); assert.equal(g.calls.length, 2);
 });
 
@@ -232,7 +245,7 @@ test('action: resource exposes reactive data/loading/error', async () => {
   let source = { q: 'a' };
   const res = client.resource('todos.list', () => source);
   assert.equal(res.loading(), true);
-  await wait(15);
+  await settle();
   assert.deepEqual([res.data(), res.loading(), res.error()], [{ list: 1 }, false, null]);
   source = { q: 'b' };
   await res.refresh();
@@ -241,10 +254,10 @@ test('action: resource exposes reactive data/loading/error', async () => {
 
   const failing = new ActionClient({ fetch: fakeFetch(json({ success: false, error: 'bad', code: 'c' }, { status: 400 })) });
   const r2 = failing.resource('x');
-  await wait(15);
+  await settle();
   assert.equal(r2.error().code, 'c');
   const lazy = client.resource('lazy', null, { immediate: false });
-  await wait(5);
+  await settle();
   assert.equal(lazy.loading(), false);
   res.dispose();
 });
@@ -255,9 +268,9 @@ test('action: resource ignores a stale response when a newer load started', asyn
   const res = new ActionClient({ fetch: f }).resource('slow', null, { immediate: false });
   const first = res.refresh();
   const second = res.refresh();
-  await wait(5);
+  await settle();
   gates[1](json({ success: true, data: 'new' }));
-  await wait(5);
+  await settle();
   gates[0]?.(json({ success: true, data: 'old' }));
   await Promise.allSettled([first, second]);
   assert.equal(res.data(), 'new');
@@ -337,64 +350,69 @@ test('socket: unsubscribe is sent only when the last handler leaves; a throwing 
   } finally { console.error = quiet; }
 });
 
-test('socket: reconnects with backoff, resubscribes, resets attempts after success', async () => {
+test('socket: reconnects with backoff, resubscribes, resets attempts after success', async t => {
+  t.mock.timers.enable({ apis: ['setTimeout', 'setInterval', 'Date'] });
   const s = socket({ reconnect: { maxAttempts: 3, delay: 5, factor: 2 } });
   const seen = [];
   s.on('reconnecting', e => seen.push([e.attempt, e.delay]));
   const p = s.connect(); const first = last(); first.open(); await p;
   s.subscribe('news', () => {});
   first.fail();
-  await wait(25);
+  await advance(t, 5);
   const second = last();
   assert.notEqual(second, first);
   second.open();
   assert.deepEqual(second.frames, [{ type: 'subscribe', channel: 'news' }]); // resubscribed automatically
   second.fail();
-  await wait(25);
+  await advance(t, 5);
   assert.deepEqual(seen, [[1, 5], [1, 5]]); // attempts reset after the successful reconnect
 });
 
-test('socket: gives up after maxAttempts and emits reconnect_failed', async () => {
+test('socket: gives up after maxAttempts and emits reconnect_failed', async t => {
+  t.mock.timers.enable({ apis: ['setTimeout', 'setInterval', 'Date'] });
   const s = socket({ reconnect: { maxAttempts: 2, delay: 2, factor: 1 } });
   let failed = null;
   s.on('reconnect_failed', e => { failed = e; });
   const p = s.connect(); last().open(); await p;
   last().fail();
-  for (let i = 0; i < 3; i += 1) { await wait(15); if (last().readyState === 0) last().fail(); }
+  for (let i = 0; i < 3; i += 1) { await advance(t, 2); if (last().readyState === 0) last().fail(); }
   assert.equal(failed?.attempts, 2);
   assert.equal(FakeWS.instances.length, 3);
 });
 
-test('socket: connect() rejects if the first attempt fails; close() never reconnects', async () => {
+test('socket: connect() rejects if the first attempt fails; close() never reconnects', async t => {
+  t.mock.timers.enable({ apis: ['setTimeout', 'setInterval', 'Date'] });
   const s = socket({ reconnect: { enabled: false } });
   const p = s.connect();
   last().fail();
   await assert.rejects(p, NetworkError);
-  const t = socket();
-  const ok = t.connect(); last().open(); await ok;
-  t.close();
-  await wait(30);
+  const connected = socket();
+  const ok = connected.connect(); last().open(); await ok;
+  connected.close();
+  await advance(t, 30);
   assert.equal(FakeWS.instances.length, 1);
-  assert.equal(t.state, 'closed');
+  assert.equal(connected.state, 'closed');
 });
 
-test('socket: heartbeat pings, accepts any inbound traffic as proof of life, closes when silent', async () => {
-  const s = socket({ heartbeat: { enabled: true, interval: 15, timeout: 15 }, reconnect: { enabled: false } });
+test('socket: heartbeat pings, accepts any inbound traffic as proof of life, closes when silent', async t => {
+  t.mock.timers.enable({ apis: ['setTimeout', 'setInterval', 'Date'] });
+  const s = socket({ heartbeat: { enabled: true, interval: 15, timeout: 10 }, reconnect: { enabled: false } });
   const p = s.connect(); const ws = last(); ws.open(); await p;
-  await wait(20);
+  await advance(t, 20);
   assert.deepEqual(ws.frames.filter(f => f.type === 'ping').length >= 1, true);
   ws.say({ type: 'pong' });                    // answered: stays open
-  await wait(10);
+  await advance(t, 10);
   assert.equal(ws.readyState, 1);
-  await wait(60);                              // never answered again: closed by the client
+  await advance(t, 10);                         // never answered again: closed by the client
   assert.equal(ws.readyState, 3);
   assert.equal(s.state, 'closed');
 });
 
-test('socket: heartbeat is off unless enabled', async () => {
+test('socket: heartbeat is off unless enabled', async t => {
+  t.mock.timers.enable({ apis: ['setTimeout', 'setInterval', 'Date'] });
   const s = socket();
   const p = s.connect(); const ws = last(); ws.open(); await p;
-  await wait(40);
+  await advance(t, 40);
   assert.equal(ws.frames.some(f => f.type === 'ping'), false);
   s.close();
 });

@@ -5,11 +5,10 @@ Adds unique scope attributes to CSS selectors for component isolation.
 """
 
 import re
-from typing import List, Optional
-from teloce.css.parser import CSSParser, CSSAtRule, CSSDeclaration
 
+from teloce.css.parser import CSSAtRule, CSSDeclaration, CSSParser
 
-_SCOPE_CACHE: dict = {}
+_SCOPE_CACHE: dict[tuple[str, str], tuple[str, tuple[str, ...]]] = {}
 
 
 class CSSScoper:
@@ -18,7 +17,7 @@ class CSSScoper:
     """
     
     def __init__(self):
-        self.errors: List[str] = []
+        self.errors: list[str] = []
     
     def scope(self, css: str, scope_id: str) -> str:
         """
@@ -40,7 +39,9 @@ class CSSScoper:
         self.errors.extend(errors)
         return result
 
-    def _scope_memoized(self, css: str, scope_id: str):
+    def _scope_memoized(
+        self, css: str, scope_id: str
+    ) -> tuple[str, tuple[str, ...]]:
         key = (css, scope_id)
         hit = _SCOPE_CACHE.get(key)
         if hit is None:
@@ -50,7 +51,9 @@ class CSSScoper:
             _SCOPE_CACHE[key] = hit
         return hit
 
-    def _scope_uncached(self, css: str, scope_id: str):
+    def _scope_uncached(
+        self, css: str, scope_id: str
+    ) -> tuple[str, tuple[str, ...]]:
         """Scope ``css``; returns (scoped_css, errors). Pure in (css, scope_id)."""
         # Parse the CSS
         parser = CSSParser()
@@ -101,9 +104,9 @@ class CSSScoper:
         
         return ', '.join(scoped_parts)
 
-    def _split_selector_list(self, selector: str) -> List[str]:
+    def _split_selector_list(self, selector: str) -> list[str]:
         """Split a selector list while respecting CSS nesting syntax."""
-        parts: List[str] = []
+        parts: list[str] = []
         start = 0
         depth = 0
         quote = ''
@@ -176,7 +179,7 @@ class CSSScoper:
         return f"{prefix}{base}[{scope_id}]{pseudo}{whitespace}"
 
     @staticmethod
-    def _first_top_level_pseudo(selector: str) -> Optional[int]:
+    def _first_top_level_pseudo(selector: str) -> int | None:
         quote = ''
         escaped = False
         square = round_depth = 0
@@ -206,11 +209,11 @@ class CSSScoper:
         return None
 
     @staticmethod
-    def _last_top_level_combinator(selector: str) -> Optional[int]:
+    def _last_top_level_combinator(selector: str) -> int | None:
         quote = ''
         escaped = False
         square = round_depth = 0
-        boundary: Optional[int] = None
+        boundary: int | None = None
         for index, character in enumerate(selector):
             if escaped:
                 escaped = False
@@ -236,7 +239,7 @@ class CSSScoper:
                 boundary = index + 1
         return boundary
     
-    def _scope_at_rule(self, at_rule: CSSAtRule, scope_id: str) -> Optional[str]:
+    def _scope_at_rule(self, at_rule: CSSAtRule, scope_id: str) -> str | None:
         """Scope an at-rule."""
         if at_rule.name in ('import', 'charset', 'namespace', 'layer') and not at_rule.rules and not at_rule.declarations:
             return f"@{at_rule.name} {at_rule.value};"
@@ -272,7 +275,7 @@ class CSSScoper:
         
         return None
     
-    def _format_declarations(self, declarations: List[CSSDeclaration]) -> str:
+    def _format_declarations(self, declarations: list[CSSDeclaration]) -> str:
         """Format declarations as a string."""
         if not declarations:
             return ""

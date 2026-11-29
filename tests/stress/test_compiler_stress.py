@@ -45,7 +45,10 @@ export default {{
 
 def _node_check(path: Path) -> None:
     checked = subprocess.run(
-        ["node", "--check", str(path)], capture_output=True, text=True
+        ["node", "--check", str(path)],
+        capture_output=True,
+        text=True,
+        check=False,
     )
     assert checked.returncode == 0, checked.stderr
 

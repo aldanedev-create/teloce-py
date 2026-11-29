@@ -2,8 +2,7 @@
 Helper functions for JavaScript generation.
 """
 
-from typing import List, Optional, Dict, Any
-import re
+from typing import Any
 
 
 class HelperGenerator:
@@ -11,7 +10,7 @@ class HelperGenerator:
     Generates JavaScript helper functions.
     """
     
-    def __init__(self, options: Optional[Dict[str, Any]] = None):
+    def __init__(self, options: dict[str, Any] | None = None):
         self.options = options or {}
         self.minify = self.options.get('minify', False)
     

@@ -4,8 +4,8 @@ Directive parser for Teloce templates.
 Parses Teloce directives like @click, :model, etc.
 """
 
-from typing import List, Optional, Dict, Any
-from teloce.ast.nodes import EventNode, BindingNode
+
+from teloce.ast.nodes import BindingNode, EventNode
 
 
 class DirectiveParser:
@@ -14,9 +14,9 @@ class DirectiveParser:
     """
     
     def __init__(self):
-        self.errors: List[str] = []
+        self.errors: list[str] = []
     
-    def parse_event(self, name: str, handler: str) -> Optional[EventNode]:
+    def parse_event(self, name: str, handler: str) -> EventNode | None:
         """
         Parse an event directive.
         
@@ -38,7 +38,7 @@ class DirectiveParser:
         
         return EventNode(name, handler)
     
-    def parse_binding(self, name: str, value: str) -> Optional[BindingNode]:
+    def parse_binding(self, name: str, value: str) -> BindingNode | None:
         """
         Parse a binding directive.
         
@@ -60,7 +60,7 @@ class DirectiveParser:
         
         return BindingNode(name, value)
     
-    def parse_all_events(self, attributes: Dict[str, str]) -> List[EventNode]:
+    def parse_all_events(self, attributes: dict[str, str]) -> list[EventNode]:
         """
         Parse all event directives from attributes.
         
@@ -83,7 +83,7 @@ class DirectiveParser:
         
         return events
     
-    def parse_all_bindings(self, attributes: Dict[str, str]) -> List[BindingNode]:
+    def parse_all_bindings(self, attributes: dict[str, str]) -> list[BindingNode]:
         """
         Parse all binding directives from attributes.
         

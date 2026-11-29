@@ -4,9 +4,9 @@ Router compiler - compiles router configuration.
 Parses and validates router configuration for client-side routing.
 """
 
-from typing import List, Dict, Any, Optional
-from dataclasses import dataclass, field
 import re
+from dataclasses import dataclass, field
+from typing import Any
 
 
 @dataclass
@@ -14,17 +14,17 @@ class Route:
     """A route definition."""
     path: str
     component: str
-    name: Optional[str] = None
-    children: List['Route'] = field(default_factory=list)
-    meta: Dict[str, Any] = field(default_factory=dict)
+    name: str | None = None
+    children: list['Route'] = field(default_factory=list)
+    meta: dict[str, Any] = field(default_factory=dict)
     props: bool = False
-    redirect: Optional[str] = None
+    redirect: str | None = None
 
 
 @dataclass
 class RouterConfig:
     """Router configuration."""
-    routes: List[Route] = field(default_factory=list)
+    routes: list[Route] = field(default_factory=list)
     mode: str = "hash"  # hash | history
     base: str = "/"
     link_active_class: str = "active"
@@ -39,10 +39,10 @@ class RouterCompiler:
     """
     
     def __init__(self):
-        self.errors: List[str] = []
-        self.warnings: List[str] = []
+        self.errors: list[str] = []
+        self.warnings: list[str] = []
     
-    def compile(self, config: Dict[str, Any]) -> Optional[RouterConfig]:
+    def compile(self, config: dict[str, Any]) -> RouterConfig | None:
         """
         Compile router configuration.
         
@@ -90,7 +90,7 @@ class RouterCompiler:
             link_exact_active_class=config.get('link_exact_active_class', 'exact-active'),
         )
     
-    def _parse_routes(self, routes_data: List[Dict[str, Any]], prefix: str = "") -> List[Route]:
+    def _parse_routes(self, routes_data: list[dict[str, Any]], prefix: str = "") -> list[Route]:
         """Parse route definitions."""
         routes = []
         
@@ -161,10 +161,10 @@ class RouterCompiler:
     
     def _validate_routes(
         self,
-        routes: List[Route],
+        routes: list[Route],
         parent_path: str = "",
-        names: Optional[set] = None,
-        paths: Optional[set] = None,
+        names: set | None = None,
+        paths: set | None = None,
     ) -> None:
         """Validate routes for common issues."""
         names = names if names is not None else set()

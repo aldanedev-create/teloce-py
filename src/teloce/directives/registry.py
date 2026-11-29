@@ -2,8 +2,13 @@
 Directive registry for managing and resolving directives.
 """
 
-from typing import Optional, Dict, List, Any
-from teloce.directives.base import Directive, DirectiveType, DirectiveContext, DirectiveHandler
+
+from teloce.directives.base import (
+    Directive,
+    DirectiveContext,
+    DirectiveHandler,
+    DirectiveType,
+)
 
 
 class DirectiveRegistry:
@@ -12,8 +17,8 @@ class DirectiveRegistry:
     """
     
     def __init__(self):
-        self._directives: Dict[str, Directive] = {}
-        self._by_type: Dict[DirectiveType, List[Directive]] = {
+        self._directives: dict[str, Directive] = {}
+        self._by_type: dict[DirectiveType, list[Directive]] = {
             DirectiveType.EVENT: [],
             DirectiveType.BIND: [],
             DirectiveType.CONDITIONAL: [],
@@ -22,7 +27,7 @@ class DirectiveRegistry:
             DirectiveType.COMPONENT: [],
             DirectiveType.CUSTOM: [],
         }
-        self._handler = DirectiveHandler()
+        self._handler: DirectiveHandler = DirectiveHandler()
     
     def register(self, directive: Directive):
         """Register a directive."""
@@ -34,11 +39,11 @@ class DirectiveRegistry:
         self._by_type[directive.type].append(directive)
         self._handler.register(directive)
     
-    def get(self, name: str) -> Optional[Directive]:
+    def get(self, name: str) -> Directive | None:
         """Get a directive by name."""
         return self._directives.get(name)
     
-    def get_by_type(self, type: DirectiveType) -> List[Directive]:
+    def get_by_type(self, type: DirectiveType) -> list[Directive]:
         """Get directives by type."""
         return list(self._by_type.get(type, []))
     
@@ -46,22 +51,28 @@ class DirectiveRegistry:
         """Check if a directive exists."""
         return name in self._directives
     
-    def process(self, name: str, value: str, context: DirectiveContext) -> Optional[str]:
+    def process(self, name: str, value: str, context: DirectiveContext) -> str | None:
         """Process a directive."""
         return self._handler.process(name, value, context)
     
     def register_builtin(self):
         """Register all built-in directives."""
-        from teloce.directives.events import EventDirective
-        from teloce.directives.model import ModelDirective
-        from teloce.directives.bind import BindDirective
-        from teloce.directives.show import ShowDirective
-        from teloce.directives.if_ import IfDirective
-        from teloce.directives.for_ import ForDirective
         from teloce.directives.advanced import (
-            VirtualForDirective, MemoDirective, ScrollyDirective, StepDirective,
-            AnnotationDirective, PollDirective, LiveDirective, UseDirective,
+            AnnotationDirective,
+            LiveDirective,
+            MemoDirective,
+            PollDirective,
+            ScrollyDirective,
+            StepDirective,
+            UseDirective,
+            VirtualForDirective,
         )
+        from teloce.directives.bind import BindDirective
+        from teloce.directives.events import EventDirective
+        from teloce.directives.for_ import ForDirective
+        from teloce.directives.if_ import IfDirective
+        from teloce.directives.model import ModelDirective
+        from teloce.directives.show import ShowDirective
         
         self.register(EventDirective())
         self.register(ModelDirective())

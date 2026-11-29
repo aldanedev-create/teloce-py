@@ -4,13 +4,13 @@ Debug command - opens the debugger dashboard.
 Opens the human-friendly debugger dashboard.
 """
 
-import sys
 import webbrowser
+from pathlib import Path
 from typing import Any
 
-from teloce.project.discovery import ProjectDiscovery
-from teloce.project.configuration import ProjectConfiguration
 from teloce.debug.dashboard import DebuggerDashboard
+from teloce.project.configuration import ProjectConfiguration
+from teloce.project.discovery import ProjectDiscovery
 
 
 def debug_command(args: Any) -> int:
@@ -28,7 +28,7 @@ def debug_command(args: Any) -> int:
     
     # Discover project
     discovery = ProjectDiscovery()
-    project_info = discovery.discover()
+    discovery.discover()
     
     print(f"📁 Project: {discovery.get_project_name()}")
     
@@ -42,7 +42,7 @@ def debug_command(args: Any) -> int:
     host = args.host or debug_config.get('host', 'localhost')
     open_browser = not args.no_open and debug_config.get('open', True)
     
-    dashboard = DebuggerDashboard(discovery.root_dir, host=host, port=port)
+    dashboard = DebuggerDashboard((discovery.root_dir or Path.cwd()), host=host, port=port)
     dashboard.start()
     url = dashboard.url
     

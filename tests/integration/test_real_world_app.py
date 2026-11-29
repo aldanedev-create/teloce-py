@@ -3,6 +3,7 @@
 import subprocess
 import tempfile
 from pathlib import Path
+
 from teloce.compiler.compiler import Compiler
 from teloce.router.compiler import RouterCompiler
 from teloce.router.generator import RouterGenerator
@@ -35,7 +36,7 @@ export default {
     with tempfile.TemporaryDirectory() as directory:
         generated = Path(directory) / "Todo.js"
         generated.write_text(result["code"], encoding="utf-8")
-        checked = subprocess.run(["node", "--check", str(generated)], capture_output=True, text=True)
+        checked = subprocess.run(["node", "--check", str(generated)], capture_output=True, text=True, check=False)
         assert checked.returncode == 0, checked.stderr + "\n" + result["code"]
 
     router = RouterCompiler().compile({

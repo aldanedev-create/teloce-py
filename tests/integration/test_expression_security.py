@@ -1,3 +1,5 @@
+from pathlib import Path
+
 from teloce.compiler.compiler import Compiler
 
 
@@ -14,7 +16,7 @@ def test_generated_safe_runtime_blocks_prototype_escape_paths():
 
 
 def test_standalone_runtime_contains_safe_assignment_guard():
-    source = open('src/teloce/runtime/standalone.js', encoding='utf-8').read()
+    source = Path('src/teloce/runtime/standalone.js').read_text(encoding='utf-8')
     assert 'prototype' in source and 'blocked' in source
     assert 'Function(' not in source
     assert 'allowRawHtml: false' in source

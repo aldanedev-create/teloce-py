@@ -2,7 +2,6 @@
 Tests for the lexer module.
 """
 
-import pytest
 
 from teloce.compiler.lexer import Lexer, TokenType
 

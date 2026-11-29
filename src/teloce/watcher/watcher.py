@@ -4,13 +4,13 @@ File watcher - watches for file changes.
 Monitors files and directories for changes during development.
 """
 
-import os
-import time
 import fnmatch
-from pathlib import Path
-from typing import List, Optional, Dict, Any, Callable, Set
+import time
+from collections.abc import Callable
 from dataclasses import dataclass
 from enum import Enum, auto
+from pathlib import Path
+from typing import Any
 
 
 class WatchEventType(Enum):
@@ -26,7 +26,7 @@ class WatchEvent:
     """A file watch event."""
     type: WatchEventType
     path: str
-    old_path: Optional[str] = None
+    old_path: str | None = None
 
 
 class FileWatcher:
@@ -36,10 +36,10 @@ class FileWatcher:
     Monitors .vel files and triggers rebuilds on changes.
     """
     
-    def __init__(self, options: Optional[Dict[str, Any]] = None):
+    def __init__(self, options: dict[str, Any] | None = None):
         self.options = options or {}
-        self.watch_paths: List[Path] = []
-        self.ignore_patterns: List[str] = [
+        self.watch_paths: list[Path] = []
+        self.ignore_patterns: list[str] = [
             'node_modules',
             '.git',
             '__pycache__',
@@ -49,11 +49,11 @@ class FileWatcher:
             'venv',
             '*.pyc',
         ]
-        self.handlers: List[Callable] = []
+        self.handlers: list[Callable] = []
         self._running = False
-        self._file_hashes: Dict[str, str] = {}
-        self._last_event_times: Dict[str, float] = {}
-        self._pending_events: Dict[str, WatchEvent] = {}
+        self._file_hashes: dict[str, str] = {}
+        self._last_event_times: dict[str, float] = {}
+        self._pending_events: dict[str, WatchEvent] = {}
         self._debounce_delay = self.options.get('debounce', 300) / 1000.0
         self.watch_extensions = set(self.options.get('extensions', {'.vel', '.html', '.css', '.js', '.json'}))
     
@@ -111,9 +111,8 @@ class FileWatcher:
                 for handler in self.handlers:
                     handler(event)
     
-    def _get_file_hashes(self) -> Dict[str, str]:
+    def _get_file_hashes(self) -> dict[str, str]:
         """Get hashes of all watched files."""
-        import hashlib
         
         hashes = {}
         
@@ -137,7 +136,7 @@ class FileWatcher:
         try:
             with open(file_path, 'rb') as f:
                 return hashlib.md5(f.read()).hexdigest()
-        except Exception:
+        except OSError:
             return ''
     
     def _should_watch(self, file_path: Path) -> bool:
@@ -150,10 +149,7 @@ class FileWatcher:
                 return False
         
         # Check extension
-        if file_path.suffix.lower() in self.watch_extensions:
-            return True
-        
-        return False
+        return file_path.suffix.lower() in self.watch_extensions
     
     def _trigger_event(self, event_type: WatchEventType, path: str) -> None:
         """Trigger a watch event."""

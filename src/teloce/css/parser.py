@@ -4,9 +4,8 @@ CSS Parser - parses CSS stylesheets.
 Converts CSS source into an AST representation.
 """
 
-from functools import lru_cache
 from dataclasses import dataclass, field
-from typing import List, Optional
+from functools import lru_cache
 
 
 @dataclass
@@ -22,11 +21,11 @@ class CSSDeclaration:
 class CSSRule:
     """A CSS rule with selector and declarations."""
     selector: str
-    declarations: List[CSSDeclaration] = field(default_factory=list)
+    declarations: list[CSSDeclaration] = field(default_factory=list)
     line: int = 0
     column: int = 0
     
-    def get_declaration(self, prop: str) -> Optional[str]:
+    def get_declaration(self, prop: str) -> str | None:
         """Get a declaration value by property name."""
         for decl in self.declarations:
             if decl.property == prop:
@@ -43,9 +42,9 @@ class CSSAtRule:
     """A CSS at-rule (@media, @keyframes, etc.)."""
     name: str
     value: str = ""
-    rules: List[CSSRule] = field(default_factory=list)
-    nested_at_rules: List['CSSAtRule'] = field(default_factory=list)
-    declarations: List[CSSDeclaration] = field(default_factory=list)
+    rules: list[CSSRule] = field(default_factory=list)
+    nested_at_rules: list['CSSAtRule'] = field(default_factory=list)
+    declarations: list[CSSDeclaration] = field(default_factory=list)
     line: int = 0
     column: int = 0
 
@@ -53,14 +52,14 @@ class CSSAtRule:
 @dataclass
 class CSSStylesheet:
     """A complete CSS stylesheet."""
-    rules: List[CSSRule] = field(default_factory=list)
-    at_rules: List[CSSAtRule] = field(default_factory=list)
-    comments: List[str] = field(default_factory=list)
+    rules: list[CSSRule] = field(default_factory=list)
+    at_rules: list[CSSAtRule] = field(default_factory=list)
+    comments: list[str] = field(default_factory=list)
 
 
 
 @lru_cache(maxsize=512)
-def _parse_css_cached(source: str):
+def _parse_css_cached(source: str) -> tuple[CSSStylesheet, tuple[str, ...]]:
     parser = CSSParser()
     stylesheet = parser._parse_uncached(source)
     return stylesheet, tuple(parser.errors)
@@ -76,7 +75,7 @@ class CSSParser:
         self.position: int = 0
         self.line: int = 1
         self.column: int = 1
-        self.errors: List[str] = []
+        self.errors: list[str] = []
     
     def parse(self, source: str) -> CSSStylesheet:
         """
@@ -132,7 +131,7 @@ class CSSParser:
         
         return stylesheet
     
-    def _parse_rule(self) -> Optional[CSSRule]:
+    def _parse_rule(self) -> CSSRule | None:
         """Parse a CSS rule."""
         start_line = self.line
         start_col = self.column
@@ -178,7 +177,7 @@ class CSSParser:
             column=start_col
         )
     
-    def _parse_declaration(self) -> Optional[CSSDeclaration]:
+    def _parse_declaration(self) -> CSSDeclaration | None:
         """Parse a CSS declaration."""
         start_line = self.line
         start_col = self.column
@@ -208,7 +207,7 @@ class CSSParser:
             column=start_col
         )
     
-    def _parse_at_rule(self) -> Optional[CSSAtRule]:
+    def _parse_at_rule(self) -> CSSAtRule | None:
         """Parse a CSS at-rule."""
         start_line = self.line
         start_col = self.column
@@ -380,7 +379,7 @@ class CSSParser:
         
         return self.source[start:self.position].strip()
     
-    def _read_value(self) -> Optional[str]:
+    def _read_value(self) -> str | None:
         """Read a CSS value."""
         start = self.position
         in_string = False
@@ -433,7 +432,7 @@ class CSSParser:
             self._advance()
         
         value = self.source[start:self.position].strip()
-        return value if value else None
+        return value or None
     
     def _read_identifier(self) -> str:
         """Read an identifier."""

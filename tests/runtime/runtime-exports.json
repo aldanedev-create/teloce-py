@@ -1,0 +1,200 @@
+{
+  "runtime": [
+    "ActionClient",
+    "HttpClient",
+    "NetworkError",
+    "SocketClient",
+    "__lis",
+    "action",
+    "batch",
+    "bindEvent",
+    "bindEvents",
+    "clear",
+    "coerce",
+    "createActionClient",
+    "createApp",
+    "createClass",
+    "createComponent",
+    "createComputed",
+    "createDataTable",
+    "createEffect",
+    "createElement",
+    "createEventHandlerWithModifiers",
+    "createFor",
+    "createHttp",
+    "createIf",
+    "createMemo",
+    "createModel",
+    "createScope",
+    "createSignal",
+    "createSocket",
+    "defineAsyncComponent",
+    "defineProps",
+    "downloadRowsAsCsv",
+    "downloadText",
+    "emit",
+    "exportChartToPng",
+    "exportChartToSvg",
+    "exportRowsToCsv",
+    "flushJobs",
+    "getValue",
+    "http",
+    "isComputed",
+    "isReactive",
+    "isSignal",
+    "loadCsv",
+    "networkPlugin",
+    "onMounted",
+    "onUnmounted",
+    "onUpdated",
+    "parseDelimited",
+    "queueJob",
+    "reactive",
+    "renderSlot",
+    "setAttribute",
+    "toSignal",
+    "track",
+    "trigger",
+    "untracked",
+    "validateProps"
+  ],
+  "compiled": [
+    "__teloceCreateCompiledComponent",
+    "__teloceLazy",
+    "onTeloceError",
+    "reportTeloceError"
+  ],
+  "boundaries": [
+    "__teloceAdoptBoundaries",
+    "__teloceApplyPayload",
+    "__teloceBoundary",
+    "__teloceFlushBoundaries",
+    "__teloceHydrateBoundary",
+    "__teloceShowFallback",
+    "registerBoundary",
+    "startBoundaries"
+  ],
+  "network": [
+    "ActionClient",
+    "HttpClient",
+    "NetworkError",
+    "SocketClient",
+    "action",
+    "createActionClient",
+    "createHttp",
+    "createScope",
+    "createSocket",
+    "http",
+    "networkPlugin"
+  ],
+  "signals": [
+    "batch",
+    "createComputed",
+    "createEffect",
+    "createMemo",
+    "createSignal",
+    "getValue",
+    "isComputed",
+    "isReactive",
+    "isSignal",
+    "reactive",
+    "toSignal",
+    "track",
+    "trigger",
+    "untracked"
+  ],
+  "scheduler": [
+    "batch",
+    "flushJobs",
+    "queueJob"
+  ],
+  "dom": [
+    "__lis",
+    "bindEvent",
+    "bindEvents",
+    "clear",
+    "createClass",
+    "createElement",
+    "createEventHandlerWithModifiers",
+    "createFor",
+    "createIf",
+    "createModel",
+    "setAttribute"
+  ],
+  "component": [
+    "createApp",
+    "createComponent",
+    "defineAsyncComponent"
+  ],
+  "standalone": [],
+  "data": [
+    "coerce",
+    "downloadRowsAsCsv",
+    "downloadText",
+    "exportChartToPng",
+    "exportChartToSvg",
+    "exportRowsToCsv",
+    "loadCsv",
+    "parseDelimited"
+  ],
+  "table": [
+    "createDataTable"
+  ],
+  "contracts": [],
+  "directive-contracts": [],
+  "props": [
+    "defineProps",
+    "validateProps"
+  ],
+  "slots": [
+    "renderSlot"
+  ],
+  "events": [
+    "emit"
+  ],
+  "lifecycle": [
+    "onMounted",
+    "onUnmounted",
+    "onUpdated"
+  ],
+  "reactivity": [
+    "batch",
+    "createComputed",
+    "createEffect",
+    "createMemo",
+    "createSignal",
+    "getValue",
+    "isComputed",
+    "isReactive",
+    "isSignal",
+    "reactive",
+    "toSignal",
+    "track",
+    "trigger",
+    "untracked"
+  ],
+  "computed": [
+    "createComputed"
+  ],
+  "effects": [
+    "createEffect"
+  ],
+  "plugins/accessibility": [
+    "createAccessibility"
+  ],
+  "plugins/forms": [
+    "createForm",
+    "email",
+    "minLength",
+    "required"
+  ],
+  "plugins/head": [
+    "createHead"
+  ],
+  "plugins/i18n": [
+    "createI18n"
+  ],
+  "plugins/pwa": [
+    "registerPwa"
+  ]
+}

@@ -4,15 +4,14 @@ Dev command - starts the development server.
 Starts a development server with hot reload and HMR.
 """
 
-import sys
 from pathlib import Path
-from typing import Any, Dict
+from typing import Any
 
-from teloce.project.discovery import ProjectDiscovery
-from teloce.project.configuration import ProjectConfiguration
-from teloce.watcher.watcher import FileWatcher, WatchEventType
 from teloce.build.builder import Builder
 from teloce.cli.server import start_dev_server
+from teloce.project.configuration import ProjectConfiguration
+from teloce.project.discovery import ProjectDiscovery
+from teloce.watcher.watcher import FileWatcher
 
 
 def dev_command(args: Any) -> int:
@@ -30,7 +29,7 @@ def dev_command(args: Any) -> int:
     
     # Discover project
     discovery = ProjectDiscovery()
-    project_info = discovery.discover()
+    discovery.discover()
     
     print(f"📁 Project: {discovery.get_project_name()}")
     print(f"📂 Root: {discovery.root_dir}")
@@ -73,7 +72,7 @@ def dev_command(args: Any) -> int:
         'spa_router': build_config.get('spa_router'),
         'spa_routes': build_config.get('spa_routes', {}),
     })
-    result = builder.build(discovery.root_dir, output_dir)
+    result = builder.build((discovery.root_dir or Path.cwd()), output_dir)
     if result['errors']:
         print(f"❌ Initial build failed: {len(result['errors'])} errors")
         builder.close()

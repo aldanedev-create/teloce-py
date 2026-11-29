@@ -49,6 +49,15 @@ dynamic = ["version"]
 
 [project.optional-dependencies]
 typecheck = ['pytscheck>=0.2,<0.3; python_version >= "3.11"']
+# Pinned so `ruff check` and `mypy` are reproducible: both tools add and change
+# rules between releases, so an unpinned run reports a different number every
+# time. Bump these deliberately, together with the baseline in
+# docs/hardening-notes.md.
+dev = [
+    "pytest==9.0.2",
+    "ruff==0.17.6",
+    "mypy==1.19.1",
+]
 
 [project.urls]
 Homepage = "https://github.com/aldanedev-create/teloce-py"
@@ -82,11 +91,64 @@ target-version = ["py310"]
 profile = "black"
 line_length = 88
 
+[tool.ruff]
+# Keep in step with [tool.mypy] python_version and [tool.black] target-version.
+target-version = "py310"
+extend-exclude = [
+    "dist",
+    "build",
+    "node_modules",
+    ".venv",
+    "**/dist",
+    # Django migrations and build output checked into the examples are generated
+    # files; they are not ours to restyle.
+    "examples/**/migrations",
+    "examples/**/.production-size-check",
+]
+
+[tool.ruff.lint]
+# A deliberate set, not the default. Every family below is at zero findings; a
+# new violation of any of them is a review failure, not noise.
+select = [
+    "E",       # pycodestyle errors
+    "F",       # pyflakes
+    "I",       # import sorting
+    "UP",      # pyupgrade: PEP 585/604 syntax
+    "B",       # flake8-bugbear
+    "RUF",     # ruff-specific
+    "SIM",     # flake8-simplify
+    "PIE",     # flake8-pie
+    "ISC",     # implicit string concatenation
+    "FURB",    # refurb
+    "BLE",     # flake8-blind-except
+    "PLW1510", # subprocess.run without an explicit check=
+]
+ignore = [
+    # Line length is not enforced anywhere in this repo and Black already owns
+    # wrapping. Enabling E501 would mean reflowing thousands of lines, which is
+    # exactly the reformatting churn this change is meant to avoid.
+    "E501",
+    # `if not x: return` on one line, and semicolon-joined parser branches, are
+    # used deliberately in the compiler for compact table-like code.
+    "E701",
+    "E702",
+]
+
+[tool.ruff.lint.per-file-ignores]
+# Packages re-export their public surface; a name imported only to be exported
+# is not dead code.
+"__init__.py" = ["F401"]
+# The JS tooling tests shell out to node and need to inspect process results.
+"tests/runtime/**" = ["S603"]
+
 [tool.mypy]
 python_version = "3.10"
 warn_return_any = true
 warn_unused_configs = true
+warn_redundant_casts = true
+warn_unused_ignores = true
 ignore_missing_imports = true
+files = ["src"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

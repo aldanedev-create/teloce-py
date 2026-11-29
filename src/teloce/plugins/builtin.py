@@ -7,10 +7,11 @@ import json
 import shutil
 import struct
 import zlib
+from collections.abc import Callable
 from functools import lru_cache
 from importlib.resources import files
 from pathlib import Path
-from typing import Any, Callable
+from typing import Any
 from urllib.parse import urlsplit
 
 NAMES = {"forms", "i18n", "accessibility", "head", "pwa"}
@@ -91,7 +92,10 @@ def placeholder_icon(size: int, color: tuple[int, int, int]) -> bytes:
                 min(1.0, max(0.0, dot - distance + 0.5)),
             )
             if coverage > 0:
-                row[x * 4:x * 4 + 3] = bytes(round(c * (1 - coverage) + l * coverage) for c, l in zip(color, light))
+                row[x * 4:x * 4 + 3] = bytes(
+            round(channel * (1 - coverage) + lit * coverage)
+            for channel, lit in zip(color, light, strict=True)
+        )
         rows.append(bytes(row))
     return _png(size, size, rows)
 
@@ -133,7 +137,7 @@ def emit_plugins(output: Path, results: dict[str, Any], options: dict[str, Any],
     imports, setup = [], []
     factories = {"forms": "createForm", "i18n": "createI18n", "accessibility": "createAccessibility", "head": "createHead", "pwa": "registerPwa"}
     for name, config in enabled.items():
-        source = files("teloce.runtime").joinpath("plugins", name + ".js").read_text(encoding="utf-8")
+        source = files("teloce.runtime").joinpath("plugins").joinpath(name + ".js").read_text(encoding="utf-8")
         write(name + ".js", source)
         factory = factories[name]
         if name == "forms":

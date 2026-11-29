@@ -4,10 +4,10 @@ Lint command - lints Teloce templates.
 Lints .vel files for issues and potential problems.
 """
 
-import re
 import copy
+import re
 from pathlib import Path
-from typing import Any, List, Dict
+from typing import Any
 
 from teloce.project.discovery import ProjectDiscovery
 from teloce.sfc.parser import SFCParser
@@ -77,7 +77,7 @@ def lint_command(args: Any) -> int:
     return 0
 
 
-def apply_lint_fixes(file_path: Path, issues: List[Dict[str, Any]]) -> bool:
+def apply_lint_fixes(file_path: Path, issues: list[dict[str, Any]]) -> bool:
     """Apply conservative, syntax-preserving fixes only."""
     try:
         content = file_path.read_text(encoding='utf-8')
@@ -122,7 +122,7 @@ def apply_lint_fixes(file_path: Path, issues: List[Dict[str, Any]]) -> bool:
     return True
 
 
-def lint_file(file_path: Path, args: Any) -> List[Dict[str, Any]]:
+def lint_file(file_path: Path, args: Any) -> list[dict[str, Any]]:
     """
     Lint a single .vel file.
     
@@ -137,7 +137,7 @@ def lint_file(file_path: Path, args: Any) -> List[Dict[str, Any]]:
     
     try:
         content = file_path.read_text(encoding='utf-8')
-    except Exception:
+    except (OSError, UnicodeDecodeError):
         return [{'file': str(file_path), 'message': 'Failed to read file'}]
     
     # Check for empty file

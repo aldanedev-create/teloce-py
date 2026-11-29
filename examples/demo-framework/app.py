@@ -3,8 +3,8 @@
 from pathlib import Path
 
 from flask import Flask, render_template
-from teloce.build import build_project
 
+from teloce.build import build_project
 
 ROOT = Path(__file__).resolve().parent
 

@@ -2,7 +2,6 @@
 Tests for the compiler module.
 """
 
-import pytest
 from pathlib import Path
 
 from teloce.compiler.compiler import Compiler, compile, compile_file, compile_project
@@ -221,7 +220,6 @@ export default {
     def test_compile_project(self):
         """Test compiling a project."""
         import tempfile
-        import os
         with tempfile.TemporaryDirectory() as tmpdir:
             # Create a .vel file
             vel_path = Path(tmpdir) / 'static' / 'js' / 'App.vel'

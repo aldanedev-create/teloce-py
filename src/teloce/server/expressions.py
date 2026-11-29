@@ -3,8 +3,8 @@
 from __future__ import annotations
 
 import math
-from decimal import Decimal
 from dataclasses import fields
+from decimal import Decimal
 
 from teloce.expressions.ast import ExpressionNode
 from teloce.expressions.lexer import ExpressionLexer
@@ -201,10 +201,10 @@ def loose_equal(left, right):
     if isinstance(right, (list, dict)) and not isinstance(left, (list, dict)):
         return loose_equal(left, primitive(right))
     if (
-        isinstance(left, (int, float))
-        and isinstance(right, str)
-        or isinstance(right, (int, float))
-        and isinstance(left, str)
+        (isinstance(left, (int, float))
+        and isinstance(right, str))
+        or (isinstance(right, (int, float))
+        and isinstance(left, str))
     ):
         return number(left) == number(right)
     return False

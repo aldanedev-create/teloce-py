@@ -1,11 +1,11 @@
 import asyncio
 import json
-import pytest
 
+import pytest
 from jinja2 import Environment
 
-from teloce.ssr import render_ssr, to_jinax_template
 from teloce.build.builder import Builder
+from teloce.ssr import render_ssr, to_jinax_template
 
 
 def test_teloce_template_translates_to_jinax_directives():

@@ -6,6 +6,7 @@ import json
 import shutil
 import subprocess
 from pathlib import Path
+from typing import cast
 
 
 class EsbuildUnavailable(RuntimeError):
@@ -87,4 +88,4 @@ class EsbuildBundler:
 
     @staticmethod
     def read_metafile(path: str | Path) -> dict:
-        return json.loads(Path(path).read_text(encoding="utf-8"))
+        return cast(dict, json.loads(Path(path).read_text(encoding="utf-8")))

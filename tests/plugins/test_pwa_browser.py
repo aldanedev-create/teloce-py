@@ -150,7 +150,7 @@ def test_offline_navigation_shows_the_offline_page(tmp_path):
     server, origin = serve(tmp_path / "dist", with_pwa_files=True)
     try:
         with sync_api.sync_playwright() as playwright:
-            browser, context, page = open_page(playwright, origin)
+            browser, _context, page = open_page(playwright, origin)
             wait_active(page)
             # context.set_offline() does not reach a service worker's own requests, so take the
             # server away instead: the worker's fetch now fails exactly as it would offline.
@@ -170,7 +170,7 @@ def test_update_flow_announces_only_real_updates_and_activates_explicitly(tmp_pa
     server, origin = serve(tmp_path / "dist", with_pwa_files=True)
     try:
         with sync_api.sync_playwright() as playwright:
-            browser, context, page = open_page(playwright, origin)
+            browser, _context, page = open_page(playwright, origin)
             wait_active(page)
             page.reload(wait_until="load")                      # now a worker controls the page
             page.wait_for_function("window.__ready === true && navigator.serviceWorker.controller !== null")
@@ -181,7 +181,7 @@ def test_update_flow_announces_only_real_updates_and_activates_explicitly(tmp_pa
             page.wait_for_function("window.__events.some(e => e[0] === 'teloce:pwa-update')", timeout=15000)
             assert page.evaluate("window.__plugins.pwa.then(p => p.updateAvailable)") is True
             page.evaluate("window.__plugins.pwa.then(p => p.activateUpdate())")  # explicit, never automatic
-            poll(page, "async () => { const keys = await caches.keys(); return keys.length === 1 && keys[0] !== %r; }" % old_caches[0])
+            poll(page, f"async () => {{ const keys = await caches.keys(); return keys.length === 1 && keys[0] !== {old_caches[0]!r}; }}")
             assert page.evaluate("window.__plugins.pwa.then(p => p.updateAvailable)") is False
             browser.close()
     finally:
@@ -205,7 +205,7 @@ def test_a_missing_optional_asset_does_not_break_the_worker(tmp_path):
     server, origin = serve(tmp_path / "dist", with_pwa_files=True)
     try:
         with sync_api.sync_playwright() as playwright:
-            browser, context, page = open_page(playwright, origin)
+            browser, _context, page = open_page(playwright, origin)
             wait_active(page)
             assert page.evaluate("window.__events") == []
             cached = page.evaluate("caches.keys().then(async keys => (await (await caches.open(keys[0])).keys()).map(r => new URL(r.url).pathname))")
@@ -222,7 +222,7 @@ def test_a_missing_offline_page_fails_loudly(tmp_path):
     server, origin = serve(tmp_path / "dist", with_pwa_files=True)
     try:
         with sync_api.sync_playwright() as playwright:
-            browser, context, page = open_page(playwright, origin)
+            browser, _context, page = open_page(playwright, origin)
             poll(page, "window.__events.some(e => e[0] === 'teloce:pwa-error')")
             message = next(m for name, m in page.evaluate("window.__events") if name == "teloce:pwa-error")
             assert "failed to install" in message and "public_path" in message

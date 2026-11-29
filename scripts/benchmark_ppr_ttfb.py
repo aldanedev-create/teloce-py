@@ -17,7 +17,6 @@ from pathlib import Path
 from teloce.build import Builder
 from teloce.server import Renderer
 
-
 SOURCE = """<template><main><h1>TTFB</h1>
 <Defer id="fast"><p>Fast</p><template #fallback><p>Wait</p></template></Defer>
 <Defer id="slow"><p>Slow</p><template #fallback><p>Wait</p></template></Defer>

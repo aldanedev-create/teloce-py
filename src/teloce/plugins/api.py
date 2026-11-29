@@ -4,8 +4,9 @@ Plugin API - provides the plugin interface.
 Defines the plugin API and base plugin class.
 """
 
-from typing import TYPE_CHECKING, Dict, Any, Optional, Callable, List
+from collections.abc import Callable
 from dataclasses import dataclass
+from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
     from teloce.plugins.registry import PluginRegistry
@@ -19,14 +20,14 @@ class Plugin:
     description: str = ""
     author: str = ""
     license: str = "MIT"
+    # Runtime marker set by PluginRegistry on installed plugin instances.
+    _teloce_installed: bool = False
     
     def install(self, api: 'PluginAPI') -> None:
         """Install the plugin."""
-        pass
     
     def uninstall(self) -> None:
         """Uninstall the plugin."""
-        pass
 
 
 class PluginAPI:
@@ -38,12 +39,12 @@ class PluginAPI:
     
     def __init__(self, registry: 'PluginRegistry'):
         self.registry = registry
-        self._directives: Dict[str, Any] = {}
-        self._filters: Dict[str, Callable] = {}
-        self._hooks: Dict[str, List[Callable]] = {}
-        self._components: Dict[str, Any] = {}
+        self._directives: dict[str, Any] = {}
+        self._filters: dict[str, Any] = {}
+        self._hooks: dict[str, list[tuple[int, Callable]]] = {}
+        self._components: dict[str, Any] = {}
     
-    def register_directive(self, name: str | Dict[str, Any], directive: Any = None) -> None:
+    def register_directive(self, name: str | dict[str, Any], directive: Any | None = None) -> None:
         """Register a custom directive."""
         if isinstance(name, dict):
             directive = name
@@ -57,7 +58,7 @@ class PluginAPI:
     def unregister_directive(self, name: str) -> None:
         self._directives.pop(name, None)
     
-    def register_filter(self, name: str | Dict[str, Any], filter_func: Callable = None) -> None:
+    def register_filter(self, name: str | dict[str, Any], filter_func: Callable | None = None) -> None:
         """Register a custom filter."""
         if isinstance(name, dict):
             filter_definition = name
@@ -80,7 +81,7 @@ class PluginAPI:
     def unregister_filter(self, name: str) -> None:
         self._filters.pop(name, None)
     
-    def register_component(self, name: str | Dict[str, Any], component: Any = None) -> None:
+    def register_component(self, name: str | dict[str, Any], component: Any | None = None) -> None:
         """Register a custom component."""
         if isinstance(name, dict):
             component_definition = name
@@ -111,15 +112,15 @@ class PluginAPI:
         hooks = self._hooks.get(name, [])
         self._hooks[name] = [(priority, hook) for priority, hook in hooks if hook is not hook_func]
     
-    def get_directive(self, name: str) -> Optional[Any]:
+    def get_directive(self, name: str) -> Any | None:
         """Get a registered directive."""
         return self._directives.get(name)
     
-    def get_filter(self, name: str) -> Optional[Callable]:
+    def get_filter(self, name: str) -> Callable | None:
         """Get a registered filter."""
         return self._filters.get(name)
 
-    def get_js_filters(self) -> Dict[str, str]:
+    def get_js_filters(self) -> dict[str, str]:
         """Return only explicitly serializable browser filter functions."""
         return {
             name: value["js"]
@@ -127,15 +128,15 @@ class PluginAPI:
             if isinstance(value, dict) and isinstance(value.get("js"), str)
         }
     
-    def get_component(self, name: str) -> Optional[Any]:
+    def get_component(self, name: str) -> Any | None:
         """Get a registered component."""
         return self._components.get(name)
     
-    def get_hooks(self, name: str) -> List[Callable]:
+    def get_hooks(self, name: str) -> list[Callable]:
         """Get registered hooks."""
         return [hook for _, hook in self._hooks.get(name, [])]
     
-    def run_hooks(self, name: str, *args, **kwargs) -> List[Any]:
+    def run_hooks(self, name: str, *args, **kwargs) -> list[Any]:
         """Run all hooks for a given name."""
         results = []
         for hook in self.get_hooks(name):

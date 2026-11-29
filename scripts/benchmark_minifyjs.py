@@ -5,13 +5,14 @@ Usage: python scripts/benchmark_minifyjs.py --esbuild /path/to/esbuild
 import argparse
 import gzip
 import json
-from pathlib import Path
 import subprocess
 import tempfile
+from pathlib import Path
 from unittest.mock import patch
 
 from minifyjs import __version__
-from teloce.build import build_project, MinifyJSBundler
+
+from teloce.build import MinifyJSBundler, build_project
 
 
 def compare(esbuild):
@@ -22,7 +23,8 @@ def compare(esbuild):
             project = Path(tmp)
             source = Path(__file__).resolve().parents[1] / 'examples/flask/static/js/App.vel'
             (project / 'App.vel').write_text(source.read_text())
-            def checked_bundle(backend, entry, output=None, **options):
+            def checked_bundle(backend, entry, output=None, *,
+                               project=project, shared=shared, **options):
                 native = original(backend, entry, output, **options)
                 node_out = project / 'node'
                 subprocess.run([str(esbuild), str(entry), '--bundle', '--minify',

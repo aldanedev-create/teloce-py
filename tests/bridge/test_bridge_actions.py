@@ -180,7 +180,7 @@ def test_rich_results_are_json_encoded():
 
 def test_unserializable_result_becomes_500_in_wsgi():
     registry = make_registry()
-    status, headers, payload = wsgi(registry, "unserializable", {})
+    status, _headers, payload = wsgi(registry, "unserializable", {})
     assert status.startswith("500") and json.loads(payload)["code"] == "internal_error"
 
 
@@ -197,7 +197,8 @@ def test_handler_signatures():
     registry.register("pos2", lambda payload, context: [payload, context.name])
     registry.register("ctx", lambda ctx: ctx.name)
     registry.register("req", lambda request: request.method)
-    out = lambda name, d=None: registry.handle("POST", f"/{name}", {"content-type": "application/json"}, body(d)).body["data"]
+    def out(name, d=None):
+        return registry.handle("POST", f"/{name}", {"content-type": "application/json"}, body(d)).body["data"]
     assert out("none") == "none" and out("data", 5) == 5 and out("pos2", 1) == [1, "pos2"]
     assert out("ctx") == "ctx" and out("req") == "POST"
 

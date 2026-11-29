@@ -2,11 +2,12 @@
 import argparse
 import json
 import platform
-from importlib.metadata import version
 import statistics
 import tempfile
 import time
+from importlib.metadata import version
 from pathlib import Path
+
 from teloce.build.builder import Builder
 
 SOURCE = '<template><p>{{ title }}</p></template><script lang="ts">import { label } from "./shared.ts"; export default { data() { return { title: label }; } };</script><style scoped>p { color: navy; }</style>'

@@ -2,15 +2,14 @@
 Integration tests for Teloce.
 """
 
-import pytest
-from pathlib import Path
 import tempfile
+from pathlib import Path
 
-from teloce.compiler.compiler import compile
-from teloce.sfc.parser import SFCParser
-from teloce.build.builder import Builder
 from teloce.build import build_project
+from teloce.build.builder import Builder
+from teloce.compiler.compiler import compile
 from teloce.project.scanner import ProjectScanner
+from teloce.sfc.parser import SFCParser
 
 
 class TestIntegration:

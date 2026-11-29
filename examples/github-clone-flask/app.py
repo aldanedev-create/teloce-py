@@ -13,7 +13,6 @@ from flask_admin import Admin, AdminIndexView
 from flask_admin.contrib.sqla import ModelView
 from flask_sqlalchemy import SQLAlchemy
 
-
 ROOT = Path(__file__).resolve().parent
 db = SQLAlchemy()
 

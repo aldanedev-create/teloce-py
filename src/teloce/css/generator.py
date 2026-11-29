@@ -4,13 +4,18 @@ CSS Generator - generates CSS from component styles.
 Handles scoped CSS generation and minification.
 """
 
-from typing import Optional, Dict, Any, List
 import re
+from typing import Any
 
-from teloce.css.parser import CSSParser, CSSStylesheet, CSSRule, CSSAtRule, CSSDeclaration
-from teloce.css.scoped import CSSScoper
 from teloce.css.hashing import HashGenerator
 from teloce.css.modules import CSSModules
+from teloce.css.parser import (
+    CSSAtRule,
+    CSSParser,
+    CSSRule,
+    CSSStylesheet,
+)
+from teloce.css.scoped import CSSScoper
 
 
 class CSSGenerator:
@@ -18,7 +23,7 @@ class CSSGenerator:
     Generates CSS from component styles.
     """
     
-    def __init__(self, options: Optional[Dict[str, Any]] = None):
+    def __init__(self, options: dict[str, Any] | None = None):
         self.options = options or {}
         self.minify = self.options.get('minify', False)
         self.scoped = self.options.get('scoped', True)

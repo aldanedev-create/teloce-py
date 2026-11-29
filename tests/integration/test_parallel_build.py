@@ -54,7 +54,8 @@ def test_parallel_reports_the_same_errors_and_still_builds_the_rest(tmp_path):
     root = _project(tmp_path, count=24, broken=(3, 11))
     seq, _ = _build(root, jobs=1)
     par, _ = _build(root, jobs=2, parallel_min_files=1)
-    names = lambda r: sorted((Path(e["file"]).name, e["error"]) for e in r["errors"])
+    def names(r):
+        return sorted((Path(e["file"]).name, e["error"]) for e in r["errors"])
     assert seq["failed"] == par["failed"] == 2
     assert names(seq) == names(par)
     assert par["compiled"] == seq["compiled"] == 22

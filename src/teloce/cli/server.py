@@ -2,15 +2,15 @@
 
 from __future__ import annotations
 
-import queue
-import threading
 import base64
 import hashlib
-from urllib.error import HTTPError, URLError
-from urllib.request import Request, urlopen
+import queue
+import threading
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from urllib.error import HTTPError, URLError
 from urllib.parse import urlsplit
+from urllib.request import Request, urlopen
 
 
 class _Handler(SimpleHTTPRequestHandler):
@@ -19,7 +19,7 @@ class _Handler(SimpleHTTPRequestHandler):
     def __init__(self, request, client_address, server):
         super().__init__(request, client_address, server, directory=server.directory)
 
-    def do_GET(self):  # noqa: N802 - stdlib handler API
+    def do_GET(self):
         request_url = urlsplit(self.path)
         request_path = request_url.path
         request_query = request_url.query
@@ -60,14 +60,14 @@ class _Handler(SimpleHTTPRequestHandler):
             return
         super().do_GET()
 
-    def do_POST(self):  # noqa: N802 - stdlib handler API
+    def do_POST(self):
         if self.server.proxy_target:
             self._proxy("POST")
             return
         self.send_error(404)
 
     def _proxy(self, method: str):
-        target = self.server.proxy_target.rstrip("/") + self.path
+        target = self.server.proxy_target.rstrip("/") + self.path  # type: ignore[attr-defined]
         body = None
         if method == "POST":
             length = int(self.headers.get("Content-Length", "0"))
@@ -161,7 +161,7 @@ class TeloceDevServer(ThreadingHTTPServer):
 
     def __init__(self, host: str, port: int, directory: Path, logging: bool = True, proxy_target: str | None = None, hmr: bool = True):
         handler = type("TeloceRequestHandler", (_Handler,), {})
-        handler.directory = str(directory)
+        handler.directory = str(directory)  # type: ignore[attr-defined]  # dynamic handler
         super().__init__((host, port), handler)
         self.directory = str(directory.resolve())
         self.proxy_target = proxy_target

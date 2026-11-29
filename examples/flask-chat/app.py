@@ -1,4 +1,5 @@
 from pathlib import Path
+
 from flask import Flask, jsonify, render_template, request
 
 PROJECT_ROOT = Path(__file__).resolve().parent

@@ -5,6 +5,7 @@ import subprocess
 from pathlib import Path
 
 import pytest
+
 from teloce.plugins.builtin import emit_plugins, normalize_plugins
 
 ROOT = Path(__file__).parents[2]
@@ -65,11 +66,11 @@ const before=document.querySelector('button'),dialog=document.querySelector('dia
 let hook;const disconnect=connectPlugins(api,{{afterEach(fn){{hook=fn;return()=>{{hook=null}}}}}});hook({{path:'/tasks'}});assert.ok(document.querySelector('[aria-live]').textContent);disconnect();assert.equal(hook,null);
 const {{registerPwa}}=await import('./teloce-plugins/pwa.js');let activated=false,checks=0;
 const registration=new dom.window.EventTarget();registration.waiting={{postMessage(message){{activated=message.type==='TELOCE_SKIP_WAITING'}}}};registration.installing=null;registration.update=async()=>{{checks++}};
-Object.defineProperty(navigator,'serviceWorker',{{value:{{register:async(url,settings)=>{{assert.equal(url,'https://example.test/sw.js');assert.equal(settings.scope,'/');return registration}}}}}});
+Object.defineProperty(navigator,'serviceWorker',{{value:{{controller:{{}},register:async(url,settings)=>{{assert.equal(url,'https://example.test/sw.js');assert.equal(settings.scope,'/');return registration}}}}}});
 const pwa=await registerPwa({{workerURL:'https://example.test/sw.js',scope:'/'}});assert.equal(pwa.updateAvailable,true);pwa.activateUpdate();assert.equal(activated,true);await pwa.checkForUpdate();assert.equal(checks,1);pwa.destroy();
 api.head.destroy();api.accessibility.destroy();assert.equal(document.querySelector('[aria-live]'),null);
 """)
-    process = subprocess.run(['node', str(script)], capture_output=True, text=True)
+    process = subprocess.run(['node', str(script)], capture_output=True, text=True, check=False)
     assert process.returncode == 0, process.stderr
 
 
@@ -112,5 +113,5 @@ request('/static/teloce-plugins/index.js?private=true');assert.equal(response,un
 request('/static/teloce-plugins/index.js');assert.equal(await (await response).text(),'asset');
 request('/projects','GET','navigate');assert.equal(await (await response).text(),'offline');
 """)
-    process = subprocess.run(['node', str(script)], capture_output=True, text=True)
+    process = subprocess.run(['node', str(script)], capture_output=True, text=True, check=False)
     assert process.returncode == 0, process.stderr

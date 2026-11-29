@@ -6,7 +6,7 @@ Converts template source code into tokens.
 
 import re
 from enum import Enum, auto
-from typing import List, Optional, Any
+from typing import ClassVar
 
 
 class TokenType(Enum):
@@ -137,10 +137,10 @@ class Lexer:
         self.position = 0
         self.line = 1
         self.column = 1
-        self.tokens: List[Token] = []
-        self.errors: List[str] = []
+        self.tokens: list[Token] = []
+        self.errors: list[str] = []
     
-    def tokenize(self) -> List[Token]:
+    def tokenize(self) -> list[Token]:
         """Tokenize the source string."""
         self.tokens = []
         self.errors = []
@@ -187,7 +187,6 @@ class Lexer:
     
     def _tokenize_tag(self):
         """Tokenize an HTML or Teloce tag."""
-        pos = self.position
         start_line = self.line
         start_col = self.column
         
@@ -542,7 +541,7 @@ class Lexer:
     
     _TRANSITION_PREFIXES = ('transition', 'in', 'out', 'animate')
 
-    def _peek_transition_prefix(self) -> Optional[str]:
+    def _peek_transition_prefix(self) -> str | None:
         """Return 'transition'/'in'/'out'/'animate' if the source at the
         current position matches PREFIX: followed by an identifier, else
         None. Does not advance the lexer position."""
@@ -557,13 +556,17 @@ class Lexer:
     def _read_identifier(self) -> str:
         """Read an identifier (tag name, attribute name, etc.)."""
         start = self.position
-        self._advance_to(_IDENT_RE.match(self.source, start).end())
+        match = _IDENT_RE.match(self.source, start)
+        assert match is not None  # token position always starts an identifier
+        self._advance_to(match.end())
         return self.source[start:self.position]
 
     def _read_event_name(self) -> str:
         """Read an event name including dot-separated modifiers."""
         start = self.position
-        self._advance_to(_EVENT_RE.match(self.source, start).end())
+        match = _EVENT_RE.match(self.source, start)
+        assert match is not None  # token position always starts an event name
+        self._advance_to(match.end())
         return self.source[start:self.position]
     
     def _read_until(self, delimiter: str) -> str:
@@ -576,7 +579,9 @@ class Lexer:
     def _read_until_whitespace(self) -> str:
         """Read characters until whitespace is found."""
         start = self.position
-        self._advance_to(_NON_SPACE_RE.match(self.source, start).end())
+        match = _NON_SPACE_RE.match(self.source, start)
+        assert match is not None  # token position is not whitespace
+        self._advance_to(match.end())
         return self.source[start:self.position]
     
     def _skip_until(self, delimiter: str):
@@ -587,7 +592,7 @@ class Lexer:
     @property
     def has_errors(self) -> bool:
         return len(self.errors) > 0
-    VOID_ELEMENTS = {
+    VOID_ELEMENTS: ClassVar[set[str]] = {
         "area", "base", "br", "col", "embed", "hr", "img", "input",
         "link", "meta", "param", "source", "track", "wbr",
     }

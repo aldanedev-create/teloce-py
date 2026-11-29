@@ -4,7 +4,7 @@ Slot parser for Teloce templates.
 Parses <slot> directives for content projection.
 """
 
-from typing import Optional, List, Dict
+
 from teloce.ast.nodes import SlotNode
 
 
@@ -14,9 +14,9 @@ class SlotParser:
     """
     
     def __init__(self):
-        self.errors: List[str] = []
+        self.errors: list[str] = []
     
-    def parse(self, name: str = "default", children: List = None) -> Optional[SlotNode]:
+    def parse(self, name: str = "default", children: list | None = None) -> SlotNode | None:
         """
         Parse a slot directive.
         
@@ -31,7 +31,7 @@ class SlotParser:
         
         return SlotNode(name or "default", children or [])
     
-    def parse_named_slots(self, attributes: dict, children: List) -> Dict[str, List]:
+    def parse_named_slots(self, attributes: dict, children: list) -> dict[str, list]:
         """
         Parse named slots from a component.
         
@@ -44,7 +44,7 @@ class SlotParser:
         """
         self.errors = []
         
-        slots = {}
+        slots: dict[str, list] = {}
         
         # Check for slot attribute on children
         for child in children:

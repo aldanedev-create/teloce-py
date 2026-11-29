@@ -123,8 +123,10 @@ def test_deferred_boundary_props_are_public_data_only(tmp_path):
             "SSR_DEFER_DUPLICATE",
         ),
         (
-            '<template><Defer id="a"><p>x</p><template #fallback><p>f</p></template>'
-            "<template #fallback><p>f</p></template></Defer></template>",
+            (
+                '<template><Defer id="a"><p>x</p><template #fallback><p>f</p></template>'
+                "<template #fallback><p>f</p></template></Defer></template>"
+            ),
             "SSR_DEFER_TEMPLATE",
         ),
     ],

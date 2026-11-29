@@ -62,7 +62,10 @@ const __teloceKeepProps = (boundary) => {
   block.remove();
 };
 
-/** Read and consume props from a shell block, a late block or an attribute. */
+/** Read and consume props from a shell block, a late block or an attribute.
+ * @param {Element} boundary
+ * @returns {string}
+ */
 const __teloceReadProps = (boundary) => {
   const id = boundary.getAttribute('data-teloce-defer') || '';
   const shell = boundary.querySelector(':scope > [data-teloce-defer-props]');
@@ -72,7 +75,7 @@ const __teloceReadProps = (boundary) => {
     shell.remove();
     return value;
   }
-  if (id && __teloceBoundaryProps.has(id)) return __teloceBoundaryProps.get(id);
+  if (id && __teloceBoundaryProps.has(id)) return __teloceBoundaryProps.get(id) ?? '{}';
   return boundary.getAttribute('data-teloce-defer-props') || '{}';
 };
 
@@ -83,7 +86,7 @@ const __teloceReadProps = (boundary) => {
 export function __teloceShowFallback(boundary) {
   if (boundary.getAttribute('data-teloce-defer-state') !== 'pending') return;
   __teloceKeepProps(boundary);
-  const template = boundary.querySelector(':scope > template[data-teloce-defer-fallback]');
+  const template = /** @type {HTMLTemplateElement | null} */ (boundary.querySelector(':scope > template[data-teloce-defer-fallback]'));
   /** @type {HTMLElement} */ (boundary).hidden = false;
   if (!template) return;
   // The fallback lives in an inert template so the shell stays inert until
@@ -109,7 +112,7 @@ export function __teloceApplyPayload(boundary, payload) {
   );
   /** @type {HTMLElement} */ (boundary).hidden = hidden;
   if (hidden) boundary.replaceChildren();
-  else boundary.replaceChildren(payload.content.cloneNode(true));
+  else boundary.replaceChildren(/** @type {HTMLTemplateElement} */ (payload).content.cloneNode(true));
   return true;
 }
 

@@ -4,15 +4,14 @@ Watch command - watches for changes and rebuilds.
 Watches for file changes and rebuilds automatically.
 """
 
-import sys
 from pathlib import Path
 from typing import Any
 
-from teloce.project.discovery import ProjectDiscovery
-from teloce.project.configuration import ProjectConfiguration
-from teloce.watcher.watcher import FileWatcher, WatchEventType
 from teloce.build.builder import Builder
 from teloce.cli.server import start_dev_server
+from teloce.project.configuration import ProjectConfiguration
+from teloce.project.discovery import ProjectDiscovery
+from teloce.watcher.watcher import FileWatcher
 
 
 def watch_command(args: Any) -> int:
@@ -30,7 +29,7 @@ def watch_command(args: Any) -> int:
     
     # Discover project
     discovery = ProjectDiscovery()
-    project_info = discovery.discover()
+    discovery.discover()
     
     print(f"📁 Project: {discovery.get_project_name()}")
     
@@ -72,7 +71,7 @@ def watch_command(args: Any) -> int:
         'spa_router': build_config.get('spa_router'),
         'spa_routes': build_config.get('spa_routes', {}),
     })
-    builder.build(discovery.root_dir, output_dir)
+    builder.build((discovery.root_dir or Path.cwd()), output_dir)
     server = start_dev_server(host, port, output_dir, proxy_target=getattr(args, 'proxy', None), hmr=hmr)
     print("✅ Initial build complete")
     print()

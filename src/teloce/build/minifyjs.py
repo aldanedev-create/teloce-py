@@ -61,7 +61,7 @@ class MinifyJSBundler:
         for path, info in self.result.metafile.get('outputs', {}).items():
             source = info.get('entryPoint')
             if source and (self.project_root / source).resolve() == entry:
-                emitted = (self.project_root / path).resolve()
+                emitted = Path(self.project_root, str(path)).resolve()
                 if emitted.suffix == '.js':
                     return emitted
         raise RuntimeError('MinifyJS did not report the requested entry output')

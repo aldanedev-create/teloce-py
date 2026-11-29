@@ -2,8 +2,6 @@
 
 import json
 
-import pytest
-
 from teloce.build import Builder
 from teloce.server import Renderer, SSRRequest
 from teloce.server.document import build_stream_document

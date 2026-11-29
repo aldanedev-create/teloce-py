@@ -2,10 +2,8 @@
 Tests for the SFC parser.
 """
 
-import pytest
 
 from teloce.sfc.parser import SFCParser
-from teloce.sfc.component import Component, ComponentScript, ComponentStyle
 
 
 class TestSFC:

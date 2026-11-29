@@ -11,7 +11,6 @@ import pytest
 
 from teloce.compiler import compile
 
-
 ROOT = Path(__file__).resolve().parents[2]
 LESSONS = (
     ROOT / "docs" / "lessons" / "29-ts-tutoiral.md",

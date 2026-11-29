@@ -4,9 +4,9 @@ Component resolver - resolves component references.
 Handles component resolution from imports and registry.
 """
 
-from typing import Optional, Dict, Any, List, Set
-from pathlib import Path
 import importlib
+from pathlib import Path
+from typing import Any
 
 
 class ComponentResolver:
@@ -15,11 +15,11 @@ class ComponentResolver:
     """
     
     def __init__(self):
-        self.registry: Dict[str, Any] = {}
-        self.aliases: Dict[str, str] = {}
-        self.paths: List[str] = []
+        self.registry: dict[str, Any] = {}
+        self.aliases: dict[str, str] = {}
+        self.paths: list[str] = []
     
-    def register(self, name: str, component: Any, alias: Optional[str] = None):
+    def register(self, name: str, component: Any, alias: str | None = None):
         """
         Register a component.
         
@@ -32,7 +32,7 @@ class ComponentResolver:
         if alias:
             self.aliases[alias] = name
     
-    def resolve(self, name: str) -> Optional[Any]:
+    def resolve(self, name: str) -> Any | None:
         """
         Resolve a component by name.
         
@@ -48,7 +48,7 @@ class ComponentResolver:
         
         return self.registry.get(name)
     
-    def resolve_import(self, import_path: str, component_name: str) -> Optional[Any]:
+    def resolve_import(self, import_path: str, component_name: str) -> Any | None:
         """
         Resolve a component from an import path.
         
@@ -67,9 +67,8 @@ class ComponentResolver:
         # Check if it's a package import
         return self._resolve_package_import(import_path, component_name)
     
-    def _resolve_relative_import(self, import_path: str, component_name: str) -> Optional[Any]:
+    def _resolve_relative_import(self, import_path: str, component_name: str) -> Any | None:
         """Resolve a relative import."""
-        relative = import_path.lstrip('.').replace('/', '.')
         for base in self.paths:
             candidate = Path(base) / import_path.lstrip('./')
             candidates = [
@@ -90,7 +89,7 @@ class ComponentResolver:
                     return path
         return None
     
-    def _resolve_package_import(self, import_path: str, component_name: str) -> Optional[Any]:
+    def _resolve_package_import(self, import_path: str, component_name: str) -> Any | None:
         """Resolve a package import."""
         module_name = import_path.replace('/', '.')
         try:
@@ -103,7 +102,7 @@ class ComponentResolver:
         """Add a path to the resolver search paths."""
         self.paths.append(path)
     
-    def get_all(self) -> Dict[str, Any]:
+    def get_all(self) -> dict[str, Any]:
         """Get all registered components."""
         return self.registry.copy()
     

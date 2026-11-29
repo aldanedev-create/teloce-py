@@ -4,9 +4,9 @@ Diagnostics and error reporting.
 Provides structured error and warning reporting for the compiler.
 """
 
-from enum import Enum
-from typing import List, Optional, Dict, Any
 from dataclasses import dataclass, field
+from enum import Enum
+from typing import Any
 
 
 class DiagnosticLevel(Enum):
@@ -22,12 +22,12 @@ class Diagnostic:
     """A diagnostic message."""
     level: DiagnosticLevel
     message: str
-    filename: Optional[str] = None
-    line: Optional[int] = None
-    column: Optional[int] = None
-    code: Optional[str] = None
-    suggestions: List[str] = field(default_factory=list)
-    notes: List[str] = field(default_factory=list)
+    filename: str | None = None
+    line: int | None = None
+    column: int | None = None
+    code: str | None = None
+    suggestions: list[str] = field(default_factory=list)
+    notes: list[str] = field(default_factory=list)
 
 
 class Diagnostics:
@@ -36,7 +36,7 @@ class Diagnostics:
     """
     
     def __init__(self):
-        self.diagnostics: List[Diagnostic] = []
+        self.diagnostics: list[Diagnostic] = []
     
     def add(self, level: DiagnosticLevel, message: str, **kwargs) -> None:
         """
@@ -73,9 +73,11 @@ class Diagnostics:
         """Check if there are any warnings."""
         return any(d.level == DiagnosticLevel.WARNING for d in self.diagnostics)
     
-    def to_dict(self) -> Dict[str, List[Dict[str, Any]]]:
+    def to_dict(self) -> dict[str, list[dict[str, Any]]]:
         """Convert diagnostics to a dictionary."""
-        result = {"errors": [], "warnings": [], "info": [], "hints": []}
+        result: dict[str, list[dict[str, Any]]] = {
+            "errors": [], "warnings": [], "info": [], "hints": []
+        }
         
         for d in self.diagnostics:
             entry = {

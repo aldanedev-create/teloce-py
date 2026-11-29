@@ -28,7 +28,8 @@ import json
 import logging
 import re
 import uuid
-from typing import Any, Awaitable, Callable, Iterable
+from collections.abc import Awaitable, Callable, Iterable
+from typing import Any
 from urllib.parse import urlsplit
 
 from .actions import _lifespan, dumps
@@ -42,12 +43,12 @@ CHANNEL_NAME_RE = re.compile(r"^[A-Za-z0-9_][A-Za-z0-9_.:-]{0,127}$")
 Authorizer = Callable[["Connection", str, str], "bool | Awaitable[bool]"]
 
 
-def allow_all(connection: "Connection", action: str, channel: str) -> bool:
+def allow_all(connection: Connection, action: str, channel: str) -> bool:
     """An ``authorize`` hook that permits everything. For public demos only."""
     return True
 
 
-def deny_all(connection: "Connection", action: str, channel: str) -> bool:
+def deny_all(connection: Connection, action: str, channel: str) -> bool:
     return False
 
 
@@ -124,7 +125,7 @@ class ChannelHub:
         text = dumps({"type": "message", "channel": channel, "data": data})
         targets = [c for c in self._subscribers.get(channel, ()) if c is not exclude]
         results = await asyncio.gather(*(c.send(text) for c in targets), return_exceptions=True)
-        for connection, result in zip(targets, results):
+        for connection, result in zip(targets, results, strict=True):
             if isinstance(result, BaseException):  # a dead socket must not block the others
                 await self.disconnect(connection)
         return sum(1 for result in results if not isinstance(result, BaseException))
@@ -178,7 +179,7 @@ class ChannelHub:
                 await self._reply(connection, type="subscribed", channel=channel)
             else:  # publish
                 await self.publish(channel, message.get("data"), exclude=None if self.echo else connection)
-        except Exception:  # noqa: BLE001 - an authorize/handler bug must not kill the socket loop
+        except Exception:
             log.exception("Teloce channel message failed")
             await self._reply(connection, type="error", code="internal_error", channel=channel)
 

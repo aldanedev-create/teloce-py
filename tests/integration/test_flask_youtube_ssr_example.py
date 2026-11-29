@@ -3,7 +3,6 @@ from pathlib import Path
 
 import pytest
 
-
 pytest.importorskip("flask")
 ROOT = Path(__file__).parents[2] / "examples" / "flask-youtube-ssr"
 

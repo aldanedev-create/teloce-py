@@ -1,4 +1,5 @@
 from pathlib import Path
+
 from fastapi import FastAPI, HTTPException
 from fastapi.responses import HTMLResponse
 from fastapi.staticfiles import StaticFiles
@@ -34,6 +35,7 @@ async def update_page(slug: str, payload: dict):
 
 if __name__ == "__main__":
     import uvicorn
+
     from teloce.build import build_project
 
     result = build_project(ROOT, options={"dev": True, "source_maps": True})

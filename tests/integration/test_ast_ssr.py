@@ -8,10 +8,10 @@ import pytest
 
 from teloce.server import (
     Renderer,
-    compile_program,
     SSRCompileError,
     SSRRenderError,
     SSRRequest,
+    compile_program,
     public_data,
 )
 from teloce.server.expressions import compile_expression, evaluate, string

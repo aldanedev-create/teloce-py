@@ -1,7 +1,7 @@
 """Regression checks for lazy component retries and remount cleanup."""
-from pathlib import Path
 import shutil
 import subprocess
+from pathlib import Path
 
 import pytest
 
@@ -72,5 +72,5 @@ assert.equal(unmounted, 2);
         "function target() { return { children: [], replaceChildren(...nodes) { this.children = nodes; } }; }\n"
         + cases[scenario], encoding='utf-8',
     )
-    result = subprocess.run(['node', str(script)], capture_output=True, text=True, timeout=10)
+    result = subprocess.run(['node', str(script)], capture_output=True, text=True, timeout=10, check=False)
     assert result.returncode == 0, result.stderr

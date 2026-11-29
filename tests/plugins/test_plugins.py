@@ -4,12 +4,12 @@ Tests for the plugins module.
 
 import pytest
 
+from teloce.compiler.compiler import compile
 from teloce.plugins.api import Plugin, PluginAPI
-from teloce.plugins.registry import PluginRegistry
 from teloce.plugins.directives import DirectivePlugin
 from teloce.plugins.filters import FilterPlugin
-from teloce.plugins.hooks import HookPlugin, HookManager
-from teloce.compiler.compiler import compile
+from teloce.plugins.hooks import HookManager, HookPlugin
+from teloce.plugins.registry import PluginRegistry
 
 
 class TestPlugins:

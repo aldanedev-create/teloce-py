@@ -4,11 +4,20 @@ Expression generator - generates JavaScript code from expression AST.
 Converts expression AST nodes back to JavaScript source code.
 """
 
-from typing import List, Optional, Any, Dict
+from typing import Any
+
 from teloce.expressions.ast import (
-    ExpressionNode, IdentifierNode, LiteralNode, BinaryNode,
-    UnaryNode, CallNode, MemberNode, ArrayNode, ObjectNode,
-    TernaryNode, AssignmentNode
+    ArrayNode,
+    AssignmentNode,
+    BinaryNode,
+    CallNode,
+    ExpressionNode,
+    IdentifierNode,
+    LiteralNode,
+    MemberNode,
+    ObjectNode,
+    TernaryNode,
+    UnaryNode,
 )
 
 
@@ -19,7 +28,7 @@ class ExpressionGenerator:
     Converts AST nodes back to source code.
     """
     
-    def __init__(self, options: Optional[Dict[str, Any]] = None):
+    def __init__(self, options: dict[str, Any] | None = None):
         self.options = options or {}
         self.minify = self.options.get('minify', False)
     

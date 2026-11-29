@@ -79,7 +79,7 @@ def page():
     with sync_api.sync_playwright() as playwright:
         try:
             browser = playwright.chromium.launch()
-        except Exception as error:  # Chromium is not installed
+        except Exception as error:  # noqa: BLE001  # Chromium is not installed
             pytest.skip(f"Chromium is not available: {error}")
         yield browser.new_page()
         browser.close()

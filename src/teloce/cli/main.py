@@ -4,27 +4,27 @@ Main CLI entry point.
 Provides the command-line interface for Teloce.
 """
 
-import sys
 import argparse
-from typing import Optional
+import contextlib
+import sys
 
-from teloce.cli.dev import dev_command
-from teloce.cli.build import build_command
-from teloce.cli.prerender import prerender_command
-from teloce.cli.watch import watch_command
-from teloce.cli.debug import debug_command
-from teloce.cli.doctor import doctor_command
-from teloce.cli.lint import lint_command
-from teloce.cli.typecheck import typecheck_command
 from teloce.cli.ai_docs import ai_docs_command
-from teloce.cli.create import create_command
 from teloce.cli.benchmark import benchmark_command
+from teloce.cli.build import build_command
 from teloce.cli.compile import compile_command
 from teloce.cli.component import component_command
+from teloce.cli.create import create_command
+from teloce.cli.debug import debug_command
+from teloce.cli.dev import dev_command
+from teloce.cli.doctor import doctor_command
+from teloce.cli.lint import lint_command
+from teloce.cli.prerender import prerender_command
+from teloce.cli.typecheck import typecheck_command
+from teloce.cli.watch import watch_command
 from teloce.version import __version__
 
 
-def main(args: Optional[list] = None) -> int:
+def main(args: list | None = None) -> int:
     """
     Main CLI entry point.
     
@@ -40,10 +40,8 @@ def main(args: Optional[list] = None) -> int:
     for stream in (sys.stdout, sys.stderr):
         reconfigure = getattr(stream, "reconfigure", None)
         if reconfigure:
-            try:
+            with contextlib.suppress(OSError, ValueError):
                 reconfigure(encoding="utf-8", errors="replace")
-            except (OSError, ValueError):
-                pass
 
     parser = argparse.ArgumentParser(
         prog='teloce',

@@ -3,8 +3,8 @@ Model directive (:model) for two-way data binding.
 """
 
 import re
-from typing import Optional, List
-from teloce.directives.base import Directive, DirectiveType, DirectiveContext
+
+from teloce.directives.base import Directive, DirectiveContext, DirectiveType
 
 
 class ModelDirective(Directive):
@@ -22,7 +22,7 @@ class ModelDirective(Directive):
             description='Two-way data binding directive'
         )
     
-    def validate(self, value: str, context: DirectiveContext) -> List[str]:
+    def validate(self, value: str, context: DirectiveContext) -> list[str]:
         """Validate the model binding."""
         errors = []
         

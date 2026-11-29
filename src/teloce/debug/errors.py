@@ -4,10 +4,10 @@ Error handling for Teloce.
 Provides error types, error codes, and error handling utilities.
 """
 
-from enum import Enum, auto
-from dataclasses import dataclass, field
-from typing import Optional, List, Any, Dict
 import traceback
+from dataclasses import dataclass
+from enum import Enum, auto
+from typing import Any
 
 
 class ErrorCode(Enum):
@@ -79,11 +79,11 @@ class TeloceError(Exception):
     """
     code: ErrorCode
     message: str
-    file: Optional[str] = None
-    line: Optional[int] = None
-    column: Optional[int] = None
-    details: Optional[Dict[str, Any]] = None
-    _stack: Optional[str] = None
+    file: str | None = None
+    line: int | None = None
+    column: int | None = None
+    details: dict[str, Any] | None = None
+    _stack: str | None = None
     
     def __str__(self) -> str:
         """Get the string representation of the error."""
@@ -104,7 +104,7 @@ class TeloceError(Exception):
             self._stack = traceback.format_exc()
         return self._stack
     
-    def to_dict(self) -> Dict[str, Any]:
+    def to_dict(self) -> dict[str, Any]:
         """Convert to dictionary."""
         return {
             "code": self.code.name,
@@ -124,14 +124,14 @@ class ErrorHandler:
     """
     
     def __init__(self):
-        self.errors: List[TeloceError] = []
-        self.warnings: List[TeloceError] = []
+        self.errors: list[TeloceError] = []
+        self.warnings: list[TeloceError] = []
     
     def add_error(self, code: ErrorCode, message: str, 
-                  file: Optional[str] = None,
-                  line: Optional[int] = None,
-                  column: Optional[int] = None,
-                  details: Optional[Dict[str, Any]] = None) -> TeloceError:
+                  file: str | None = None,
+                  line: int | None = None,
+                  column: int | None = None,
+                  details: dict[str, Any] | None = None) -> TeloceError:
         """Add an error."""
         error = TeloceError(
             code=code,
@@ -145,10 +145,10 @@ class ErrorHandler:
         return error
     
     def add_warning(self, code: ErrorCode, message: str,
-                    file: Optional[str] = None,
-                    line: Optional[int] = None,
-                    column: Optional[int] = None,
-                    details: Optional[Dict[str, Any]] = None) -> TeloceError:
+                    file: str | None = None,
+                    line: int | None = None,
+                    column: int | None = None,
+                    details: dict[str, Any] | None = None) -> TeloceError:
         """Add a warning."""
         warning = TeloceError(
             code=code,
@@ -169,11 +169,11 @@ class ErrorHandler:
         """Check if there are any warnings."""
         return len(self.warnings) > 0
     
-    def get_errors(self) -> List[TeloceError]:
+    def get_errors(self) -> list[TeloceError]:
         """Get all errors."""
         return self.errors.copy()
     
-    def get_warnings(self) -> List[TeloceError]:
+    def get_warnings(self) -> list[TeloceError]:
         """Get all warnings."""
         return self.warnings.copy()
     
@@ -182,7 +182,7 @@ class ErrorHandler:
         self.errors.clear()
         self.warnings.clear()
     
-    def get_summary(self) -> Dict[str, int]:
+    def get_summary(self) -> dict[str, int]:
         """Get a summary of errors and warnings."""
         return {
             "errors": len(self.errors),

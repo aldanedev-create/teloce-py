@@ -1,7 +1,7 @@
 """Real browser coverage for npm/CDN-style standalone Teloce usage."""
 
-import shutil
 import os
+import shutil
 import subprocess
 import tempfile
 import time
@@ -10,7 +10,6 @@ from pathlib import Path
 import pytest
 
 from teloce.cli.server import start_dev_server
-
 
 _subprocess_run = subprocess.run
 
@@ -122,6 +121,7 @@ def test_standalone_create_app_reacts_to_events_in_real_chrome(tmp_path: Path):
              "--no-first-run", "--no-default-browser-check", "--dump-dom",
              "--virtual-time-budget=1000", f"http://127.0.0.1:{server.server_port}/?no_hmr=1"],
             capture_output=True, text=True, timeout=60,
+            check=False,
         )
         assert result.returncode == 0, result.stderr
         assert "<title>1</title>" in result.stdout
@@ -148,6 +148,7 @@ def test_standalone_invokes_event_methods_with_state_context(tmp_path: Path):
              "--no-first-run", "--no-default-browser-check", "--dump-dom",
              "--virtual-time-budget=1200", f"http://127.0.0.1:{server.server_port}/"],
             capture_output=True, text=True, timeout=60,
+            check=False,
         )
         assert result.returncode == 0, result.stderr
         assert "<title>1</title>" in result.stdout
@@ -176,6 +177,7 @@ def test_standalone_supports_npm_style_directives(tmp_path: Path):
             [_chrome(), "--headless=new", "--no-sandbox", "--disable-gpu", "--dump-dom",
              "--virtual-time-budget=1200", f"http://127.0.0.1:{server.server_port}/"],
             capture_output=True, text=True, timeout=60,
+            check=False,
         )
         assert result.returncode == 0, result.stderr
         assert "Hello world0:A1:B" in result.stdout
@@ -204,6 +206,7 @@ def test_standalone_plugin_directive_runs_render_hook_in_real_chrome(tmp_path: P
             [_chrome(), "--headless=new", "--no-sandbox", "--disable-gpu", "--dump-dom",
              "--virtual-time-budget=1000", f"http://127.0.0.1:{server.server_port}/"],
             capture_output=True, text=True, timeout=60,
+            check=False,
         )
         assert result.returncode == 0, result.stderr
         assert "<title>PLUGIN WORKS</title>" in result.stdout
@@ -229,6 +232,7 @@ def test_standalone_supports_v_else_if_and_v_else(tmp_path: Path):
             [_chrome(), "--headless=new", "--no-sandbox", "--disable-gpu", "--dump-dom",
              "--virtual-time-budget=1000", f"http://127.0.0.1:{server.server_port}/"],
             capture_output=True, text=True, timeout=60,
+            check=False,
         )
         assert result.returncode == 0, result.stderr
         assert "<title>second</title>" in result.stdout
@@ -254,6 +258,7 @@ def test_standalone_supports_v_model_alias_and_selects(tmp_path: Path):
             [_chrome(), "--headless=new", "--no-sandbox", "--disable-gpu", "--dump-dom",
              "--virtual-time-budget=1200", f"http://127.0.0.1:{server.server_port}/"],
             capture_output=True, text=True, timeout=60,
+            check=False,
         )
         assert result.returncode == 0, result.stderr
         assert "<title>C:b</title>" in result.stdout
@@ -279,6 +284,7 @@ def test_standalone_reacts_to_nested_objects_and_arrays(tmp_path: Path):
             [_chrome(), "--headless=new", "--no-sandbox", "--disable-gpu", "--dump-dom",
              "--virtual-time-budget=1500", f"http://127.0.0.1:{server.server_port}/"],
             capture_output=True, text=True, timeout=60,
+            check=False,
         )
         assert result.returncode == 0, result.stderr
         assert "<title>B:2</title>" in result.stdout
@@ -304,6 +310,7 @@ def test_standalone_loop_events_keep_live_item_scope(tmp_path: Path):
             [_chrome(), "--headless=new", "--no-sandbox", "--disable-gpu", "--dump-dom",
              "--virtual-time-budget=1500", f"http://127.0.0.1:{server.server_port}/"],
             capture_output=True, text=True, timeout=60,
+            check=False,
         )
         assert result.returncode == 0, result.stderr
         assert "A:falseB:true" in result.stdout
@@ -329,6 +336,7 @@ def test_standalone_plugin_component_renders_props(tmp_path: Path):
             [_chrome(), "--headless=new", "--no-sandbox", "--disable-gpu", "--dump-dom",
              "--virtual-time-budget=1000", f"http://127.0.0.1:{server.server_port}/"],
             capture_output=True, text=True, timeout=60,
+            check=False,
         )
         assert result.returncode == 0, result.stderr
         assert "<title>Ready:works</title>" in result.stdout
@@ -357,6 +365,7 @@ def test_modular_runtime_preserves_static_classes_with_dynamic_class_helper(tmp_
             [_chrome(), "--headless=new", "--no-sandbox", "--disable-gpu", "--dump-dom",
              "--virtual-time-budget=1000", f"http://127.0.0.1:{server.server_port}/"],
             capture_output=True, text=True, timeout=60,
+            check=False,
         )
         assert result.returncode == 0, result.stderr
         assert "<title>base active</title>" in result.stdout
@@ -385,6 +394,7 @@ def test_lazy_component_does_not_mount_after_unmount(tmp_path: Path):
             [_chrome(), "--headless=new", "--no-sandbox", "--disable-gpu", "--dump-dom",
              "--virtual-time-budget=1000", f"http://127.0.0.1:{server.server_port}/"],
             capture_output=True, text=True, timeout=60,
+            check=False,
         )
         assert result.returncode == 0, result.stderr
         assert "<title>empty</title>" in result.stdout

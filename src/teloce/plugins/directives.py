@@ -4,7 +4,8 @@ Directive plugin - plugin for custom directives.
 Provides a plugin for adding custom directives to Teloce.
 """
 
-from typing import Dict, Any, Optional, Callable
+from typing import Any
+
 from teloce.plugins.api import Plugin, PluginAPI
 
 
@@ -23,7 +24,7 @@ class DirectivePlugin(Plugin):
         )
     """
     
-    def __init__(self, name: str, directives: Dict[str, Any], 
+    def __init__(self, name: str, directives: dict[str, Any], 
                  version: str = "1.0.0", description: str = ""):
         super().__init__(name=name, version=version, description=description)
         self.directives = directives

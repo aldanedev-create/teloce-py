@@ -5,9 +5,8 @@ Parses the <style> section of a .vel file with full CSS parsing,
 validation, and scoping support.
 """
 
-import re
 import hashlib
-from typing import List, Optional, Dict
+import re
 from dataclasses import dataclass, field
 
 from teloce.sfc.component import ComponentStyle
@@ -17,7 +16,7 @@ from teloce.sfc.component import ComponentStyle
 class CSSRule:
     """Represents a CSS rule."""
     selector: str
-    declarations: Dict[str, str]
+    declarations: dict[str, str]
     line: int = 0
     column: int = 0
 
@@ -27,7 +26,7 @@ class CSSAtRule:
     """Represents a CSS at-rule (@media, @keyframes, etc.)."""
     name: str
     value: str
-    rules: List[CSSRule] = field(default_factory=list)
+    rules: list[CSSRule] = field(default_factory=list)
     line: int = 0
     column: int = 0
 
@@ -35,9 +34,9 @@ class CSSAtRule:
 @dataclass
 class CSSStylesheet:
     """Represents a complete CSS stylesheet."""
-    rules: List[CSSRule] = field(default_factory=list)
-    at_rules: List[CSSAtRule] = field(default_factory=list)
-    comments: List[str] = field(default_factory=list)
+    rules: list[CSSRule] = field(default_factory=list)
+    at_rules: list[CSSAtRule] = field(default_factory=list)
+    comments: list[str] = field(default_factory=list)
 
 
 class CSSParser:
@@ -46,9 +45,9 @@ class CSSParser:
     """
     
     def __init__(self):
-        self.errors: List[str] = []
+        self.errors: list[str] = []
         self.position = 0
-        self.source = ""
+        self.source: str = ""
         self.line = 1
         self.column = 1
     
@@ -80,7 +79,7 @@ class CSSParser:
         
         return stylesheet
     
-    def _parse_rule(self) -> Optional[CSSRule]:
+    def _parse_rule(self) -> CSSRule | None:
         """Parse a CSS rule."""
         start_line = self.line
         start_col = self.column
@@ -136,7 +135,7 @@ class CSSParser:
         
         return CSSRule(selector.strip(), declarations, start_line, start_col)
     
-    def _parse_at_rule(self) -> Optional[CSSAtRule]:
+    def _parse_at_rule(self) -> CSSAtRule | None:
         """Parse a CSS at-rule."""
         start_line = self.line
         start_col = self.column
@@ -192,7 +191,7 @@ class CSSParser:
         
         return self.source[start:self.position].strip()
     
-    def _read_property(self) -> Optional[str]:
+    def _read_property(self) -> str | None:
         """Read a CSS property name."""
         start = self.position
         
@@ -203,9 +202,9 @@ class CSSParser:
             self._advance()
         
         prop = self.source[start:self.position].strip()
-        return prop if prop else None
+        return prop or None
     
-    def _read_value(self) -> Optional[str]:
+    def _read_value(self) -> str | None:
         """Read a CSS value."""
         start = self.position
         in_quotes = False
@@ -229,7 +228,7 @@ class CSSParser:
             self._advance()
         
         value = self.source[start:self.position].strip()
-        return value if value else None
+        return value or None
     
     def _read_identifier(self) -> str:
         """Read an identifier."""
@@ -296,9 +295,9 @@ class CSSScoper:
     """
     
     def __init__(self):
-        self.errors: List[str] = []
+        self.errors: list[str] = []
     
-    def scope(self, css: str, component_name: str, scope_id: str = None) -> str:
+    def scope(self, css: str, component_name: str, scope_id: str | None = None) -> str:
         """
         Scope CSS with a unique component ID.
         
@@ -497,8 +496,8 @@ class StyleParser:
     """
     
     def __init__(self):
-        self.errors: List[str] = []
-        self.warnings: List[str] = []
+        self.errors: list[str] = []
+        self.warnings: list[str] = []
     
     def parse(self, source: str, filename: str = "<input>", scoped: bool = False) -> ComponentStyle:
         """
@@ -562,7 +561,7 @@ class StyleParser:
         if empty_matches:
             self.warnings.append(f"Empty CSS rules found: {len(empty_matches)}")
     
-    def scope_css(self, css: str, component_name: str, scope_id: str = None) -> str:
+    def scope_css(self, css: str, component_name: str, scope_id: str | None = None) -> str:
         """
         Scope CSS with a unique component ID.
         

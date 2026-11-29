@@ -5,7 +5,6 @@ from __future__ import annotations
 import re
 from collections.abc import Iterable
 
-
 DEFAULT_SOURCE_EXTENSIONS = (".vel",)
 HTML_SOURCE_EXTENSIONS = (".html", ".vel")
 

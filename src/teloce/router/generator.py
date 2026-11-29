@@ -4,9 +4,10 @@ Router generator - generates JavaScript router code.
 Generates client-side router JavaScript from router configuration.
 """
 
-from typing import List, Dict, Any, Optional
 import json
-from teloce.router.compiler import RouterConfig, Route
+from typing import Any
+
+from teloce.router.compiler import Route, RouterConfig
 
 
 class RouterGenerator:
@@ -14,7 +15,7 @@ class RouterGenerator:
     Generates JavaScript router code.
     """
     
-    def __init__(self, options: Optional[Dict[str, Any]] = None):
+    def __init__(self, options: dict[str, Any] | None = None):
         self.options = options or {}
         self.minify = self.options.get('minify', False)
         self.indent_level = 0
@@ -109,7 +110,7 @@ class RouterGenerator:
         
         return '\n'.join(lines)
     
-    def _generate_routes(self, routes: List[Route]) -> str:
+    def _generate_routes(self, routes: list[Route]) -> str:
         """Generate routes code."""
         route_strings = []
         
@@ -153,7 +154,7 @@ class RouterGenerator:
         
         return f"{{{', '.join(parts)}}}"
     
-    def _generate_meta(self, meta: Dict[str, Any]) -> str:
+    def _generate_meta(self, meta: dict[str, Any]) -> str:
         """Generate meta data code."""
         return json.dumps(meta, ensure_ascii=False, separators=(",", ":"))
     

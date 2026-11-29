@@ -112,7 +112,11 @@ def test_shallow_program_matches_full_program_top_level():
     import re
     from pathlib import Path
 
-    from teloce.javascript.parser import JavaScriptSyntaxError, parse_javascript, parse_javascript_top_level
+    from teloce.javascript.parser import (
+        JavaScriptSyntaxError,
+        parse_javascript,
+        parse_javascript_top_level,
+    )
 
     root = Path(__file__).resolve().parents[2]
     checked = 0
@@ -130,10 +134,10 @@ def test_shallow_program_matches_full_program_top_level():
                 except (JavaScriptSyntaxError, ValueError) as exc2:
                     assert str(exc) == str(exc2)
                     continue
-                raise AssertionError("shallow parse accepted invalid source")
+                raise AssertionError("shallow parse accepted invalid source") from None
             shallow = parse_javascript_top_level(code)
             assert len(full.body) == len(shallow.body)
-            for a, b in zip(full.body, shallow.body):
+            for a, b in zip(full.body, shallow.body, strict=True):
                 assert (a.kind, a.source, a.start, a.end, a.line, a.column, a.name) == \
                        (b.kind, b.source, b.start, b.end, b.line, b.column, b.name)
             checked += 1

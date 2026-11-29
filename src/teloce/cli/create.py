@@ -4,14 +4,13 @@ Create command - creates a new project.
 Scaffolds a new Teloce project with a template.
 """
 
+import json
+import re
 import subprocess
 from pathlib import Path
 from typing import Any
-import json
-import re
 
 from teloce.ai import write_ai_files
-
 
 SUPPORTED_TEMPLATES = {'flask', 'fastapi', 'django', 'flaxon', 'basic'}
 PROJECT_NAME_PATTERN = re.compile(r'^[A-Za-z][A-Za-z0-9_-]*$')
@@ -80,24 +79,24 @@ def create_command(args: Any) -> int:
     if init_git:
         print("🔧 Initializing git...")
         try:
-            subprocess.run(['git', 'init'], cwd=project_path, capture_output=True)
-            subprocess.run(['git', 'add', '.'], cwd=project_path, capture_output=True)
-            subprocess.run(['git', 'commit', '-m', 'Initial commit'], cwd=project_path, capture_output=True)
+            subprocess.run(['git', 'init'], cwd=project_path, capture_output=True, check=False)
+            subprocess.run(['git', 'add', '.'], cwd=project_path, capture_output=True, check=False)
+            subprocess.run(['git', 'commit', '-m', 'Initial commit'], cwd=project_path, capture_output=True, check=False)
             print("✅ Git initialized")
-        except Exception:
+        except (OSError, subprocess.SubprocessError):
             print("⚠️  Git initialization skipped")
     
     # Install dependencies
     if install_deps:
         print("📦 Installing dependencies...")
         try:
-            result = subprocess.run(['pip', 'install', '-r', 'requirements.txt'], cwd=project_path, capture_output=True)
+            result = subprocess.run(['pip', 'install', '-r', 'requirements.txt'], cwd=project_path, capture_output=True, check=False)
             if result.returncode != 0:
                 raise RuntimeError(result.stderr.decode(errors='replace'))
             # Teloce-Py is Python-native; generated projects must not require
             # npm or Node.js. Python dependencies are installed above.
             print("✅ Python dependencies installed")
-        except Exception:
+        except (OSError, RuntimeError, subprocess.SubprocessError):
             print("⚠️  Dependency installation failed")
     
     print()

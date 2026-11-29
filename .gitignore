@@ -205,3 +205,9 @@ htmlcov/
 
 # Development-only JavaScript checking tools
 node_modules/
+
+# Accidental patch artifacts at the repo root
+/*.patch
+
+# Generated example output (checked in by mistake)
+.production-size-check/

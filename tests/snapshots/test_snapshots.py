@@ -4,8 +4,7 @@ Snapshot tests for Teloce.
 These tests compare compiler output against stored snapshots.
 """
 
-import pytest
-from pathlib import Path
+
 
 from teloce.compiler.compiler import compile
 

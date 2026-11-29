@@ -4,7 +4,7 @@ Interpolation parser for Teloce templates.
 Parses {{ expression }} interpolations.
 """
 
-from typing import Optional, List
+
 from teloce.ast.nodes import InterpolationNode
 from teloce.template.expressions import ExpressionParser
 
@@ -15,9 +15,9 @@ class InterpolationParser:
     """
     
     def __init__(self):
-        self.errors: List[str] = []
+        self.errors: list[str] = []
     
-    def parse(self, expression: str) -> Optional[InterpolationNode]:
+    def parse(self, expression: str) -> InterpolationNode | None:
         """
         Parse an interpolation expression.
         
@@ -35,7 +35,7 @@ class InterpolationParser:
         
         # Parse the expression
         expr_parser = ExpressionParser()
-        ast = expr_parser.parse(expression)
+        expr_parser.parse(expression)
         
         if expr_parser.errors:
             self.errors.extend(expr_parser.errors)
@@ -44,7 +44,7 @@ class InterpolationParser:
         # Create interpolation node with the expression
         return InterpolationNode(expression.strip())
     
-    def parse_template(self, source: str) -> List[InterpolationNode]:
+    def parse_template(self, source: str) -> list[InterpolationNode]:
         """
         Parse all interpolations in a template.
         

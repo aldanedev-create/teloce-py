@@ -4,10 +4,8 @@ Element factory and utilities.
 Provides utilities for creating and working with element nodes.
 """
 
-from typing import List, Optional, Set
 
 from teloce.ast.nodes import ElementNode
-
 
 # HTML void elements (self-closing)
 VOID_ELEMENTS = {
@@ -44,13 +42,13 @@ class ElementFactory:
         return tag.lower() in CONTAINER_ELEMENTS or tag.lower() not in VOID_ELEMENTS
     
     @staticmethod
-    def create(tag: str, attributes: dict = None,
-               children: List = None, line: int = 0, column: int = 0) -> ElementNode:
+    def create(tag: str, attributes: dict | None = None,
+               children: list | None = None, line: int = 0, column: int = 0) -> ElementNode:
         """Create an element node."""
         return ElementNode(tag, attributes, children=children or [], line=line, column=column)
     
     @staticmethod
-    def create_void(tag: str, attributes: dict = None,
+    def create_void(tag: str, attributes: dict | None = None,
                     line: int = 0, column: int = 0) -> ElementNode:
         """Create a void (self-closing) element."""
         return ElementNode(tag, attributes, children=[], line=line, column=column)
@@ -66,7 +64,7 @@ class VoidElement:
         return tag.lower() in VOID_ELEMENTS
     
     @staticmethod
-    def get_all() -> Set[str]:
+    def get_all() -> set[str]:
         return VOID_ELEMENTS.copy()
 
 
@@ -80,5 +78,5 @@ class ContainerElement:
         return tag.lower() in CONTAINER_ELEMENTS or tag.lower() not in VOID_ELEMENTS
     
     @staticmethod
-    def get_all() -> Set[str]:
+    def get_all() -> set[str]:
         return CONTAINER_ELEMENTS.copy()

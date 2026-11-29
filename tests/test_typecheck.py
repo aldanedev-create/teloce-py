@@ -433,7 +433,7 @@ export default { components: { Counter }, data() {
     ],
 )
 def test_parent_supplies_valid_child_props(tmp_path, markup):
-    ui, parent = child_project(tmp_path, markup)
+    ui, _parent = child_project(tmp_path, markup)
     result = check_project([ui])
     assert result.ok, result.findings
 
@@ -489,7 +489,7 @@ def test_untyped_javascript_child_keeps_working(tmp_path):
 
 @pytest.mark.usefixtures("installed_pytscheck")
 def test_multiline_child_prop_finding_points_to_attribute_line(tmp_path):
-    ui, parent = child_project(tmp_path, '<Counter label="Hello"\n  :count="text" />')
+    ui, _parent = child_project(tmp_path, '<Counter label="Hello"\n  :count="text" />')
     result = check_project([ui])
     assert any(
         f.file == "Parent.html"

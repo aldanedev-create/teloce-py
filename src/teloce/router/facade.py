@@ -5,8 +5,9 @@ from __future__ import annotations
 import json
 import os
 import re
+from collections.abc import Mapping, Sequence
 from pathlib import Path
-from typing import Any, Mapping, Sequence
+from typing import Any
 
 from teloce.router.compiler import RouterCompiler
 from teloce.router.generator import RouterGenerator
@@ -93,7 +94,7 @@ def generate_router(
     prefix = []
     for name, specifier in generated_imports.items():
         prefix.append(f"import {name} from {json.dumps(specifier)};")
-    source = "\n".join(prefix + [RouterGenerator({"minify": minify}).generate(config), ""])
+    source = "\n".join([*prefix, RouterGenerator({"minify": minify}).generate(config), ""])
     output_path.parent.mkdir(parents=True, exist_ok=True)
     output_path.write_text(source, encoding="utf-8")
     return output_path

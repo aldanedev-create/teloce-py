@@ -1,21 +1,21 @@
 """Canonical template parser facade."""
 
-from typing import List, Any
 import json
+from typing import Any
 
+from teloce.ast.nodes import ASTNode
 from teloce.compiler.lexer import Lexer
 from teloce.compiler.parser import Parser
-from teloce.ast.nodes import ASTNode
 
 
 class TemplateParser:
     """Parse template source into the canonical Teloce AST."""
 
     def __init__(self):
-        self.errors: List[str] = []
-        self.warnings: List[str] = []
+        self.errors: list[str] = []
+        self.warnings: list[str] = []
 
-    def parse(self, source: Any, filename: str = "<input>") -> List[ASTNode]:
+    def parse(self, source: Any, filename: str = "<input>") -> list[ASTNode]:
         self.errors = []
         self.warnings = []
         # Keep compatibility with the original public API, which accepted
@@ -57,17 +57,7 @@ class TemplateParser:
                     TokenType.INTERPOLATION_START, TokenType.EOF,
                 }:
                     current = tokens[i]
-                    if current.type == TokenType.ATTRIBUTE_NAME:
-                        out.append(" " + current.value)
-                        if i + 1 < len(tokens) and tokens[i + 1].type == TokenType.ATTRIBUTE_VALUE:
-                            out.append("=" + json.dumps(tokens[i + 1].value))
-                            i += 1
-                    elif current.type == TokenType.EVENT:
-                        out.append(" " + current.value)
-                        if i + 1 < len(tokens) and tokens[i + 1].type == TokenType.ATTRIBUTE_VALUE:
-                            out.append("=" + json.dumps(tokens[i + 1].value))
-                            i += 1
-                    elif current.type == TokenType.BIND:
+                    if current.type == TokenType.ATTRIBUTE_NAME or current.type == TokenType.EVENT or current.type == TokenType.BIND:
                         out.append(" " + current.value)
                         if i + 1 < len(tokens) and tokens[i + 1].type == TokenType.ATTRIBUTE_VALUE:
                             out.append("=" + json.dumps(tokens[i + 1].value))

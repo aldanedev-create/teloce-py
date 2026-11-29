@@ -4,8 +4,8 @@ Condition parser for Teloce templates.
 Parses <if>, <else if>, and <else> directives.
 """
 
-from typing import Optional, List, Dict, Any
-from teloce.ast.nodes import IfNode, ElseNode
+
+from teloce.ast.nodes import ElseNode, IfNode
 
 
 class ConditionParser:
@@ -14,10 +14,10 @@ class ConditionParser:
     """
     
     def __init__(self):
-        self.errors: List[str] = []
+        self.errors: list[str] = []
     
-    def parse_if(self, condition: str, children: List,
-                 else_children: List = None) -> Optional[IfNode]:
+    def parse_if(self, condition: str, children: list,
+                 else_children: list | None = None) -> IfNode | None:
         """
         Parse an if directive.
         
@@ -37,7 +37,7 @@ class ConditionParser:
         
         return IfNode(condition, children or [], else_children or [])
     
-    def parse_else(self, children: List) -> Optional[ElseNode]:
+    def parse_else(self, children: list) -> ElseNode | None:
         """
         Parse an else directive.
         
@@ -51,7 +51,7 @@ class ConditionParser:
         
         return ElseNode(children or [])
     
-    def parse_else_if(self, condition: str, children: List) -> Optional[IfNode]:
+    def parse_else_if(self, condition: str, children: list) -> IfNode | None:
         """
         Parse an else-if directive.
         

@@ -9,22 +9,20 @@ This module coordinates the entire compilation pipeline:
 5. JavaScript generation (Generator)
 """
 
-from pathlib import Path
-from typing import Optional, Dict, Any
-from bisect import bisect_right
-import re
 import inspect
+import re
+from bisect import bisect_right
+from pathlib import Path
+from typing import Any
 
-from teloce.compiler.transformer import Transformer
-from teloce.compiler.optimizer import Optimizer
+from teloce.compiler.diagnostics import DiagnosticLevel, Diagnostics
 from teloce.compiler.generator import Generator
-from teloce.compiler.diagnostics import Diagnostics, DiagnosticLevel
+from teloce.compiler.optimizer import Optimizer
 from teloce.compiler.runtime_imports import RUNTIME_MODULES, unknown_teloce_imports
 from teloce.compiler.source_map import SourceMapGenerator, script_line_hints
-from teloce.sfc.parser import SFCParser
+from teloce.compiler.transformer import Transformer
 from teloce.sfc.component import Component
-
-
+from teloce.sfc.parser import SFCParser
 
 _TEXT_MARKER = "teloce-text:"
 _ATTR_MARKER = 'data-teloce-direct-bindings=\\"'
@@ -39,12 +37,12 @@ class _MarkerIndex:
     without rescanning the whole module for every binding.
     """
 
-    __slots__ = ("js_code", "prefix", "_first", "_built")
+    __slots__ = ("_built", "_first", "js_code", "prefix")
 
     def __init__(self, js_code: str, prefix: str):
         self.js_code = js_code
         self.prefix = prefix
-        self._first = None
+        self._first: dict[str, int] | None = None
 
     def _build(self) -> dict:
         first: dict = {}
@@ -54,7 +52,7 @@ class _MarkerIndex:
         code = self.js_code
         position = code.find(prefix)
         while position >= 0:
-            run = match_run(code, position + width).group()
+            run = match_run(code, position + width).group()  # type: ignore[union-attr]  # position follows a marker
             for length in range(len(run) + 1):
                 first.setdefault(run[:length], position)
             position = code.find(prefix, position + 1)
@@ -65,14 +63,14 @@ class _MarkerIndex:
             return self.js_code.find(self.prefix + identifier)
         if self._first is None:
             self._first = self._build()
-        return self._first.get(identifier, -1)
+        return int(self._first.get(identifier, -1))
 
 class Compiler:
     """
     Main compiler class that orchestrates the compilation pipeline.
     """
 
-    def __init__(self, options: Optional[Dict[str, Any]] = None):
+    def __init__(self, options: dict[str, Any] | None = None):
         self.options = options or {}
         self.plugin_registry = self.options.get("plugin_registry")
         self.diagnostics = Diagnostics()
@@ -85,7 +83,7 @@ class Compiler:
         self.minify = self.options.get("minify", False)
         self.dev = self.options.get("dev", True)
 
-    def compile(self, source: str, filename: str = "<input>") -> Dict[str, Any]:
+    def compile(self, source: str, filename: str = "<input>") -> dict[str, Any]:
         """Compile source and convert unexpected compiler failures to diagnostics.
 
         A malformed component must never bring down a dev server or a batch
@@ -95,7 +93,7 @@ class Compiler:
         """
         try:
             return self._compile(source, filename)
-        except Exception as exc:  # pragma: no cover - exercised by integration smoke tests
+        except Exception as exc:  # noqa: BLE001  # pragma: no cover - smoke tested
             self.diagnostics = Diagnostics()
             self.diagnostics.add(
                 DiagnosticLevel.ERROR,
@@ -174,7 +172,7 @@ class Compiler:
                     code="W1011",
                 )
 
-    def _compile(self, source: str, filename: str = "<input>") -> Dict[str, Any]:
+    def _compile(self, source: str, filename: str = "<input>") -> dict[str, Any]:
         """
         Compile a .vel file from source string.
         
@@ -191,10 +189,10 @@ class Compiler:
                 - ast: Abstract Syntax Tree
         """
         self.diagnostics = Diagnostics()
-        source = self._run_preprocessors(source, filename)
-        if source is None:
+        preprocessed = self._run_preprocessors(source, filename)
+        if preprocessed is None:
             return self._empty_result()
-        source = self._run_plugin_hooks("before_compile", source)
+        source = self._run_plugin_hooks("before_compile", preprocessed)
 
         # Step 1: Parse SFC
         parser_options = dict(self.options)
@@ -371,7 +369,7 @@ class Compiler:
 
     def _validate_runtime_features(self, nodes: list[Any], filename: str) -> None:
         """Emit actionable warnings for opt-in runtime features."""
-        from teloce.ast.nodes import ForNode, IfNode, ElementNode
+        from teloce.ast.nodes import ElementNode, ForNode, IfNode
 
         def visit(node: Any) -> None:
             if isinstance(node, ForNode) and node.virtual and not node.key:
@@ -436,7 +434,7 @@ class Compiler:
                 value = result
         return value
 
-    def _run_preprocessors(self, source: str, filename: str) -> Optional[str]:
+    def _run_preprocessors(self, source: str, filename: str) -> str | None:
         """Run optional source preprocessors before SFC parsing.
 
         A preprocessor may be a callable, an object exposing ``process`` or
@@ -479,7 +477,7 @@ class Compiler:
                 if result is None:
                     raise TypeError("returned None; preprocessors must return source text")
                 source = str(result)
-            except Exception as error:
+            except Exception as error:  # noqa: BLE001 - preprocessor is third-party code
                 self.diagnostics.add(
                     DiagnosticLevel.ERROR,
                     f"{name} failed: {error}",
@@ -491,7 +489,7 @@ class Compiler:
         return source
 
     @staticmethod
-    def _message_location(message: str) -> tuple[Optional[int], Optional[int]]:
+    def _message_location(message: str) -> tuple[int | None, int | None]:
         """Extract source coordinates emitted by the JS/template parsers."""
         match = re.search(r"\bline\s+(\d+)(?:,\s*column\s+(\d+))?", message, re.IGNORECASE)
         if not match:
@@ -517,7 +515,7 @@ class Compiler:
             css = minify_css(css)
         return css
 
-    def _empty_result(self) -> Dict[str, Any]:
+    def _empty_result(self) -> dict[str, Any]:
         """Return an empty compilation result."""
         return {
             "code": "",
@@ -531,7 +529,7 @@ class Compiler:
         }
 
 
-def compile(source: str, filename: str = "<input>", **options) -> Dict[str, Any]:
+def compile(source: str, filename: str = "<input>", **options) -> dict[str, Any]:
     """
     Compile a .vel file from source string.
     
@@ -547,7 +545,7 @@ def compile(source: str, filename: str = "<input>", **options) -> Dict[str, Any]
     return compiler.compile(source, filename)
 
 
-def compile_file(filepath: str | Path, **options) -> Dict[str, Any]:
+def compile_file(filepath: str | Path, **options) -> dict[str, Any]:
     """
     Compile a .vel file from disk.
     
@@ -587,7 +585,7 @@ def compile_file(filepath: str | Path, **options) -> Dict[str, Any]:
     return compile(source, str(filepath), **options)
 
 
-def compile_project(root_dir: str | Path, **options) -> Dict[str, Any]:
+def compile_project(root_dir: str | Path, **options) -> dict[str, Any]:
     """
     Compile all .vel files in a project.
     

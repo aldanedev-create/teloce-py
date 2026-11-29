@@ -120,7 +120,7 @@ def test_every_doc_named_in_agents_template_exists():
 
 def test_curated_doc_copies_match_the_repository_docs():
     result = subprocess.run([sys.executable, str(ROOT / "scripts" / "sync_ai_docs.py"), "--check"],
-                            capture_output=True, text=True)
+                            capture_output=True, text=True, check=False)
     assert result.returncode == 0, result.stdout + result.stderr
 
 

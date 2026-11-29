@@ -31,18 +31,19 @@ import pathlib
 import re
 import threading
 import uuid
-from http.cookies import SimpleCookie
-from typing import Any, Awaitable, Callable, Iterable, Mapping
+from collections.abc import Awaitable, Callable, Iterable, Mapping
+from http.cookies import CookieError, SimpleCookie
+from typing import Any
 from urllib.parse import urlsplit
 
 __all__ = [
     "ACTION_HEADER",
+    "DEFAULT_PREFIX",
     "ActionContext",
     "ActionError",
     "ActionRegistry",
     "ActionRequest",
     "ActionResponse",
-    "DEFAULT_PREFIX",
     "dumps",
 ]
 
@@ -345,7 +346,7 @@ class ActionRegistry:
             return ActionResponse(200, {"success": True, "data": result})
         except ActionError as error:
             return self._fail(error.status, error.code, error.message, error.details)
-        except Exception:  # noqa: BLE001 - never leak internals to the browser
+        except Exception:
             log.exception("Teloce action %r failed", name)
             return self._fail(500, "internal_error", "Internal server error")
 
@@ -393,7 +394,10 @@ class ActionRegistry:
                 cookies=cookies, raw=environ, content_length=declared,
             )
             status, header_list, payload = self._finish(response)
-            start_response(f"{status} {_STATUS_TEXT.get(status, 'Error')}", header_list + [("content-length", str(len(payload)))])
+            start_response(
+            f"{status} {_STATUS_TEXT.get(status, 'Error')}",
+            [*header_list, ("content-length", str(len(payload)))],
+        )
             return [payload]
 
         return app
@@ -450,7 +454,7 @@ def _parse_cookies(header: str) -> dict[str, str]:
     jar: SimpleCookie = SimpleCookie()
     try:
         jar.load(header)
-    except Exception:  # noqa: BLE001 - malformed cookie headers are ignored
+    except CookieError:
         return {}
     return {key: morsel.value for key, morsel in jar.items()}
 

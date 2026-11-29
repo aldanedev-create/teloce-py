@@ -6,7 +6,6 @@ the code that will ship: fallback first, payload later, one hydration per
 boundary, and no dependence on inline script under a strict CSP.
 """
 
-import json
 import shutil
 from pathlib import Path
 
@@ -14,7 +13,7 @@ import pytest
 
 pytest.importorskip("playwright.sync_api")
 
-from teloce.cli.server import start_dev_server  # noqa: E402
+from teloce.cli.server import start_dev_server
 
 RUNTIME = Path(__file__).parents[2] / "src" / "teloce" / "runtime"
 

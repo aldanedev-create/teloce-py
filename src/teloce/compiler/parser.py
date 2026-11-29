@@ -4,15 +4,21 @@ Parser for Teloce templates.
 Converts tokens into an Abstract Syntax Tree (AST).
 """
 
-from typing import List, Optional, Any
 import re
+from typing import cast
 
-from teloce.compiler.lexer import Token, TokenType
 from teloce.ast.nodes import (
-    ASTNode, ElementNode, TextNode, InterpolationNode,
-    ForNode, IfNode, ElseNode, EventNode, BindingNode,
-    ComponentNode, SlotNode, FragmentNode, TransitionDirectiveNode
+    ASTNode,
+    BindingNode,
+    ElementNode,
+    EventNode,
+    ForNode,
+    IfNode,
+    InterpolationNode,
+    TextNode,
+    TransitionDirectiveNode,
 )
+from teloce.compiler.lexer import Token, TokenType
 
 
 class Parser:
@@ -20,19 +26,19 @@ class Parser:
     Parses tokens into an Abstract Syntax Tree.
     """
     
-    def __init__(self, tokens: List[Token]):
+    def __init__(self, tokens: list[Token]):
         self.tokens = tokens
         self.position = 0
-        self.errors: List[str] = []
+        self.errors: list[str] = []
     
-    def parse(self) -> List[ASTNode]:
+    def parse(self) -> list[ASTNode]:
         """Parse tokens into an AST."""
         self.errors = []
         return self._parse_nodes()
     
-    def _parse_nodes(self, stop_types=None) -> List[ASTNode]:
+    def _parse_nodes(self, stop_types=None) -> list[ASTNode]:
         """Parse a list of nodes."""
-        nodes = []
+        nodes: list[ASTNode] = []
         stop_types = set(stop_types or ())
         
         while not self._is_at_end() and self._peek().type not in stop_types:
@@ -43,11 +49,15 @@ class Parser:
                 # preceding IfNode before they reach code generation.
                 if isinstance(node, ElementNode) and ('v-else-if' in node.attributes or 'v-else' in node.attributes):
                     anchor_index = len(nodes) - 1
-                    while anchor_index >= 0 and isinstance(nodes[anchor_index], TextNode) and not nodes[anchor_index].value.strip():
+                    while anchor_index >= 0:
+                        candidate = nodes[anchor_index]
+                        if not isinstance(candidate, TextNode) or candidate.value.strip():
+                            break
                         anchor_index -= 1
                     if anchor_index >= 0 and isinstance(nodes[anchor_index], IfNode):
                         del nodes[anchor_index + 1:]
                         chain_end = nodes[anchor_index]
+                        assert isinstance(chain_end, IfNode)
                         while (
                             chain_end.else_children
                             and len(chain_end.else_children) == 1
@@ -70,7 +80,7 @@ class Parser:
         
         return nodes
     
-    def _parse_node(self) -> Optional[ASTNode]:
+    def _parse_node(self) -> ASTNode | None:
         """Parse a single node."""
         token = self._peek()
         
@@ -88,7 +98,7 @@ class Parser:
         else:
             return None
     
-    def _parse_element(self) -> Optional[ElementNode]:
+    def _parse_element(self) -> ElementNode | None:
         """Parse an HTML element."""
         tag_token = self._advance()
         tag_name = tag_token.value
@@ -159,9 +169,9 @@ class Parser:
             
             elif token.type == TokenType.SELF_CLOSE_TAG:
                 self._advance()
-                return self._lower_long_form_directives(
+                return cast(ElementNode, self._lower_long_form_directives(
                     self._create_element(tag_name, attributes, events, bindings, [], transitions)
-                )
+                ))
             
             else:
                 break
@@ -179,7 +189,7 @@ class Parser:
             self.errors.append(f"Missing closing tag </{tag_name}>")
         element = self._create_element(tag_name, attributes, events, bindings, children, transitions)
         element.line, element.column = tag_token.line, tag_token.column
-        return self._lower_long_form_directives(element)
+        return cast(ElementNode, self._lower_long_form_directives(element))
 
     def _lower_long_form_directives(self, element: ElementNode) -> ASTNode:
         """Lower npm/Vue-compatible structural attributes into AST nodes."""
@@ -239,11 +249,11 @@ class Parser:
             return IfNode(condition, [element], [], element.line, element.column)
         return element
     
-    def _parse_interpolation(self) -> Optional[InterpolationNode]:
+    def _parse_interpolation(self) -> InterpolationNode | None:
         """Parse an interpolation {{ expression }}."""
         start_token = self._advance()  # Skip {{
         expression_token = self._advance()  # Expression
-        end_token = self._advance()  # Skip }}
+        self._advance()  # Skip }}
         
         if expression_token.type in (TokenType.IDENTIFIER, TokenType.INTERPOLATION_EXPR):
             return InterpolationNode(expression_token.value, start_token.line, start_token.column)
@@ -252,7 +262,7 @@ class Parser:
         
         return InterpolationNode("", start_token.line, start_token.column)
     
-    def _parse_for(self) -> Optional[ForNode]:
+    def _parse_for(self) -> ForNode | None:
         """Parse a for loop directive."""
         start_token = self._advance()
         
@@ -310,7 +320,7 @@ class Parser:
             self.errors.append("Missing closing </for>")
         return ForNode(item, collection, key, children, start_token.line, start_token.column)
     
-    def _parse_if(self) -> Optional[IfNode]:
+    def _parse_if(self) -> IfNode | None:
         """Parse an if directive."""
         start_token = self._advance()
         condition = ""
@@ -324,10 +334,11 @@ class Parser:
                 attr_name = token.value
                 if not condition and attr_name not in ("condition", "test"):
                     condition = attr_name
-                if attr_name == "condition" or attr_name == "test":
-                    if self._peek().type == TokenType.ATTRIBUTE_VALUE:
-                        value_token = self._advance()
-                        condition = value_token.value
+                if (
+                    attr_name == "condition" or attr_name == "test"
+                ) and self._peek().type == TokenType.ATTRIBUTE_VALUE:
+                    value_token = self._advance()
+                    condition = value_token.value
             
             elif token.type == TokenType.ATTRIBUTE_VALUE:
                 self._advance()
@@ -348,9 +359,9 @@ class Parser:
             self.errors.append("Missing closing </if>")
         return IfNode(condition, children, else_children, start_token.line, start_token.column)
     
-    def _create_element(self, tag: str, attributes: dict, events: List[EventNode],
-                        bindings: List[BindingNode], children: List[ASTNode],
-                        transitions: List['TransitionDirectiveNode'] = None) -> ElementNode:
+    def _create_element(self, tag: str, attributes: dict, events: list[EventNode],
+                        bindings: list[BindingNode], children: list[ASTNode],
+                        transitions: list['TransitionDirectiveNode'] | None = None) -> ElementNode:
         """Create an element node with all attributes."""
         element = ElementNode(tag, attributes, events, bindings, children)
         element.transitions = transitions or []

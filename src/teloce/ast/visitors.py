@@ -4,13 +4,24 @@ AST visitors for traversing and transforming the AST.
 Provides visitor patterns for AST traversal and transformation.
 """
 
-from typing import List, Optional, Any, Callable
+from typing import Any, cast
+
 from teloce.ast.nodes import (
-    ASTNode, NodeType,
-    ElementNode, TextNode, InterpolationNode,
-    ForNode, IfNode, ElseNode, EventNode, BindingNode,
-    ComponentNode, SlotNode, FragmentNode,
-    AttributeNode, CommentNode, DoctypeNode
+    ASTNode,
+    AttributeNode,
+    BindingNode,
+    CommentNode,
+    ComponentNode,
+    DoctypeNode,
+    ElementNode,
+    ElseNode,
+    EventNode,
+    ForNode,
+    FragmentNode,
+    IfNode,
+    InterpolationNode,
+    SlotNode,
+    TextNode,
 )
 
 
@@ -32,7 +43,7 @@ class ASTVisitor:
             # the concrete visitor replaced one of those methods.
             base_method = getattr(ASTVisitor, method_name, None)
             if method_name == "visit_element" and getattr(method, "__func__", method) is not base_method:
-                for child in node.children:
+                for child in getattr(node, 'children', []):
                     self.visit(child)
             return result
         return self.visit_default(node)
@@ -129,7 +140,7 @@ class ASTTransformer(ASTVisitor):
         method_name = f"visit_{node.type.name.lower()}"
         method = getattr(self, method_name, None)
         if method:
-            return method(node)
+            return cast(ASTNode, method(node))
         return self.visit_default(node)
     
     def visit_default(self, node: ASTNode) -> ASTNode:
@@ -185,7 +196,7 @@ class ASTPrinter(ASTVisitor):
     """
     
     def __init__(self):
-        self.indent_level = 0
+        self.indent_level: int = 0
     
     def _indent(self) -> str:
         return "  " * self.indent_level

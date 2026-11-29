@@ -4,6 +4,7 @@ from pathlib import Path
 
 import pytest
 from minifyjs import Options, __version__
+
 from teloce.build import Builder, MinifyJSBundler, TeloceMinifyJSAdapter, build_project
 
 
@@ -85,7 +86,7 @@ def test_production_build_updates_asset_map_and_report(tmp_path, shared):
 
 def test_production_unbundled_map_is_composed(tmp_path):
     (tmp_path / 'App.vel').write_text('<template><h1>{{title}}</h1></template><script>export default {data(){return {title:"hello"};}};</script>')
-    result = build_project(tmp_path, options={'mode':'production','source_maps':True,'hash_assets':False})
+    build_project(tmp_path, options={'mode':'production','source_maps':True,'hash_assets':False})
     source_map = json.loads((tmp_path / 'dist/App.js.map').read_text())
     assert source_map['sources'] == ['App.vel']
     assert source_map['mappings']

@@ -4,18 +4,25 @@ JavaScript code generator.
 Generates complete JavaScript code from component AST.
 """
 
-from typing import List, Optional, Dict, Any
+from typing import Any
+
 from teloce.ast.nodes import (
-    ASTNode, ElementNode, TextNode, InterpolationNode,
-    ForNode, IfNode,
-    ComponentNode, SlotNode, FragmentNode
+    ASTNode,
+    ComponentNode,
+    ElementNode,
+    ForNode,
+    FragmentNode,
+    IfNode,
+    InterpolationNode,
+    SlotNode,
+    TextNode,
 )
-from teloce.sfc.component import Component
-from teloce.javascript.module import ModuleGenerator
-from teloce.javascript.imports import ImportGenerator
-from teloce.javascript.exports import ExportGenerator
 from teloce.javascript.dom import DOMGenerator
+from teloce.javascript.exports import ExportGenerator
 from teloce.javascript.helpers import HelperGenerator
+from teloce.javascript.imports import ImportGenerator
+from teloce.javascript.module import ModuleGenerator
+from teloce.sfc.component import Component
 
 
 class JavaScriptGenerator:
@@ -23,7 +30,7 @@ class JavaScriptGenerator:
     Generates JavaScript code from a component AST.
     """
     
-    def __init__(self, options: Optional[Dict[str, Any]] = None):
+    def __init__(self, options: dict[str, Any] | None = None):
         self.options = options or {}
         self.dev = self.options.get('dev', True)
         self.minify = self.options.get('minify', False)
@@ -36,7 +43,7 @@ class JavaScriptGenerator:
         self.dom_gen = DOMGenerator(options)
         self.helper_gen = HelperGenerator(options)
     
-    def generate(self, ast: List[ASTNode], component: Component) -> str:
+    def generate(self, ast: list[ASTNode], component: Component) -> str:
         """
         Generate JavaScript code from the AST and component data.
         
@@ -72,7 +79,7 @@ class JavaScriptGenerator:
         
         return '\n'.join(lines)
     
-    def _generate_component(self, ast: List[ASTNode], component: Component) -> str:
+    def _generate_component(self, ast: list[ASTNode], component: Component) -> str:
         """Generate the component definition."""
         lines = []
         identifier = self._component_identifier(component.name)
@@ -164,7 +171,7 @@ class JavaScriptGenerator:
         
         return '\n'.join(lines)
     
-    def _generate_template(self, ast: List[ASTNode]) -> str:
+    def _generate_template(self, ast: list[ASTNode]) -> str:
         """Generate the template render function body."""
         if len(ast) == 0:
             return "document.createDocumentFragment()"
@@ -196,7 +203,7 @@ class JavaScriptGenerator:
         else:
             return "document.createTextNode('')"
     
-    def _generate_props(self, props: Dict[str, Any]) -> str:
+    def _generate_props(self, props: dict[str, Any]) -> str:
         """Generate props definition."""
         if not props:
             return "{}"

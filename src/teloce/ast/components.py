@@ -5,7 +5,7 @@ Defines nodes for custom components and component-related structures.
 """
 
 from dataclasses import dataclass, field
-from typing import List, Optional, Dict, Any
+from typing import Any
 
 from teloce.ast.nodes import ASTNode, NodeType
 
@@ -15,14 +15,14 @@ class ComponentReference(ASTNode):
     """
     Reference to a custom component.
     """
-    name: str
-    props: Dict[str, str] = field(default_factory=dict)
-    children: List[ASTNode] = field(default_factory=list)
-    slots: Dict[str, List[ASTNode]] = field(default_factory=dict)
+    name: str = ""
+    props: dict[str, str] = field(default_factory=dict)
+    children: list[ASTNode] = field(default_factory=list)
+    slots: dict[str, list[ASTNode]] = field(default_factory=dict)
     
-    def __init__(self, name: str, props: Dict[str, str] = None,
-                 children: List[ASTNode] = None,
-                 slots: Dict[str, List[ASTNode]] = None,
+    def __init__(self, name: str, props: dict[str, str] | None = None,
+                 children: list[ASTNode] | None = None,
+                 slots: dict[str, list[ASTNode]] | None = None,
                  line: int = 0, column: int = 0):
         super().__init__(NodeType.COMPONENT, line, column)
         self.name = name
@@ -40,9 +40,9 @@ class ComponentSlot(ASTNode):
     Slot definition inside a component.
     """
     name: str = "default"
-    fallback: List[ASTNode] = field(default_factory=list)
+    fallback: list[ASTNode] = field(default_factory=list)
     
-    def __init__(self, name: str = "default", fallback: List[ASTNode] = None,
+    def __init__(self, name: str = "default", fallback: list[ASTNode] | None = None,
                  line: int = 0, column: int = 0):
         super().__init__(NodeType.SLOT, line, column)
         self.name = name
@@ -53,18 +53,18 @@ class ComponentSlot(ASTNode):
 
 
 @dataclass(init=False)
-class ComponentProp(ASTNode):
+class ComponentProp(ASTNode):  # type: ignore[misc]  # custom __init__ sets all fields
     """
     Prop definition for a component.
     """
-    name: str
-    type: Optional[str] = None
+    name: str = ""
+    type: str | None = None  # type: ignore[assignment]  # prop type, not NodeType
     required: bool = False
     default: Any = None
-    validator: Optional[str] = None
+    validator: str | None = None
     
-    def __init__(self, name: str, type: str = None, required: bool = False,
-                 default: Any = None, validator: str = None,
+    def __init__(self, name: str, type: str | None = None, required: bool = False,
+                 default: Any | None = None, validator: str | None = None,
                  line: int = 0, column: int = 0):
         super().__init__(NodeType.ATTRIBUTE, line, column)
         self.name = name

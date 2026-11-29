@@ -174,7 +174,7 @@ def test_prop_factories_arrays_and_validator_functions_are_emitted_as_code():
         handle.write(result["code"])
         path = Path(handle.name)
     try:
-        checked = subprocess.run(["node", "--check", str(path)], capture_output=True, text=True)
+        checked = subprocess.run(["node", "--check", str(path)], capture_output=True, text=True, check=False)
         assert checked.returncode == 0, checked.stderr
     finally:
         path.unlink(missing_ok=True)
@@ -307,7 +307,7 @@ export default {
         handle.write(result["code"])
         path = Path(handle.name)
     try:
-        checked = subprocess.run(["node", "--check", str(path)], capture_output=True, text=True)
+        checked = subprocess.run(["node", "--check", str(path)], capture_output=True, text=True, check=False)
         assert checked.returncode == 0, checked.stderr
     finally:
         path.unlink(missing_ok=True)
@@ -350,7 +350,7 @@ export default {
         handle.write(result["code"])
         path = Path(handle.name)
     try:
-        checked = subprocess.run(["node", "--check", str(path)], capture_output=True, text=True)
+        checked = subprocess.run(["node", "--check", str(path)], capture_output=True, text=True, check=False)
         assert checked.returncode == 0, checked.stderr
     finally:
         path.unlink(missing_ok=True)

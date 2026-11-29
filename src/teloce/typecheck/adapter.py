@@ -19,7 +19,7 @@ from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, field
 from html.parser import HTMLParser
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 SKIP_DIRS = {
     "node_modules",
@@ -1000,7 +1000,7 @@ class _Adapter:
             parsed = ScriptParser().parse(body, filename=str(path))
             imports = Generator(
                 {"shared_runtime_import": "teloce-signals"}
-            )._generate_signal_imports(SimpleNamespace(script=parsed))
+            )._generate_signal_imports(cast(Any, SimpleNamespace(script=parsed)))
             declarations = []
             user_names = user_bound_names(body)
             for statement in imports:

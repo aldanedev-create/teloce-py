@@ -81,7 +81,7 @@ class Handler(SimpleHTTPRequestHandler):
         self.renderer = renderer
         super().__init__(*args, directory=str(DIST), **kwargs)
 
-    def do_GET(self):  # noqa: N802 - standard library handler API
+    def do_GET(self):
         path = urlsplit(self.path).path
         if path in {"/", "/index.html"}:
             data = page(self.renderer, path)

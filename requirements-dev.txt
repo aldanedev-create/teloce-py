@@ -1,0 +1,13 @@
+# Development tooling, pinned so lint and type-check results are reproducible.
+#
+# ruff and mypy both add rules and tighten inference between releases, so an
+# unpinned run reports a different number of findings every week. These are the
+# exact versions the zero-findings baseline in docs/hardening-notes.md was
+# measured with. Bump them deliberately, in their own commit, together with the
+# baseline.
+#
+# Install with:  pip install -r requirements-dev.txt
+# (the `dev` extra in pyproject.toml pins the same versions)
+pytest==9.0.2
+ruff==0.17.6
+mypy==1.19.1

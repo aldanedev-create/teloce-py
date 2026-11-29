@@ -1,6 +1,6 @@
-from pathlib import Path
 import shutil
 import subprocess
+from pathlib import Path
 
 import pytest
 
@@ -24,7 +24,7 @@ def test_signal_runtime_public_api_and_effects(tmp_path: Path):
         "if (seen.at(-1) !== 6) throw new Error('stop failed');\n",
         encoding="utf-8",
     )
-    result = subprocess.run(["node", str(script)], capture_output=True, text=True, timeout=10)
+    result = subprocess.run(["node", str(script)], capture_output=True, text=True, timeout=10, check=False)
     assert result.returncode == 0, result.stderr
 
 
@@ -41,7 +41,7 @@ def test_modular_runtime_exports_reactive_component_dependencies(tmp_path: Path)
         "await Promise.resolve(); if (!isReactive(state) || observed !== 4) throw new Error(String(observed));\n",
         encoding="utf-8",
     )
-    result = subprocess.run(["node", str(script)], capture_output=True, text=True, timeout=10)
+    result = subprocess.run(["node", str(script)], capture_output=True, text=True, timeout=10, check=False)
     assert result.returncode == 0, result.stderr
 
 
@@ -63,7 +63,7 @@ def test_modular_component_reacts_and_unmounts_with_dom_stub(tmp_path: Path):
         "instance.unmount(); if (target.children.length) throw new Error('unmount cleanup');\n",
         encoding="utf-8",
     )
-    result = subprocess.run(["node", str(script)], capture_output=True, text=True, timeout=10)
+    result = subprocess.run(["node", str(script)], capture_output=True, text=True, timeout=10, check=False)
     assert result.returncode == 0, result.stderr
 
 
@@ -82,5 +82,5 @@ def test_signal_value_accessor_tracks_notifies_and_cleans_up(tmp_path: Path):
         "stop();effect.stop();signal.value='';await Promise.resolve();await Promise.resolve();\n"
         "if(signal()!==''||effects.length!==calls||reports.at(-1)!=='changed') throw Error('cleanup failed');\n"
     )
-    result = subprocess.run(["node", str(script)], capture_output=True, text=True, timeout=10)
+    result = subprocess.run(["node", str(script)], capture_output=True, text=True, timeout=10, check=False)
     assert result.returncode == 0, result.stderr

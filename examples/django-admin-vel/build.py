@@ -3,7 +3,6 @@ from pathlib import Path
 
 from teloce.build import build_project
 
-
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Build the Django admin dashboard assets.")
     parser.add_argument(

@@ -4,9 +4,9 @@ Expression lexer - tokenizes JavaScript expressions.
 Converts expression source code into tokens for parsing.
 """
 
-from enum import Enum, auto
 from dataclasses import dataclass
-from typing import List, Optional, Dict, Any
+from enum import Enum, auto
+from typing import ClassVar
 
 
 class TokenType(Enum):
@@ -94,7 +94,7 @@ class ExpressionLexer:
     """
     
     # Keywords
-    KEYWORDS = {
+    KEYWORDS: ClassVar[dict[str, TokenType]] = {
         'true': TokenType.BOOLEAN,
         'false': TokenType.BOOLEAN,
         'null': TokenType.NULL,
@@ -107,10 +107,10 @@ class ExpressionLexer:
         self.position = 0
         self.line = 1
         self.column = 1
-        self.tokens: List[Token] = []
-        self.errors: List[str] = []
+        self.tokens: list[Token] = []
+        self.errors: list[str] = []
     
-    def tokenize(self) -> List[Token]:
+    def tokenize(self) -> list[Token]:
         """Tokenize the source string."""
         self.tokens = []
         self.errors = []

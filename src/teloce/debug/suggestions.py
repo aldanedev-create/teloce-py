@@ -4,20 +4,19 @@ Suggestion engine - provides suggestions for fixing errors.
 Generates helpful suggestions for common errors.
 """
 
-from typing import List, Optional, Dict, Any
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 
-from teloce.debug.errors import TeloceError, ErrorCode
+from teloce.debug.errors import ErrorCode, TeloceError
 
 
 @dataclass
 class Suggestion:
     """A suggestion for fixing an error."""
     text: str
-    code: Optional[str] = None
+    code: str | None = None
     priority: int = 0
-    explanation: Optional[str] = None
-    docs_url: Optional[str] = None
+    explanation: str | None = None
+    docs_url: str | None = None
 
 
 class SuggestionEngine:
@@ -28,7 +27,7 @@ class SuggestionEngine:
     """
     
     def __init__(self):
-        self.suggestions: Dict[ErrorCode, List[Suggestion]] = {}
+        self.suggestions: dict[ErrorCode, list[Suggestion]] = {}
         self._register_suggestions()
     
     def _register_suggestions(self) -> None:
@@ -162,7 +161,7 @@ class SuggestionEngine:
             )
         ]
     
-    def get_suggestions(self, error: TeloceError) -> List[Suggestion]:
+    def get_suggestions(self, error: TeloceError) -> list[Suggestion]:
         """
         Get suggestions for an error.
         
@@ -174,7 +173,7 @@ class SuggestionEngine:
         """
         return self.suggestions.get(error.code, [])
     
-    def get_best_suggestion(self, error: TeloceError) -> Optional[Suggestion]:
+    def get_best_suggestion(self, error: TeloceError) -> Suggestion | None:
         """
         Get the best suggestion for an error.
         

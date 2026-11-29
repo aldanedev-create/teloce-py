@@ -4,8 +4,9 @@ Filter registry - manages template filters.
 Provides registration and lookup for template filters.
 """
 
-from typing import Optional, Dict, Any, Callable, List
+from collections.abc import Callable
 from dataclasses import dataclass, field
+from typing import Any
 
 
 @dataclass
@@ -14,8 +15,8 @@ class Filter:
     name: str
     func: Callable[[Any], Any]
     description: str = ""
-    examples: List[str] = field(default_factory=list)
-    js: Optional[str] = None
+    examples: list[str] = field(default_factory=list)
+    js: str | None = None
 
 
 class FilterRegistry:
@@ -26,7 +27,7 @@ class FilterRegistry:
     """
     
     def __init__(self):
-        self._filters: Dict[str, Filter] = {}
+        self._filters: dict[str, Filter] = {}
     
     def register(self, filter: Filter) -> None:
         """Register a filter."""
@@ -41,14 +42,14 @@ class FilterRegistry:
         """Register a browser implementation as a JavaScript expression."""
         self._filters[name] = Filter(name=name, func=lambda value: value, description=description, js=source)
 
-    def get_js_filters(self) -> Dict[str, str]:
+    def get_js_filters(self) -> dict[str, str]:
         return {name: item.js for name, item in self._filters.items() if item.js}
     
-    def get(self, name: str) -> Optional[Filter]:
+    def get(self, name: str) -> Filter | None:
         """Get a filter by name."""
         return self._filters.get(name)
     
-    def get_func(self, name: str) -> Optional[Callable[[Any], Any]]:
+    def get_func(self, name: str) -> Callable[[Any], Any] | None:
         """Get a filter function by name."""
         filter = self.get(name)
         return filter.func if filter else None
@@ -57,11 +58,11 @@ class FilterRegistry:
         """Check if a filter exists."""
         return name in self._filters
     
-    def get_all(self) -> Dict[str, Filter]:
+    def get_all(self) -> dict[str, Filter]:
         """Get all registered filters."""
         return self._filters.copy()
     
-    def get_names(self) -> List[str]:
+    def get_names(self) -> list[str]:
         """Get all registered filter names."""
         return list(self._filters.keys())
     
@@ -71,11 +72,11 @@ class FilterRegistry:
     
     def register_builtins(self) -> None:
         """Register all built-in filters."""
-        from teloce.filters.strings import StringFilters
-        from teloce.filters.numbers import NumberFilters
-        from teloce.filters.dates import DateFilters
         from teloce.filters.arrays import ArrayFilters
+        from teloce.filters.dates import DateFilters
+        from teloce.filters.numbers import NumberFilters
         from teloce.filters.objects import ObjectFilters
+        from teloce.filters.strings import StringFilters
         
         # String filters
         for name, func in StringFilters.get_all().items():

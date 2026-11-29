@@ -4,7 +4,9 @@ Plugin registry - manages registered plugins.
 Provides plugin registration, discovery, and management.
 """
 
-from typing import Dict, List, Optional, Any, Callable
+from collections.abc import Callable
+from typing import Any
+
 from teloce.plugins.api import Plugin, PluginAPI
 
 
@@ -16,8 +18,8 @@ class PluginRegistry:
     """
     
     def __init__(self):
-        self._plugins: Dict[str, Plugin] = {}
-        self._api: Optional[PluginAPI] = None
+        self._plugins: dict[str, Plugin] = {}
+        self._api: PluginAPI | None = None
     
     def set_api(self, api: PluginAPI) -> None:
         """Set the plugin API."""
@@ -34,11 +36,11 @@ class PluginRegistry:
                     try:
                         plugin.uninstall()
                     finally:
-                        setattr(plugin, '_teloce_installed', False)
+                        plugin._teloce_installed = False
                     raise
-                setattr(plugin, '_teloce_installed', True)
+                plugin._teloce_installed = True
     
-    def get_api(self) -> Optional[PluginAPI]:
+    def get_api(self) -> PluginAPI | None:
         """Get the plugin API."""
         return self._api
     
@@ -61,9 +63,9 @@ class PluginRegistry:
                 try:
                     plugin.uninstall()
                 finally:
-                    setattr(plugin, '_teloce_installed', False)
+                    plugin._teloce_installed = False
                 raise
-            setattr(plugin, '_teloce_installed', True)
+            plugin._teloce_installed = True
         self._plugins[plugin.name] = plugin
     
     def unregister(self, name: str) -> bool:
@@ -80,15 +82,15 @@ class PluginRegistry:
         if plugin:
             if getattr(plugin, '_teloce_installed', False):
                 plugin.uninstall()
-                setattr(plugin, '_teloce_installed', False)
+                plugin._teloce_installed = False
             return True
         return False
     
-    def get(self, name: str) -> Optional[Plugin]:
+    def get(self, name: str) -> Plugin | None:
         """Get a plugin by name."""
         return self._plugins.get(name)
     
-    def get_all(self) -> List[Plugin]:
+    def get_all(self) -> list[Plugin]:
         """Get all registered plugins."""
         return list(self._plugins.values())
     
@@ -101,10 +103,10 @@ class PluginRegistry:
         for plugin in list(self._plugins.values()):
             if getattr(plugin, '_teloce_installed', False):
                 plugin.uninstall()
-                setattr(plugin, '_teloce_installed', False)
+                plugin._teloce_installed = False
         self._plugins.clear()
     
-    def get_directives(self) -> Dict[str, Any]:
+    def get_directives(self) -> dict[str, Any]:
         """Get all registered directives from plugins."""
         result = {}
         for plugin in self._plugins.values():
@@ -112,7 +114,7 @@ class PluginRegistry:
                 result.update(plugin.directives)
         return result
     
-    def get_filters(self) -> Dict[str, Callable]:
+    def get_filters(self) -> dict[str, Callable]:
         """Get all registered filters from plugins."""
         result = {}
         for plugin in self._plugins.values():
@@ -120,9 +122,9 @@ class PluginRegistry:
                 result.update(plugin.filters)
         return result
     
-    def get_hooks(self) -> Dict[str, List[Callable]]:
+    def get_hooks(self) -> dict[str, list[Callable]]:
         """Get all registered hooks from plugins."""
-        result = {}
+        result: dict[str, list[Callable]] = {}
         for plugin in self._plugins.values():
             if hasattr(plugin, 'hooks'):
                 for name, hook in plugin.hooks.items():

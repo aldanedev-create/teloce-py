@@ -2,21 +2,20 @@
 
 from __future__ import annotations
 
-
 import re
 
 from teloce.ast.nodes import (
+    ComponentNode,
     ElementNode,
-    TextNode,
-    InterpolationNode,
     ForNode,
     IfNode,
-    ComponentNode,
+    InterpolationNode,
     SlotNode,
+    TextNode,
 )
+from teloce.css.hashing import HashGenerator
 from teloce.server.expressions import compile_expression
 from teloce.sfc.parser import SFCParser
-from teloce.css.hashing import HashGenerator
 
 # Programs without a deferred boundary keep version 1 and render byte-identically.
 # A program that contains `<Defer>` is version 2 so a renderer that does not know
@@ -111,7 +110,8 @@ def compile_program(source, filename="<input>", *, components=None, cacheable=Fa
         """
         location = {"line": (node.line or 1) + offset, "column": column(node)}
         record = {"location": location}
-        children = lambda nodes: [encode(item) for item in nodes]
+        def children(nodes):
+            return [encode(item) for item in nodes]
         if isinstance(node, TextNode):
             return {**record, "op": "text", "value": node.value}
         if isinstance(node, InterpolationNode):
@@ -192,9 +192,9 @@ def compile_program(source, filename="<input>", *, components=None, cacheable=Fa
                 if name.startswith(":"):
                     bindings[name[1:]] = expression(value, node)
                     del attributes[name]
-                elif name.startswith("@") or name.startswith("v-on:"):
+                elif name.startswith(("@", "v-on:")):
                     del attributes[name]
-                elif name.startswith("v-") or name.startswith("use:"):
+                elif name.startswith(("v-", "use:")):
                     raise SSRCompileError(
                         f"Unsupported SSR directive: {name}",
                         filename=filename,
@@ -288,7 +288,7 @@ def compile_program(source, filename="<input>", *, components=None, cacheable=Fa
                 **location,
             )
         for name in attributes:
-            if name.startswith(":") or name.startswith("v-") or name.startswith("@"):
+            if name.startswith((":", "v-", "@")):
                 raise SSRCompileError(
                     "<Defer> accepts only static attributes",
                     filename=filename,
@@ -325,7 +325,7 @@ def compile_program(source, filename="<input>", *, components=None, cacheable=Fa
             )
         deferred.append(identifier)
         return {
-            **{"location": location},
+            "location": location,
             "op": "defer",
             "id": identifier,
             "attributes": attributes,

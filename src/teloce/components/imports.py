@@ -5,8 +5,6 @@ Manages import statements and component resolution.
 """
 
 import re
-from typing import Optional, Dict, Any, List, Tuple
-from pathlib import Path
 
 
 class ComponentImporter:
@@ -15,11 +13,11 @@ class ComponentImporter:
     """
     
     def __init__(self):
-        self.imports: Dict[str, str] = {}  # alias -> source
-        self.components: Dict[str, str] = {}  # name -> source
-        self.import_lines: List[str] = []
+        self.imports: dict[str, str] = {}  # alias -> source
+        self.components: dict[str, str] = {}  # name -> source
+        self.import_lines: list[str] = []
     
-    def parse_import(self, line: str) -> Optional[Tuple[str, str]]:
+    def parse_import(self, line: str) -> tuple[str, str] | None:
         """
         Parse an import statement.
         
@@ -84,11 +82,11 @@ class ComponentImporter:
         self.imports[name] = source
         self.components[name] = source
     
-    def get_import(self, name: str) -> Optional[str]:
+    def get_import(self, name: str) -> str | None:
         """Get the import source for a name."""
         return self.imports.get(name)
     
-    def get_component(self, name: str) -> Optional[str]:
+    def get_component(self, name: str) -> str | None:
         """Get the component source for a name."""
         return self.components.get(name)
     
@@ -102,7 +100,7 @@ class ComponentImporter:
         self.components.clear()
         self.import_lines.clear()
     
-    def from_script(self, script: str) -> List[Tuple[str, str]]:
+    def from_script(self, script: str) -> list[tuple[str, str]]:
         """
         Extract imports from a script.
         

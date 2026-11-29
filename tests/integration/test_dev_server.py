@@ -1,16 +1,16 @@
 """Development server integration tests."""
 
-import threading
-import time
 import base64
 import os
 import socket
+import threading
+import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.request import urlopen
 
-from teloce.cli.server import start_dev_server
 from teloce.build import build_project
+from teloce.cli.server import start_dev_server
 
 
 def test_dev_server_serves_html_and_hmr_endpoint(tmp_path: Path):
@@ -79,7 +79,7 @@ def test_dev_build_materializes_framework_static_entrypoint(tmp_path: Path):
 
 def test_dev_server_proxies_backend_api_requests(tmp_path: Path):
     class Backend(BaseHTTPRequestHandler):
-        def do_GET(self):  # noqa: N802
+        def do_GET(self):
             self.send_response(200)
             self.send_header("Content-Type", "application/json")
             self.end_headers()

@@ -37,5 +37,5 @@ assert.equal(destroyed, 2);
 app.unmount();
 assert.equal(destroyed, 2);
 """)
-    result = subprocess.run(['node', str(script)], capture_output=True, text=True)
+    result = subprocess.run(['node', str(script)], capture_output=True, text=True, check=False)
     assert result.returncode == 0, result.stdout + result.stderr

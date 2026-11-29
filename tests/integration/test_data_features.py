@@ -6,7 +6,6 @@ from teloce.build.builder import Builder
 from teloce.compiler.compiler import compile as compile_component
 from teloce.ssr import render_static_component
 
-
 FEATURE_SOURCE = '''
 <template>
   <section v-scrolly>
@@ -67,7 +66,7 @@ def test_shared_build_emits_manifest_runtime_data_modules_and_deduped_css(tmp_pa
     manifest = json.loads((tmp_path / "dist" / "manifest.json").read_text(encoding="utf-8"))
     assert manifest["components"]["App"]["source"] == "static/js/App.vel"
     app = tmp_path / "dist" / "static" / "js" / "App.js"
-    checked = subprocess.run(["node", "--check", str(app)], capture_output=True, text=True)
+    checked = subprocess.run(["node", "--check", str(app)], capture_output=True, text=True, check=False)
     assert checked.returncode == 0, checked.stderr
 
 

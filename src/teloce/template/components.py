@@ -4,8 +4,7 @@ Component parser for Teloce templates.
 Parses custom component tags and component references.
 """
 
-import re
-from typing import Optional, List, Dict, Any
+
 from teloce.ast.nodes import ComponentNode
 
 
@@ -15,11 +14,11 @@ class ComponentParser:
     """
     
     def __init__(self):
-        self.errors: List[str] = []
-        self.components: Dict[str, str] = {}  # name -> source
+        self.errors: list[str] = []
+        self.components: dict[str, str] = {}  # name -> source
     
-    def parse(self, name: str, props: Dict[str, str],
-              children: List = None, slots: Dict[str, List] = None) -> Optional[ComponentNode]:
+    def parse(self, name: str, props: dict[str, str],
+              children: list | None = None, slots: dict[str, list] | None = None) -> ComponentNode | None:
         """
         Parse a component tag.
         
@@ -45,7 +44,7 @@ class ComponentParser:
         
         return ComponentNode(name, props or {}, children or [], slots or {})
     
-    def parse_props(self, attributes: Dict[str, str]) -> Dict[str, str]:
+    def parse_props(self, attributes: dict[str, str]) -> dict[str, str]:
         """
         Parse component props from attributes.
         
@@ -60,7 +59,7 @@ class ComponentParser:
         
         for name, value in attributes.items():
             # Skip directives and special attributes
-            if name.startswith('@') or name.startswith(':'):
+            if name.startswith(('@', ':')):
                 continue
             if name in ['slot', 'is', 'key']:
                 continue
@@ -69,7 +68,7 @@ class ComponentParser:
         
         return props
     
-    def parse_vue_props(self, attributes: Dict[str, str]) -> Dict[str, str]:
+    def parse_vue_props(self, attributes: dict[str, str]) -> dict[str, str]:
         """
         Parse Vue-style props with colon bindings.
         
@@ -105,7 +104,7 @@ class ComponentParser:
         """
         self.components[name] = source
     
-    def resolve_component(self, name: str) -> Optional[str]:
+    def resolve_component(self, name: str) -> str | None:
         """
         Resolve a component by name.
         

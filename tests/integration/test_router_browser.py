@@ -26,6 +26,7 @@ def _dump_dom(url: str):
              "--no-first-run", "--no-default-browser-check",
              f"--user-data-dir={profile}", "--dump-dom", "--virtual-time-budget=1500", url],
             capture_output=True, text=True, timeout=60,
+            check=False,
         )
 
 

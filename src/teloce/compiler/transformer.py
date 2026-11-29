@@ -4,9 +4,8 @@ Transformer for optimizing the AST.
 Applies transformations to the AST for optimization.
 """
 
-from typing import List, Optional, Any
 
-from teloce.ast.nodes import ASTNode, ElementNode, TextNode, InterpolationNode
+from teloce.ast.nodes import ASTNode, ElementNode, InterpolationNode, TextNode
 
 
 class Transformer:
@@ -15,14 +14,14 @@ class Transformer:
     """
     
     def __init__(self):
-        self.errors: List[str] = []
+        self.errors: list[str] = []
     
-    def transform(self, nodes: List[ASTNode]) -> List[ASTNode]:
+    def transform(self, nodes: list[ASTNode]) -> list[ASTNode]:
         """Transform the AST."""
         self.errors = []
         return self._transform_nodes(nodes)
     
-    def _transform_nodes(self, nodes: List[ASTNode]) -> List[ASTNode]:
+    def _transform_nodes(self, nodes: list[ASTNode]) -> list[ASTNode]:
         """Transform a list of nodes."""
         result = []
         for node in nodes:
@@ -31,7 +30,7 @@ class Transformer:
                 result.append(transformed)
         return result
     
-    def _transform_node(self, node: ASTNode) -> Optional[ASTNode]:
+    def _transform_node(self, node: ASTNode) -> ASTNode | None:
         """Transform a single node."""
         if isinstance(node, ElementNode):
             return self._transform_element(node)

@@ -4,7 +4,6 @@ from flask import Flask, jsonify, render_template, request
 
 from teloce.build import build_project
 
-
 ROOT = Path(__file__).resolve().parent
 DIST = ROOT / "dist"
 

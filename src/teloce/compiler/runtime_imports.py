@@ -10,7 +10,6 @@ from __future__ import annotations
 import json
 import posixpath
 import re
-from typing import List
 
 # Importable names after ``teloce/``. ``runtime`` is the barrel that re-exports everything.
 RUNTIME_MODULES = {
@@ -36,7 +35,7 @@ def rewrite_teloce_imports(source: str, runtime_import: str) -> str:
     if not runtime_import or "teloce" not in source:
         return source
 
-    def replace(match: re.Match) -> str:
+    def replace(match: re.Match[str]) -> str:
         sub = match.group("sub") or "runtime"
         if sub not in RUNTIME_MODULES:
             return match.group(0)
@@ -47,7 +46,7 @@ def rewrite_teloce_imports(source: str, runtime_import: str) -> str:
     return _IMPORT_RE.sub(replace, source)
 
 
-def unknown_teloce_imports(source: str) -> List[tuple]:
+def unknown_teloce_imports(source: str) -> list[tuple]:
     """Return ``(offset, specifier)`` for ``teloce/<name>`` imports that are not a known module."""
     found = []
     for match in _IMPORT_RE.finditer(source):

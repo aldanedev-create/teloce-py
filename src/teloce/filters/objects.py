@@ -4,35 +4,35 @@ Object filters for Teloce templates.
 Provides filters for object manipulation.
 """
 
-from typing import Any, Dict, List, Optional
+from typing import Any
 
 
 class ObjectFilters:
     """Object filters for templates."""
     
     @staticmethod
-    def keys(value: Dict[str, Any]) -> List[str]:
+    def keys(value: dict[str, Any]) -> list[str]:
         """Get the keys of an object."""
         if not value or not isinstance(value, dict):
             return []
         return list(value.keys())
     
     @staticmethod
-    def values(value: Dict[str, Any]) -> List[Any]:
+    def values(value: dict[str, Any]) -> list[Any]:
         """Get the values of an object."""
         if not value or not isinstance(value, dict):
             return []
         return list(value.values())
     
     @staticmethod
-    def entries(value: Dict[str, Any]) -> List[tuple]:
+    def entries(value: dict[str, Any]) -> list[tuple]:
         """Get the entries of an object."""
         if not value or not isinstance(value, dict):
             return []
         return list(value.items())
     
     @staticmethod
-    def pick(value: Dict[str, Any], *keys: str) -> Dict[str, Any]:
+    def pick(value: dict[str, Any], *keys: str) -> dict[str, Any]:
         """Pick specific keys from an object."""
         if not value or not isinstance(value, dict):
             return {}
@@ -43,7 +43,7 @@ class ObjectFilters:
         return result
     
     @staticmethod
-    def omit(value: Dict[str, Any], *keys: str) -> Dict[str, Any]:
+    def omit(value: dict[str, Any], *keys: str) -> dict[str, Any]:
         """Omit specific keys from an object."""
         if not value or not isinstance(value, dict):
             return {}

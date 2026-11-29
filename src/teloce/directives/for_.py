@@ -3,8 +3,8 @@ For directive (<for>) for list rendering.
 """
 
 import re
-from typing import Optional, List
-from teloce.directives.base import Directive, DirectiveType, DirectiveContext
+
+from teloce.directives.base import Directive, DirectiveContext, DirectiveType
 
 
 class ForDirective(Directive):
@@ -22,7 +22,7 @@ class ForDirective(Directive):
             description='List rendering directive'
         )
     
-    def validate(self, value: str, context: DirectiveContext) -> List[str]:
+    def validate(self, value: str, context: DirectiveContext) -> list[str]:
         """Validate the for expression."""
         errors = []
         
@@ -36,7 +36,7 @@ class ForDirective(Directive):
         if not parsed:
             errors.append(f"Invalid for expression: '{value}'")
         else:
-            item, collection, key = parsed
+            item, collection, _key = parsed
             if not item:
                 errors.append("Missing item variable in for expression")
             if not collection:
@@ -60,7 +60,7 @@ class ForDirective(Directive):
                 return f"for (const {item} of {collection})"
         return value
     
-    def _parse_for_expression(self, value: str) -> Optional[tuple]:
+    def _parse_for_expression(self, value: str) -> tuple | None:
         """
         Parse a for expression.
         

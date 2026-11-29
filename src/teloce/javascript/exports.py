@@ -2,7 +2,7 @@
 Export generator - generates JavaScript export statements.
 """
 
-from typing import List, Optional, Dict, Any
+from typing import Any
 
 
 class ExportGenerator:
@@ -10,7 +10,7 @@ class ExportGenerator:
     Generates JavaScript export statements.
     """
     
-    def __init__(self, options: Optional[Dict[str, Any]] = None):
+    def __init__(self, options: dict[str, Any] | None = None):
         self.options = options or {}
         self.minify = self.options.get('minify', False)
     
@@ -20,7 +20,7 @@ class ExportGenerator:
             return f'export default {value}'
         return f'export default {value};'
     
-    def generate_named_export(self, name: str, value: Optional[str] = None) -> str:
+    def generate_named_export(self, name: str, value: str | None = None) -> str:
         """Generate a named export."""
         if value:
             return f'export const {name} = {value};'
@@ -28,7 +28,7 @@ class ExportGenerator:
         # public binding has a deterministic undefined value instead.
         return f'export const {name} = undefined;'
     
-    def generate_export_list(self, names: List[str]) -> str:
+    def generate_export_list(self, names: list[str]) -> str:
         """Generate an export list."""
         if self.minify:
             return f'export {{{",".join(names)}}}'
@@ -38,7 +38,7 @@ class ExportGenerator:
         """Generate a component export."""
         return f'export default {component_name};'
     
-    def generate_all_exports(self, exports: Dict[str, str]) -> str:
+    def generate_all_exports(self, exports: dict[str, str]) -> str:
         """Generate multiple exports."""
         lines = []
         for name, value in exports.items():

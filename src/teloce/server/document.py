@@ -9,8 +9,6 @@ from __future__ import annotations
 
 import html
 import json
-from pathlib import Path
-
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:  # pragma: no cover - import cycle avoidance
@@ -140,7 +138,7 @@ def ppr_bootstrap_script(client_url, props_json, *, nonce=None, target="#app"):
         + "));hydrate("
         + json.dumps(target).replace("<", "\\u003c")
         + ","
-        + (props_json if props_json else safe_props({}))
+        + (props_json or safe_props({}))
         + ");</script>"
     )
 

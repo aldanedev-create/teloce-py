@@ -1,5 +1,6 @@
 import mimetypes
 from pathlib import Path
+
 from flaxon import Flaxon
 from flaxon.http.response import Response
 from flaxon.jinax import Jinax

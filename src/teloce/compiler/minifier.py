@@ -11,7 +11,6 @@ from __future__ import annotations
 
 import re
 
-
 _IDENTIFIER = re.compile(r"[A-Za-z0-9_$]")
 
 
@@ -126,9 +125,7 @@ def _needs_space(previous: str, current: str) -> bool:
         return True
     # Keep two adjacent slash tokens separated. This is relevant when the
     # scanner cannot prove whether the second slash starts a regexp literal.
-    if previous == current == "/":
-        return True
-    return False
+    return previous == current == "/"
 
 
 def minify_css(source: str) -> str:

@@ -1,11 +1,12 @@
 """Compiled renderer behavior using the actual generated helpers and a DOM."""
-from pathlib import Path
 import shutil
 import subprocess
+from pathlib import Path
 
 import pytest
-from teloce.compiler.generator import SAFE_EXPRESSION_RUNTIME, SHARED_DOM_RUNTIME
+
 from teloce.compiler.compiler import compile
+from teloce.compiler.generator import SAFE_EXPRESSION_RUNTIME, SHARED_DOM_RUNTIME
 
 ROOT = Path(__file__).parents[2]
 CASES = {
@@ -195,6 +196,7 @@ def test_compiled_runtime_audit(tmp_path: Path, scenario: str, optimized: bool):
     source = SAFE_EXPRESSION_RUNTIME + SHARED_DOM_RUNTIME + (ROOT / 'src/teloce/runtime/compiled.js').read_text()
     if optimized:
         from minifyjs import Options
+
         from teloce.build import TeloceMinifyJSAdapter
         source = TeloceMinifyJSAdapter(Options(compress=True, mangle=True, format='esm')).transform(source, source_name='compiled.js').code
     runtime.write_text(source, encoding='utf-8')
@@ -221,5 +223,5 @@ def test_compiled_runtime_audit(tmp_path: Path, scenario: str, optimized: bool):
         "async function settle(){for(let i=0;i<12;i++)await Promise.resolve()}\n"
         + CASES[scenario] + "\ndom.window.close();\n", encoding='utf-8',
     )
-    result = subprocess.run(['node', str(script)], capture_output=True, text=True, timeout=15)
+    result = subprocess.run(['node', str(script)], capture_output=True, text=True, timeout=15, check=False)
     assert result.returncode == 0, result.stderr

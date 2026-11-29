@@ -4,10 +4,10 @@ Project discovery - discovers project structure and configuration.
 Finds project root, configuration files, and builds project structure.
 """
 
-from pathlib import Path
-from typing import Optional, Dict, Any, List
 import json
 import os
+from pathlib import Path
+from typing import Any, cast
 
 
 class ProjectDiscovery:
@@ -16,11 +16,11 @@ class ProjectDiscovery:
     """
     
     def __init__(self):
-        self.root_dir: Optional[Path] = None
-        self.config_file: Optional[Path] = None
-        self.config: Dict[str, Any] = {}
+        self.root_dir: Path | None = None
+        self.config_file: Path | None = None
+        self.config: dict[str, Any] = {}
     
-    def discover(self, start_dir: str | Path = None) -> Dict[str, Any]:
+    def discover(self, start_dir: str | Path | None = None) -> dict[str, Any]:
         """
         Discover project structure.
         
@@ -55,7 +55,7 @@ class ProjectDiscovery:
         
         return project_info
     
-    def _find_root(self, start: Path) -> Optional[Path]:
+    def _find_root(self, start: Path) -> Path | None:
         """Find the project root directory."""
         current = start
         
@@ -79,7 +79,7 @@ class ProjectDiscovery:
         
         return start
     
-    def _find_config(self) -> Optional[Path]:
+    def _find_config(self) -> Path | None:
         """Find the configuration file."""
         if not self.root_dir:
             return None
@@ -99,7 +99,7 @@ class ProjectDiscovery:
         
         return None
     
-    def _load_config(self) -> Dict[str, Any]:
+    def _load_config(self) -> dict[str, Any]:
         """Load the configuration file."""
         if not self.config_file:
             return {}
@@ -107,12 +107,12 @@ class ProjectDiscovery:
         try:
             if self.config_file.suffix == '.json' or self.config_file.name == '.telocerc':
                 with open(self.config_file) as f:
-                    return json.load(f)
+                    return cast(dict[str, Any], json.load(f))
             else:
                 # For JS/TS config files, we would need to parse them
                 # For now, return empty dict
                 return {}
-        except Exception:
+        except (OSError, ValueError):
             return {}
     
     def get_project_name(self) -> str:
@@ -121,7 +121,7 @@ class ProjectDiscovery:
             return 'unknown'
         return self.root_dir.name
     
-    def get_static_dir(self) -> Optional[Path]:
+    def get_static_dir(self) -> Path | None:
         """Get the static directory."""
         if not self.root_dir:
             return None
@@ -134,7 +134,7 @@ class ProjectDiscovery:
         
         return None
     
-    def get_templates_dir(self) -> Optional[Path]:
+    def get_templates_dir(self) -> Path | None:
         """Get the templates directory."""
         if not self.root_dir:
             return None
@@ -145,7 +145,7 @@ class ProjectDiscovery:
         
         return None
     
-    def get_js_dir(self) -> Optional[Path]:
+    def get_js_dir(self) -> Path | None:
         """Get the JavaScript directory."""
         static_dir = self.get_static_dir()
         if not static_dir:

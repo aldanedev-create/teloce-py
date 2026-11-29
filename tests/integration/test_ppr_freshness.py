@@ -1,11 +1,10 @@
 """Freshness: revalidation windows, Cache-Control, ETags and cache safety."""
 
-import json
 
 import pytest
 
 from teloce.build import Builder
-from teloce.server import Renderer, SSRRequest, SSRCompileError, compile_program
+from teloce.server import Renderer, SSRCompileError, SSRRequest, compile_program
 from teloce.server.freshness import (
     cache_control,
     etag,

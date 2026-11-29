@@ -112,11 +112,12 @@ def transpile(source: str, filename: str = "<ts>", tsx: bool = False) -> str:
             line = node.start_point[0] + 1
             raise TSUnsupported(f"{filename}:{line}: {_UNSUPPORTED[t]} is not supported")
 
-        if t == "required_parameter" or t == "optional_parameter":
-            # constructor(private x: number) -> parameter property
-            if any(c.type in ("accessibility_modifier", "readonly") for c in node.children):
-                line = node.start_point[0] + 1
-                raise TSUnsupported(f"{filename}:{line}: constructor parameter properties are not supported")
+        # constructor(private x: number) -> parameter property
+        if (t == "required_parameter" or t == "optional_parameter") and any(
+            c.type in ("accessibility_modifier", "readonly") for c in node.children
+        ):
+            line = node.start_point[0] + 1
+            raise TSUnsupported(f"{filename}:{line}: constructor parameter properties are not supported")
 
         if t in _DROP_NODES:
             edits.blank(node.start_byte, node.end_byte)
@@ -139,7 +140,7 @@ def transpile(source: str, filename: str = "<ts>", tsx: bool = False) -> str:
             edits.blank(bang.start_byte, bang.end_byte)
 
         elif t == "type_assertion":  # <T>expr  (not valid in .tsx)
-            first, last = node.children[0], None
+            last = None
             for c in node.children:
                 if c.type == "type_arguments":
                     last = c

@@ -1,15 +1,15 @@
 """Real-browser PPR: a streamed shell, late boundaries, one hydration each."""
 
+import contextlib
 import http.server
-import json
 import threading
 
 import pytest
 
 pytest.importorskip("playwright.sync_api")
 
-from teloce.build import Builder  # noqa: E402
-from teloce.server import Renderer, SSRRequest  # noqa: E402
+from teloce.build import Builder
+from teloce.server import Renderer, SSRRequest
 
 SOURCE = """<template><main>
 <h1>{{ title }}</h1>
@@ -44,7 +44,7 @@ class StreamHandler(http.server.SimpleHTTPRequestHandler):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, directory=str(self.renderer.root), **kwargs)
 
-    def do_GET(self):  # noqa: N802
+    def do_GET(self):
         if self.path.split("?")[0] not in {"/", "/index.html"}:
             return super().do_GET()
         import asyncio
@@ -96,10 +96,8 @@ class StreamHandler(http.server.SimpleHTTPRequestHandler):
                 index += 1
             gate.set()
 
-        try:
+        with contextlib.suppress(BrokenPipeError, ConnectionResetError):
             asyncio.run(stream())
-        except (BrokenPipeError, ConnectionResetError):
-            pass
 
     def log_message(self, fmt, *args):
         pass
@@ -154,7 +152,6 @@ def test_boundaries_hydrate_once_with_their_own_data(tmp_path):
     from playwright.sync_api import sync_playwright
 
     renderer = build_app(tmp_path)
-    document = None
     # Instrument the boundary runtime in the served bundle so the test can
     # count hydrations without changing production code.
     runtime = renderer.root / "boundaries.js"

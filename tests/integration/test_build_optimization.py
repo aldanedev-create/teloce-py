@@ -90,6 +90,63 @@ def test_project_build_shares_runtime_and_minifies_modules(tmp_path: Path):
     _node_check(minified_app)
 
 
+def test_production_build_minifies_modules_the_bundler_does_not_own(tmp_path: Path):
+    """The bundler only optimizes its own entry graph; everything else needs the minifier."""
+    _write_project(tmp_path)
+    dev_out = tmp_path / "dev"
+    prod_out = tmp_path / "prod"
+    dev = build_project(tmp_path, dev_out, options={"dev": True})
+    prod = build_project(
+        tmp_path, prod_out, options={"mode": "production", "hash_assets": False}
+    )
+    assert dev["failed"] == 0 and prod["failed"] == 0
+
+    dev_card = dev_out / "static" / "js" / "Card.js"
+    prod_card = prod_out / "static" / "js" / "Card.js"
+    assert "export default" in dev_card.read_text(encoding="utf-8")
+    assert "export default" not in prod_card.read_text(encoding="utf-8"), (
+        "component modules outside the bundle entry must be minified"
+    )
+    assert prod_card.stat().st_size < dev_card.stat().st_size
+    _node_check(prod_card)
+
+    # The shared runtime is a separate artifact that the bundler never rewrites.
+    for name in ("teloce-runtime.js", "signals.js", "scheduler.js"):
+        assert (prod_out / "static" / name).stat().st_size < (
+            dev_out / "static" / name
+        ).stat().st_size, name
+
+
+def test_local_script_imports_are_emitted_next_to_the_module(tmp_path: Path):
+    """A component script may import a sibling module; the build must emit it."""
+    (tmp_path / "actions.js").write_text(
+        'export const focus = element => { element.dataset.focused = "1"; };\n',
+        encoding="utf-8",
+    )
+    (tmp_path / "Widget.vel").write_text(
+        """<template><main><input use:focus></main></template>
+<script>
+import { focus } from "./actions.js";
+export default { name: "Widget" };
+</script>""",
+        encoding="utf-8",
+    )
+    # A second component keeps Widget out of the bundle entry, so the emitted
+    # module (not just the bundle) has to resolve the sibling import.
+    (tmp_path / "App.vel").write_text(
+        "<template><h1>App</h1></template>", encoding="utf-8"
+    )
+    for mode, options in (("dev", {"dev": True}), ("prod", {"mode": "production"})):
+        out = tmp_path / mode
+        result = build_project(tmp_path, out, options=options)
+        assert result["failed"] == 0, result
+        assert (out / "actions.js").is_file(), f"{mode} emits the imported module"
+        assert any(
+            "./actions.js" in path.read_text(encoding="utf-8")
+            for path in out.glob("Widget*.js")
+        ), f"{mode} keeps the authored specifier"
+
+
 def test_cli_build_honors_teloce_config_json(tmp_path: Path):
     _write_project(tmp_path, static_dir="client")
     (tmp_path / "teloce.config.json").write_text(

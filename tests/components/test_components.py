@@ -2,12 +2,11 @@
 Tests for the components module.
 """
 
-import pytest
 
+from teloce.components.dependency_graph import DependencyGraph
+from teloce.components.imports import ComponentImporter
 from teloce.components.registry import ComponentRegistry
 from teloce.components.resolver import ComponentResolver
-from teloce.components.imports import ComponentImporter
-from teloce.components.dependency_graph import DependencyGraph
 
 
 class TestComponents:
@@ -75,7 +74,7 @@ class TestComponents:
         graph.add_dependency("A", "B")
         graph.add_dependency("B", "A")
         
-        has_cycle, cycle = graph.has_cycle()
+        has_cycle, _cycle = graph.has_cycle()
         assert has_cycle is True
 
     def test_dependency_graph_topological(self):

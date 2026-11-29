@@ -92,7 +92,6 @@ async def wait_for_all(renderer: Renderer, entry, context=None, **options):
         chunks.append(chunk)
     from dataclasses import replace
 
-    from teloce.server.renderer import RenderResult
 
     shell = renderer.render(entry, context or {})
     return replace(

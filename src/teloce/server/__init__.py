@@ -11,8 +11,8 @@ from .renderer import (
 )
 
 __all__ = [
-    "Renderer",
     "RenderResult",
+    "Renderer",
     "SSRCompileError",
     "SSRRenderError",
     "SSRRequest",

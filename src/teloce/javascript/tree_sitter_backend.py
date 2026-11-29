@@ -8,12 +8,12 @@ all source offsets so callers can preserve the author's JavaScript exactly.
 
 from __future__ import annotations
 
-from collections.abc import Iterator
-from collections import OrderedDict
-from dataclasses import dataclass
-from bisect import bisect_right
-from functools import lru_cache
 import re
+from bisect import bisect_right
+from collections import OrderedDict
+from collections.abc import Iterator
+from dataclasses import dataclass
+from functools import lru_cache
 from threading import local
 from typing import Any
 
@@ -34,8 +34,8 @@ try:  # The imports are optional for source checkouts and constrained installs.
 except ImportError:  # pragma: no cover - exercised in minimal installations
     Language = Any  # type: ignore[assignment,misc]
     Parser = Any  # type: ignore[assignment,misc]
-    _javascript = None
-    _typescript = None
+    _javascript = None  # type: ignore[assignment]
+    _typescript = None  # type: ignore[assignment]
     TREE_SITTER_AVAILABLE = False
 
 
@@ -214,9 +214,9 @@ class _OffsetTable:
 
     def __init__(self, source: str):
         self.ascii = source.isascii()
-        self.cum = None
-        self.line_bytes = None
-        self.line_chars = None
+        self.cum: list[int] | None = None
+        self.line_bytes: list[bytes] | None = None
+        self.line_chars: list[str] | None = None
         if not self.ascii:
             cum = [0]
             total = 0
@@ -241,6 +241,7 @@ def _byte_to_char(source: str, byte_offset: int) -> int:
     if table.ascii:
         return max(0, min(byte_offset, len(source)))
     # number of complete characters that end at or before byte_offset
+    assert table.cum is not None  # populated whenever source is not ASCII
     return bisect_right(table.cum, max(0, byte_offset)) - 1
 
 
@@ -256,8 +257,9 @@ def _point_to_line_column(source: str, point: tuple[int, int]) -> tuple[int, int
         lines = source.splitlines(keepends=True)
         line = lines[row] if 0 <= row < len(lines) else ""
         return row + 1, min(byte_column, len(line)) + 1
-    lines = table.line_chars
-    if 0 <= row < len(lines):
+    char_lines = table.line_chars
+    assert char_lines is not None and table.line_bytes is not None  # set for non-ASCII
+    if 0 <= row < len(char_lines):
         column = len(table.line_bytes[row][:byte_column].decode("utf-8", errors="ignore"))
     else:
         column = 0
@@ -408,7 +410,7 @@ def _convert_node(node: Any, source: str, deep: bool = True) -> JSNode:
     # generator/editor consumers inspect. Tree-sitter exposes a declarator's
     # name and initializer as siblings; Teloce's historical AST stores the
     # initializer as the declarator's only child.
-    if node.type in {"variable_declarator"}:
+    if node.type == "variable_declarator":
         value_node = node.child_by_field_name("value")
         named_children = [value_node] if value_node is not None else []
     elif node.type in {"function_declaration", "generator_function_declaration", "function"}:

@@ -8,13 +8,13 @@ accepts ordinary Python records and detects a pandas DataFrame by its public
 from __future__ import annotations
 
 import json
+from collections.abc import Mapping
 from dataclasses import asdict, is_dataclass
 from datetime import date, datetime
 from decimal import Decimal
 from math import isfinite
 from pathlib import Path
-from collections.abc import Mapping
-from typing import Any
+from typing import Any, cast
 from uuid import UUID
 
 
@@ -40,7 +40,7 @@ def _records(value: Any) -> list[Any]:
 
 def _json_value(value: Any, path: str) -> Any:
     if is_dataclass(value):
-        return _json_value(asdict(value), path)
+        return _json_value(asdict(cast(Any, value)), path)
     if value is None or isinstance(value, (str, bool, int, float)):
         if isinstance(value, float) and not isfinite(value):
             return None
@@ -108,7 +108,7 @@ def to_frontend_data(records: Any, fields: Mapping[str, Any] | None = None) -> l
     output: list[dict[str, Any]] = []
     schema = dict(fields or {})
     for index, record in enumerate(_records(records)):
-        if is_dataclass(record): record = asdict(record)
+        if is_dataclass(record): record = asdict(cast(Any, record))
         if not isinstance(record, Mapping):
             if isinstance(record, (tuple, list)) and schema:
                 if len(record) != len(schema):
@@ -116,7 +116,7 @@ def to_frontend_data(records: Any, fields: Mapping[str, Any] | None = None) -> l
                         f"Record {index} has {len(record)} values; expected {len(schema)}"
                     )
                 names = list(schema)
-                record = dict(zip(names, record))
+                record = dict(zip(names, record, strict=True))
             else:
                 raise DataShapeError(f"Record {index} must be a mapping or tuple with a schema")
         names = list(schema) if schema else list(record)

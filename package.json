@@ -1,8 +1,12 @@
 {
   "name": "teloce-runtime-checks",
   "private": true,
+  "type": "module",
   "scripts": {
-    "typecheck": "tsc -p tsconfig.runtime.json"
+    "typecheck": "tsc -p tsconfig.runtime.json",
+    "test:runtime": "node --test tests/runtime/*.test.mjs",
+    "test:runtime:coverage": "node --test --experimental-test-coverage --test-coverage-lines=75 --test-timeout=60000 tests/runtime/*.test.mjs",
+    "test:generated": "node --test tests/generated/*.test.mjs"
   },
   "devDependencies": {
     "jsdom": "26.1.0",

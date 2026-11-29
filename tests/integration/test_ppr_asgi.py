@@ -2,16 +2,14 @@
 
 import asyncio
 
-import pytest
-
-from teloce.build import Builder
-from teloce.server import Renderer
 from teloce.adapters.asgi import (
     STREAM_HEADERS,
     PPRResponse,
     stream_response,
     wait_for_all,
 )
+from teloce.build import Builder
+from teloce.server import Renderer
 
 
 def build(tmp_path):

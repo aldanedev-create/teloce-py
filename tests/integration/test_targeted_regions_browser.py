@@ -1,7 +1,9 @@
 """Execute generated and optimized HTML components in a real browser."""
-from pathlib import Path
 import os
+from pathlib import Path
+
 import pytest
+
 from teloce.build import build_project
 from teloce.cli.server import start_dev_server
 

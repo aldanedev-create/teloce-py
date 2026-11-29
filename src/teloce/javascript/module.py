@@ -2,7 +2,7 @@
 Module generator - generates JavaScript module code.
 """
 
-from typing import List, Optional, Dict, Any
+from typing import Any
 
 
 class ModuleGenerator:
@@ -10,11 +10,11 @@ class ModuleGenerator:
     Generates JavaScript module code.
     """
     
-    def __init__(self, options: Optional[Dict[str, Any]] = None):
+    def __init__(self, options: dict[str, Any] | None = None):
         self.options = options or {}
         self.minify = self.options.get('minify', False)
     
-    def generate_module(self, name: str, content: str, exports: List[str] = None) -> str:
+    def generate_module(self, name: str, content: str, exports: list[str] | None = None) -> str:
         """Generate a complete module."""
         lines = []
         
@@ -44,7 +44,7 @@ class ModuleGenerator:
     def generate_umd(self, name: str, code: str) -> str:
         """Generate a UMD (Universal Module Definition) module."""
         lines = []
-        lines.append(f'(function(root, factory) {{')
+        lines.append('(function(root, factory) {')
         lines.append('  if (typeof define === "function" && define.amd) {')
         lines.append('    define([], factory);')
         lines.append('  } else if (typeof exports === "object") {')

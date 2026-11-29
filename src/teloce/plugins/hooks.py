@@ -4,8 +4,10 @@ Hooks plugin - plugin for lifecycle hooks.
 Provides a plugin for adding lifecycle hooks to Teloce.
 """
 
-from typing import Any, Dict, List, Callable
+from collections.abc import Callable
 from dataclasses import dataclass
+from typing import Any
+
 from teloce.plugins.api import Plugin, PluginAPI
 
 
@@ -31,7 +33,7 @@ class HookPlugin(Plugin):
         )
     """
     
-    def __init__(self, name: str, hooks: Dict[str, Callable],
+    def __init__(self, name: str, hooks: dict[str, Callable],
                  version: str = "1.0.0", description: str = ""):
         super().__init__(name=name, version=version, description=description)
         self.hooks = hooks
@@ -56,7 +58,7 @@ class HookManager:
     """
     
     def __init__(self):
-        self._hooks: Dict[str, List[tuple]] = {}
+        self._hooks: dict[str, list[tuple]] = {}
     
     def register(self, name: str, handler: Callable, priority: int = 0) -> None:
         """Register a hook."""
@@ -65,11 +67,11 @@ class HookManager:
         self._hooks[name].append((priority, handler))
         self._hooks[name].sort(key=lambda x: x[0])
     
-    def get(self, name: str) -> List[Callable]:
+    def get(self, name: str) -> list[Callable]:
         """Get all hooks for a given name."""
         return [handler for _, handler in self._hooks.get(name, [])]
     
-    def run(self, name: str, *args, **kwargs) -> List[Any]:
+    def run(self, name: str, *args, **kwargs) -> list[Any]:
         """Run all hooks for a given name."""
         results = []
         for handler in self.get(name):

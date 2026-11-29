@@ -10,8 +10,6 @@ from __future__ import annotations
 
 import hashlib
 
-from teloce.server.renderer import SSRRenderError
-
 
 def cache_control(
     *,

@@ -2,17 +2,17 @@
 Import generator - generates JavaScript import statements.
 """
 
-from typing import List, Optional, Dict, Any, Set
 from dataclasses import dataclass
+from typing import Any
 
 
 @dataclass
 class ImportStatement:
     """Represents an import statement."""
     source: str
-    names: List[str]
-    default_name: Optional[str] = None
-    namespace_name: Optional[str] = None
+    names: list[str]
+    default_name: str | None = None
+    namespace_name: str | None = None
     is_type: bool = False
     
     def to_string(self, minify: bool = False) -> str:
@@ -43,10 +43,10 @@ class ImportGenerator:
     Generates JavaScript import statements.
     """
     
-    def __init__(self, options: Optional[Dict[str, Any]] = None):
+    def __init__(self, options: dict[str, Any] | None = None):
         self.options = options or {}
         self.minify = self.options.get('minify', False)
-        self.imports: Dict[str, ImportStatement] = {}
+        self.imports: dict[str, ImportStatement] = {}
     
     def add_import(self, source: str, name: str, is_default: bool = False, 
                    is_namespace: bool = False, is_type: bool = False) -> None:

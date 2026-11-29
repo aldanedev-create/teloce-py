@@ -1,9 +1,10 @@
 """A Flask host for the basic Teloce task-board example."""
 
 from pathlib import Path
-from flask import Flask, render_template
-from teloce.build import build_project
 
+from flask import Flask, render_template
+
+from teloce.build import build_project
 
 ROOT = Path(__file__).resolve().parent
 

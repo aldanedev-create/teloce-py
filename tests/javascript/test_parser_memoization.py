@@ -2,7 +2,11 @@
 
 import pytest
 
-from teloce.javascript.parser import parse_javascript, tokenize_javascript
+from teloce.javascript.parser import (
+    JavaScriptSyntaxError,
+    parse_javascript,
+    tokenize_javascript,
+)
 
 
 def test_tokenize_returns_equal_but_independent_lists():
@@ -27,7 +31,7 @@ def test_language_and_backend_are_part_of_the_cache_key():
 
 def test_syntax_errors_are_not_cached_as_success():
     for _ in range(3):
-        with pytest.raises(Exception):
+        with pytest.raises(JavaScriptSyntaxError):
             parse_javascript("const = ;", backend="tree-sitter")
 
 

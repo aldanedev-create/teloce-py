@@ -5,11 +5,10 @@ Checks the environment and project configuration for issues.
 """
 
 import sys
-import os
 from typing import Any
 
-from teloce.project.discovery import ProjectDiscovery
 from teloce.project.configuration import ProjectConfiguration
+from teloce.project.discovery import ProjectDiscovery
 from teloce.version import __version__
 
 
@@ -29,7 +28,6 @@ def doctor_command(args: Any) -> int:
     verbose = args.verbose
     
     # Check Python version
-    import sys
     python_version = sys.version_info
     print(f"🐍 Python Version: {python_version.major}.{python_version.minor}.{python_version.micro}")
     if python_version.major < 3 or (python_version.major == 3 and python_version.minor < 9):
@@ -49,7 +47,7 @@ def doctor_command(args: Any) -> int:
     
     # Discover project
     discovery = ProjectDiscovery()
-    project_info = discovery.discover()
+    discovery.discover()
     
     print(f"📁 Project Root: {discovery.root_dir}")
     print(f"📄 Config File: {discovery.config_file or 'Not found'}")
@@ -77,12 +75,13 @@ def doctor_command(args: Any) -> int:
     
     # Check .vel files
     if js_dir:
-        import glob
         vel_files = list(js_dir.rglob('*.vel'))
         print(f"📄 .vel Files: {len(vel_files)}")
         if verbose and vel_files:
             for f in vel_files[:10]:
-                print(f"   - {f.relative_to(discovery.root_dir)}")
+                root = discovery.root_dir
+                assert root is not None  # discover() always sets it before commands run
+                print(f"   - {f.relative_to(root)}")
             if len(vel_files) > 10:
                 print(f"   ... and {len(vel_files) - 10} more")
     

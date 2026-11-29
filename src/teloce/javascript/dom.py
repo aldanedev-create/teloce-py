@@ -2,12 +2,19 @@
 DOM generator - generates DOM operations for templates.
 """
 
-from typing import List, Optional, Dict, Any
 import json
+from typing import Any
+
 from teloce.ast.nodes import (
-    ASTNode, ElementNode, TextNode, InterpolationNode,
-    ForNode, IfNode, EventNode, BindingNode,
-    ComponentNode, SlotNode, FragmentNode
+    ASTNode,
+    ComponentNode,
+    ElementNode,
+    ForNode,
+    FragmentNode,
+    IfNode,
+    InterpolationNode,
+    SlotNode,
+    TextNode,
 )
 
 
@@ -16,7 +23,7 @@ class DOMGenerator:
     Generates DOM operations from AST nodes.
     """
     
-    def __init__(self, options: Optional[Dict[str, Any]] = None):
+    def __init__(self, options: dict[str, Any] | None = None):
         self.options = options or {}
         self.minify = self.options.get('minify', False)
         self.dev = self.options.get('dev', True)
@@ -108,10 +115,10 @@ class DOMGenerator:
         """Generate DOM creation for a slot."""
         return "document.createTextNode('')"
     
-    def generate_fragment(self, node: FragmentNode) -> str:
+    def generate_fragment(self, node: FragmentNode | list[ASTNode]) -> str:
         """Generate DOM creation for a fragment."""
         children = []
-        for child in node.children:
+        for child in (node.children if isinstance(node, FragmentNode) else node):
             children.append(self.generate_node(child))
         
         return "(() => { const fragment = document.createDocumentFragment(); " + " ".join(

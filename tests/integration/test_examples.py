@@ -3,15 +3,14 @@
 import importlib
 import importlib.util
 import pkgutil
-import subprocess
 import shutil
+import subprocess
 import tempfile
 from pathlib import Path
 
 import teloce
 from teloce.build.builder import Builder
 from teloce.compiler.compiler import compile_file
-
 
 ROOT = Path(__file__).parents[2]
 
@@ -44,7 +43,7 @@ def test_examples_compile_and_build():
                 generated = workspace / ".test-dist" / copied.relative_to(workspace).with_suffix(".js")
                 generated.parent.mkdir(parents=True, exist_ok=True)
                 generated.write_text(result["code"], encoding="utf-8")
-                checked = subprocess.run(["node", "--check", str(generated)], capture_output=True, text=True)
+                checked = subprocess.run(["node", "--check", str(generated)], capture_output=True, text=True, check=False)
                 assert checked.returncode == 0, (vel_file, checked.stderr)
 
             # A copied example may contain a generated manifest from a local
@@ -69,5 +68,5 @@ def test_bundled_runtime_javascript_is_syntax_valid():
     runtime_files = sorted(runtime_dir.glob("*.js"))
     assert runtime_files
     for runtime_file in runtime_files:
-        checked = subprocess.run(["node", "--check", str(runtime_file)], capture_output=True, text=True)
+        checked = subprocess.run(["node", "--check", str(runtime_file)], capture_output=True, text=True, check=False)
         assert checked.returncode == 0, (runtime_file, checked.stderr)

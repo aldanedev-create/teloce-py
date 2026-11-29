@@ -15,7 +15,7 @@ from wsgiref.simple_server import WSGIRequestHandler, make_server
 
 import pytest
 
-from teloce.bridge import ActionError, ActionRegistry, Bridge, ChannelHub, allow_all
+from teloce.bridge import ActionError, ActionRegistry, Bridge, ChannelHub
 
 NODE = shutil.which("node")
 NETWORK_JS = (Path(__file__).resolve().parents[2] / "src" / "teloce" / "runtime" / "network.js").as_posix()
@@ -26,7 +26,7 @@ pytestmark = pytest.mark.skipif(NODE is None, reason="node is required")
 def run_node(script: str, tmp_path: Path, timeout: int = 40):
     path = tmp_path / "scenario.mjs"
     path.write_text(f"import * as net from {json.dumps('file://' + NETWORK_JS)};\n{script}", encoding="utf-8")
-    result = subprocess.run([NODE, str(path)], capture_output=True, text=True, timeout=timeout)
+    result = subprocess.run([NODE, str(path)], capture_output=True, text=True, timeout=timeout, check=False)
     assert result.returncode == 0, result.stderr[-2000:]
     return json.loads(result.stdout.strip().splitlines()[-1])
 
@@ -85,7 +85,7 @@ def http_server():
 
 
 def test_action_client_against_a_real_server(http_server, tmp_path):
-    base, counter = http_server
+    base, _counter = http_server
     out = run_node(f"""
 const action = new net.ActionClient({{ baseURL: {json.dumps(base)}, actionPath: '/_teloce/actions' }});
 const r = {{}};
@@ -166,7 +166,7 @@ def ws_server():
 
 
 def test_socket_client_against_a_real_asgi_server(ws_server, tmp_path):
-    url, hub, loop = ws_server
+    url, _hub, _loop = ws_server
     out = run_node(f"""
 const opts = {{ url: {json.dumps(url)}, reconnect: {{ enabled: false }} }};
 const a = new net.SocketClient({{ ...opts, heartbeat: {{ enabled: true, interval: 60, timeout: 250 }} }});

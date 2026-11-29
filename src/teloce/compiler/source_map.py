@@ -4,14 +4,14 @@ Source map generator.
 Generates source maps to map generated JavaScript back to the original source.
 """
 
-from difflib import SequenceMatcher
-from typing import List, Optional, Dict, Any
-from functools import lru_cache
-import re
 import json
+import re
+from difflib import SequenceMatcher
+from functools import lru_cache
+from typing import Any
 
 
-def script_line_hints(generated_code: str, source_content: Optional[str]) -> Dict[int, tuple]:
+def script_line_hints(generated_code: str, source_content: str | None) -> dict[int, tuple]:
     """Map each generated line to the source line it was copied from.
 
     A component's script is emitted with extra indentation, helper imports are
@@ -35,8 +35,8 @@ def script_line_hints(generated_code: str, source_content: Optional[str]) -> Dic
     source_lines = [line.strip() for line in source_content.split("\n")]
     generated_lines = [line.strip() for line in generated_code.split("\n")]
     matcher = SequenceMatcher(None, source_lines, generated_lines, autojunk=False)
-    hints: Dict[int, tuple] = {}
-    candidates: List[int] = []
+    hints: dict[int, tuple] = {}
+    candidates: list[int] = []
     last_source = 0
     for tag, first_source, last_source_end, first_generated, last_generated in matcher.get_opcodes():
         if tag == "equal":
@@ -81,8 +81,8 @@ def script_line_hints(generated_code: str, source_content: Optional[str]) -> Dic
     return hints
 
 
-def _build_unique_map(lines: List[str]) -> tuple[Dict[str, int], set]:
-    unique: Dict[str, int] = {}
+def _build_unique_map(lines: list[str]) -> tuple[dict[str, int], set]:
+    unique: dict[str, int] = {}
     ambiguous: set = set()
     for index, text in enumerate(lines):
         if not text:
@@ -120,7 +120,7 @@ def _strip_inline_generics(line: str) -> str:
     m = search(line)
     if m is None:
         return line
-    pieces: List[str] = []
+    pieces: list[str] = []
     copied = 0
     pos = 0
     next_angle = _ANGLE_RE.search
@@ -160,18 +160,18 @@ class SourceMapGenerator:
     """
     
     def __init__(self):
-        self.mappings: List[str] = []
-        self.sources: List[str] = []
-        self.sources_content: List[str] = []
-        self.names: List[str] = []
+        self.mappings: list[str] = []
+        self.sources: list[str] = []
+        self.sources_content: list[str] = []
+        self.names: list[str] = []
     
     def generate(
         self,
         generated_code: str,
         source_filename: str,
-        source_content: Optional[str] = None,
-        line_hints: Optional[Dict[int, tuple[int, int]]] = None,
-    ) -> Dict[str, Any]:
+        source_content: str | None = None,
+        line_hints: dict[int, tuple[int, int]] | None = None,
+    ) -> dict[str, Any]:
         """Generate a valid line-level source map.
 
         The compiler does not currently retain token-to-token mappings, but a
@@ -234,7 +234,7 @@ class SourceMapGenerator:
         """Convert the source map to JSON."""
         return json.dumps(self.to_dict(), indent=2)
     
-    def to_dict(self) -> Dict[str, Any]:
+    def to_dict(self) -> dict[str, Any]:
         """Convert the source map to a dictionary."""
         return {
             "version": 3,

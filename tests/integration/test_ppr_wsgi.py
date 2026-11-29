@@ -185,6 +185,6 @@ def test_hard_error_releases_the_loop_thread(tmp_path):
         renderer, "ui/App.html", {"title": "Home"}, defer={"feed": lambda _: {"feed": object()}}
     )
     assert b"Loading" in next(body)
-    with pytest.raises(Exception):
+    with pytest.raises((ValueError, TypeError)):
         next(body)
     assert THREAD_NAME not in [thread.name for thread in threading.enumerate()]

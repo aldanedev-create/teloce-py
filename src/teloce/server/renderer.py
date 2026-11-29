@@ -2,21 +2,21 @@
 
 from __future__ import annotations
 
-import html
 import asyncio
+import html
 import inspect
 import json
 import math
 import time
-from dataclasses import dataclass
 from collections import OrderedDict
 from collections.abc import Mapping
+from dataclasses import dataclass
 from pathlib import Path
 from urllib.parse import urlsplit
 
 from teloce.ast.elements import VOID_ELEMENTS
-from teloce.server.expressions import UNDEFINED, evaluate, string, truthy
 from teloce.server.document import build_stream_document
+from teloce.server.expressions import UNDEFINED, evaluate, string, truthy
 
 # Version 1 has no deferred boundaries; version 2 adds the `defer` op.
 PROGRAM_VERSIONS = (1, 2)
@@ -43,9 +43,9 @@ class SSRRequest:
     scheme: str = "http"
     host: str = "localhost"
     path: str = "/"
-    query: Mapping[str, object] = None
-    headers: Mapping[str, object] = None
-    cookies: Mapping[str, object] = None
+    query: Mapping[str, object] | None = None
+    headers: Mapping[str, object] | None = None
+    cookies: Mapping[str, object] | None = None
     csp_nonce: str | None = None
 
     def scope(self):
@@ -736,7 +736,7 @@ class Renderer:
                 await finished.put((identifier, data, None))
             except asyncio.CancelledError:
                 raise
-            except (Exception, asyncio.TimeoutError) as error:
+            except Exception as error:  # noqa: BLE001 - a loader failure is an #error fragment
                 await finished.put((identifier, None, error))
             finally:
                 semaphore.release()

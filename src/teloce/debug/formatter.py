@@ -4,10 +4,10 @@ Error formatter - formats errors for human-readable output.
 Provides colorful, formatted error messages for the CLI.
 """
 
-from typing import Optional, List, Dict, Any
 import sys
+from typing import Any
 
-from teloce.debug.errors import TeloceError, ErrorCode
+from teloce.debug.errors import ErrorCode, TeloceError
 
 
 class ErrorFormatter:
@@ -88,7 +88,7 @@ class ErrorFormatter:
         
         return '\n'.join(lines)
     
-    def format_multiple(self, errors: List[TeloceError], 
+    def format_multiple(self, errors: list[TeloceError], 
                         title: str = "Errors") -> str:
         """
         Format multiple errors.
@@ -118,8 +118,8 @@ class ErrorFormatter:
         
         return '\n'.join(lines)
     
-    def format_diagnostics(self, errors: List[TeloceError],
-                           warnings: List[TeloceError]) -> str:
+    def format_diagnostics(self, errors: list[TeloceError],
+                           warnings: list[TeloceError]) -> str:
         """
         Format diagnostics with both errors and warnings.
         
@@ -147,7 +147,7 @@ class ErrorFormatter:
         
         return '\n'.join(lines)
     
-    def format_compiler_output(self, result: Dict[str, Any]) -> str:
+    def format_compiler_output(self, result: dict[str, Any]) -> str:
         """
         Format compiler output.
         

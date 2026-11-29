@@ -3,8 +3,6 @@ import random
 import re
 from pathlib import Path
 
-import pytest
-
 from teloce.javascript.parser import (
     JavaScriptLexer,
     JavaScriptSyntaxError,
@@ -46,7 +44,7 @@ def test_repo_corpus_matches():
 
 
 _PIECES = [
-    "a", "foo", "_x", "$y", "return", "typeof", "in", "of", "x1", "é", "日本", "𝒳",
+    "a", "foo", "_x", "$y", "return", "typeof", "in", "of", "x1", "é", "日本", "𝒳",  # noqa: RUF001 - unicode identifier fixture, not a typo
     "0", "12", "3.14", ".5", "1e+5", "0x1F", "0b101", "1_000", "10n", "1..toString", "²",
     "+", "-", "*", "/", "%", "=", "==", "===", "!==", "!=", "<", ">", "<=", ">=", ">>", ">>>", ">>>=",
     "&&", "||", "??", "?.", "?", ":", ";", ",", ".", "...", "=>", "++", "--", "**", "**=", "/=", "+=",
@@ -66,7 +64,7 @@ def test_fuzz_matches():
 
 def test_fuzz_random_characters():
     rng = random.Random(99)
-    pool = list("abcXYZ019_$ \n\r\t'\"`/\\*+-=<>!?&|.,;:(){}[]#@~^%é日") + ["\u00a0", "²"]
+    pool = [*"abcXYZ019_$ \n\r\t'\"`/\\*+-=<>!?&|.,;:(){}[]#@~^%é日", "\u00a0", "²"]
     for _ in range(20000):
         source = "".join(rng.choice(pool) for _ in range(rng.randint(1, 40)))
         _assert_same(source)

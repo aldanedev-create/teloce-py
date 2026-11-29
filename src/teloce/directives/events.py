@@ -2,9 +2,10 @@
 Event directive (@click, @submit, @input, etc.).
 """
 
-from typing import Optional, List
 import re
-from teloce.directives.base import Directive, DirectiveType, DirectiveContext
+from typing import ClassVar
+
+from teloce.directives.base import Directive, DirectiveContext, DirectiveType
 
 
 class EventDirective(Directive):
@@ -15,7 +16,7 @@ class EventDirective(Directive):
     """
     
     # Supported events
-    EVENTS = {
+    EVENTS: ClassVar[set[str]] = {
         'click', 'submit', 'input', 'change', 'keyup', 'keydown',
         'focus', 'blur', 'mouseenter', 'mouseleave', 'mouseover',
         'mouseout', 'mousedown', 'mouseup', 'scroll', 'resize',
@@ -30,7 +31,7 @@ class EventDirective(Directive):
             description='Event binding directive'
         )
     
-    def validate(self, value: str, context: DirectiveContext) -> List[str]:
+    def validate(self, value: str, context: DirectiveContext) -> list[str]:
         """Validate the event handler."""
         errors = []
         

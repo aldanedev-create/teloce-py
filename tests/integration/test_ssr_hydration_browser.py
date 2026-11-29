@@ -1,12 +1,11 @@
 """Real-browser hydration, runtime reports, and signal state seeding."""
 
-import json
 
 import pytest
 
 from teloce.build import Builder
-from teloce.server import Renderer
 from teloce.cli.server import start_dev_server
+from teloce.server import Renderer
 
 pytest.importorskip("playwright.sync_api")
 

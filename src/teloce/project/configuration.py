@@ -4,10 +4,10 @@ Project configuration - manages project configuration.
 Loads and manages configuration settings for the project.
 """
 
-from typing import Dict, Any, Optional, List
-from pathlib import Path
 import json
 from copy import deepcopy
+from pathlib import Path
+from typing import Any, cast
 
 
 class ProjectConfiguration:
@@ -16,8 +16,8 @@ class ProjectConfiguration:
     """
     
     def __init__(self):
-        self.config: Dict[str, Any] = {}
-        self.config_file: Optional[Path] = None
+        self.config: dict[str, Any] = {}
+        self.config_file: Path | None = None
         self._defaults = {
             'compiler': {
                 'source_maps': True,
@@ -76,7 +76,7 @@ class ProjectConfiguration:
             },
         }
     
-    def load(self, config_file: str | Path = None) -> Dict[str, Any]:
+    def load(self, config_file: str | Path | None = None) -> dict[str, Any]:
         """
         Load configuration from a file.
         
@@ -100,11 +100,11 @@ class ProjectConfiguration:
             # Merge with defaults
             self.config = self._merge_configs(self._defaults, loaded_config)
             return self.config
-        except Exception:
+        except (OSError, ValueError, TypeError):
             self.config = deepcopy(self._defaults)
             return self.config
     
-    def save(self, config_file: str | Path = None) -> bool:
+    def save(self, config_file: str | Path | None = None) -> bool:
         """
         Save configuration to a file.
         
@@ -124,13 +124,13 @@ class ProjectConfiguration:
             with open(self.config_file, 'w') as f:
                 json.dump(self.config, f, indent=2)
             return True
-        except Exception:
+        except (OSError, TypeError):
             return False
     
-    def get(self, key: str, default: Any = None) -> Any:
+    def get(self, key: str, default: Any | None = None) -> Any:
         """Get a configuration value."""
         keys = key.split('.')
-        value = self.config
+        value: Any = self.config
         
         for k in keys:
             if isinstance(value, dict):
@@ -152,7 +152,7 @@ class ProjectConfiguration:
         
         target[keys[-1]] = value
     
-    def _merge_configs(self, defaults: Dict[str, Any], override: Dict[str, Any]) -> Dict[str, Any]:
+    def _merge_configs(self, defaults: dict[str, Any], override: dict[str, Any]) -> dict[str, Any]:
         """Merge two configurations."""
         result = deepcopy(defaults)
         
@@ -164,14 +164,14 @@ class ProjectConfiguration:
         
         return result
     
-    def get_compiler_config(self) -> Dict[str, Any]:
+    def get_compiler_config(self) -> dict[str, Any]:
         """Get compiler configuration."""
-        return self.get('compiler', {})
+        return cast(dict[str, Any], self.get('compiler', {}))
     
-    def get_build_config(self) -> Dict[str, Any]:
+    def get_build_config(self) -> dict[str, Any]:
         """Get build configuration."""
-        return self.get('build', {})
+        return cast(dict[str, Any], self.get('build', {}))
     
-    def get_server_config(self) -> Dict[str, Any]:
+    def get_server_config(self) -> dict[str, Any]:
         """Get server configuration."""
-        return self.get('server', {})
+        return cast(dict[str, Any], self.get('server', {}))

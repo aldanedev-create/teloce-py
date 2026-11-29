@@ -92,10 +92,9 @@ class _Driver:
                 )
             # Close the response generator while the loop is still alive so its
             # cleanup (and any loader cancellation) really runs.
-            try:
+            import contextlib
+            with contextlib.suppress(Exception):
                 self._loop.run_until_complete(self._agen.aclose())
-            except Exception:
-                pass
             self._loop.run_until_complete(self._loop.shutdown_asyncgens())
             self._loop.close()
 
@@ -187,10 +186,9 @@ class WSGIStream:
             self._driver.close()
 
     def __del__(self):  # pragma: no cover - interpreter shutdown safety net
-        try:
+        import contextlib
+        with contextlib.suppress(Exception):
             self.close()
-        except Exception:
-            pass
 
 
 def stream_wsgi(renderer: Renderer, entry, context=None, **options) -> WSGIStream:
@@ -209,7 +207,7 @@ def _run_blocking(coro):
     def target():
         try:
             box["value"] = asyncio.run(coro)
-        except BaseException as error:  # pragma: no cover - re-raised below
+        except BaseException as error:  # noqa: BLE001  # pragma: no cover - re-raised below
             box["error"] = error
 
     thread = threading.Thread(target=target, name=THREAD_NAME, daemon=True)

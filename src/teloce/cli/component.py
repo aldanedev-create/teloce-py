@@ -10,8 +10,8 @@ from pathlib import Path
 from typing import Any
 
 from teloce.cli.compile import _print_diagnostics
-from teloce.compiler.compiler import compile_file
 from teloce.cli.server import start_dev_server
+from teloce.compiler.compiler import compile_file
 
 
 def _compile(path: Path, args: Any) -> tuple[int, dict[str, Any] | None]:
@@ -83,6 +83,7 @@ def component_command(args: Any) -> int:
     code, result = _compile(path, args)
     if code:
         return code
+    assert result is not None  # _compile returns a result on success
     command = args.component_command
     if command == "check":
         print(f"OK {path}: template, script, and style compiled")

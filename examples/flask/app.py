@@ -1,7 +1,9 @@
 """A real Flask host for the compiled Teloce frontend."""
 
 from pathlib import Path
+
 from flask import Flask, jsonify, render_template
+
 from teloce.build import build_project
 
 PROJECT_ROOT = Path(__file__).resolve().parent

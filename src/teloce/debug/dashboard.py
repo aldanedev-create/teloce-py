@@ -18,7 +18,6 @@ from urllib.parse import urlsplit
 from teloce.compiler import compile_file
 from teloce.version import __version__
 
-
 INDEX_HTML = r"""<!doctype html>
 <html lang="en">
 <head>
@@ -100,7 +99,7 @@ class DebuggerDashboard:
                 self.end_headers()
                 self.wfile.write(body)
 
-            def do_GET(self) -> None:  # noqa: N802
+            def do_GET(self) -> None:
                 route = urlsplit(self.path).path
                 if route == "/":
                     self._send(INDEX_HTML, "text/html")

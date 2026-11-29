@@ -5,9 +5,8 @@ Defines the core directive interfaces and base implementations.
 """
 
 from dataclasses import dataclass, field
-from typing import Optional, Dict, Any, List, Callable, Union
 from enum import Enum, auto
-import re
+from typing import Any
 
 
 class DirectiveType(Enum):
@@ -30,11 +29,11 @@ class DirectiveContext:
     line: int = 0
     column: int = 0
     component_name: str = ""
-    component_data: Dict[str, Any] = field(default_factory=dict)
-    component_methods: Dict[str, str] = field(default_factory=dict)
-    component_computed: Dict[str, str] = field(default_factory=dict)
-    imports: List[str] = field(default_factory=list)
-    options: Dict[str, Any] = field(default_factory=dict)
+    component_data: dict[str, Any] = field(default_factory=dict)
+    component_methods: dict[str, str] = field(default_factory=dict)
+    component_computed: dict[str, str] = field(default_factory=dict)
+    imports: list[str] = field(default_factory=list)
+    options: dict[str, Any] = field(default_factory=dict)
     
     def get_option(self, key: str, default: Any = None) -> Any:
         """Get an option value."""
@@ -64,7 +63,7 @@ class Directive:
         """
         return value
     
-    def validate(self, value: str, context: DirectiveContext) -> List[str]:
+    def validate(self, value: str, context: DirectiveContext) -> list[str]:
         """
         Validate the directive value.
         
@@ -97,17 +96,17 @@ class DirectiveHandler:
     """
     
     def __init__(self):
-        self.directives: Dict[str, Directive] = {}
+        self.directives: dict[str, Directive] = {}
     
     def register(self, directive: Directive):
         """Register a directive."""
         self.directives[directive.name] = directive
     
-    def get(self, name: str) -> Optional[Directive]:
+    def get(self, name: str) -> Directive | None:
         """Get a directive by name."""
         return self.directives.get(name)
     
-    def process(self, name: str, value: str, context: DirectiveContext) -> Optional[str]:
+    def process(self, name: str, value: str, context: DirectiveContext) -> str | None:
         """
         Process a directive.
         

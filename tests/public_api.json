@@ -1,0 +1,855 @@
+{
+  "teloce": [
+    "DataShapeError",
+    "__version__",
+    "compile",
+    "compile_file",
+    "compile_project",
+    "frontend_json",
+    "render_ssr",
+    "render_static",
+    "render_static_component",
+    "to_frontend_data",
+    "to_jinax_template"
+  ],
+  "teloce.__main__": [],
+  "teloce.adapters": [
+    "asgi",
+    "wsgi"
+  ],
+  "teloce.adapters.asgi": [
+    "PPRResponse",
+    "stream_response",
+    "wait_for_all"
+  ],
+  "teloce.adapters.wsgi": [
+    "WSGIStream",
+    "render_all",
+    "stream_wsgi"
+  ],
+  "teloce.ai": [
+    "BACKENDS",
+    "DOCS_DIR",
+    "write_ai_files"
+  ],
+  "teloce.ast": [
+    "ASTNode",
+    "ASTPrinter",
+    "ASTTransformer",
+    "ASTVisitor",
+    "AttributeNode",
+    "BinaryNode",
+    "BindingNode",
+    "CallNode",
+    "CommentNode",
+    "ComponentNode",
+    "ComponentProp",
+    "ComponentReference",
+    "ComponentSlot",
+    "ContainerElement",
+    "DoctypeNode",
+    "ElementFactory",
+    "ElementNode",
+    "ElseNode",
+    "EventNode",
+    "ExpressionNode",
+    "ForNode",
+    "FragmentNode",
+    "IdentifierNode",
+    "IfNode",
+    "InterpolationNode",
+    "LiteralNode",
+    "MemberNode",
+    "NodeType",
+    "SlotNode",
+    "TextNode",
+    "UnaryNode",
+    "VoidElement"
+  ],
+  "teloce.ast.components": [
+    "ComponentProp",
+    "ComponentReference",
+    "ComponentSlot"
+  ],
+  "teloce.ast.elements": [
+    "ContainerElement",
+    "ElementFactory",
+    "VoidElement"
+  ],
+  "teloce.ast.expressions": [
+    "ArrayNode",
+    "BinaryNode",
+    "CallNode",
+    "ExpressionNode",
+    "ExpressionType",
+    "IdentifierNode",
+    "LiteralNode",
+    "MemberNode",
+    "ObjectNode",
+    "UnaryNode"
+  ],
+  "teloce.ast.nodes": [
+    "ASTNode",
+    "AttributeNode",
+    "BindingNode",
+    "CommentNode",
+    "ComponentNode",
+    "DoctypeNode",
+    "ElementNode",
+    "ElseNode",
+    "EventNode",
+    "ForNode",
+    "FragmentNode",
+    "IfNode",
+    "InterpolationNode",
+    "NodeType",
+    "SlotNode",
+    "TextNode",
+    "TransitionDirectiveNode"
+  ],
+  "teloce.ast.visitors": [
+    "ASTPrinter",
+    "ASTTransformer",
+    "ASTVisitor"
+  ],
+  "teloce.bridge": [
+    "ACTION_HEADER",
+    "ActionContext",
+    "ActionError",
+    "ActionRegistry",
+    "ActionRequest",
+    "ActionResponse",
+    "Bridge",
+    "ChannelHub",
+    "Connection",
+    "DEFAULT_PREFIX",
+    "allow_all",
+    "deny_all",
+    "dumps"
+  ],
+  "teloce.bridge.actions": [
+    "ACTION_HEADER",
+    "ActionContext",
+    "ActionError",
+    "ActionRegistry",
+    "ActionRequest",
+    "ActionResponse",
+    "DEFAULT_PREFIX",
+    "dumps"
+  ],
+  "teloce.bridge.channels": [
+    "ChannelHub",
+    "Connection",
+    "allow_all",
+    "deny_all"
+  ],
+  "teloce.build": [
+    "AssetManager",
+    "Builder",
+    "BundleError",
+    "EsbuildBundler",
+    "EsbuildUnavailable",
+    "FileWriter",
+    "ManifestGenerator",
+    "MinifyJSBundler",
+    "ModuleBundler",
+    "TeloceMinifyJSAdapter",
+    "build_project"
+  ],
+  "teloce.build.assets": [
+    "AssetManager"
+  ],
+  "teloce.build.builder": [
+    "Builder"
+  ],
+  "teloce.build.bundler": [
+    "BundleError",
+    "ModuleBundler"
+  ],
+  "teloce.build.esbuild": [
+    "EsbuildBundler",
+    "EsbuildUnavailable"
+  ],
+  "teloce.build.manifest": [
+    "ManifestGenerator"
+  ],
+  "teloce.build.memory": [
+    "MemoryBuild",
+    "build_in_memory"
+  ],
+  "teloce.build.minifyjs": [
+    "MinifyJSBundler",
+    "TeloceMinifyJSAdapter",
+    "rewrite_module_paths"
+  ],
+  "teloce.build.writer": [
+    "FileWriter"
+  ],
+  "teloce.cli": [
+    "build_command",
+    "create_command",
+    "debug_command",
+    "dev_command",
+    "doctor_command",
+    "lint_command",
+    "main",
+    "watch_command"
+  ],
+  "teloce.cli.ai_docs": [
+    "ai_docs_command",
+    "detect_backend"
+  ],
+  "teloce.cli.benchmark": [
+    "benchmark_command",
+    "benchmark_project"
+  ],
+  "teloce.cli.build": [
+    "build_command"
+  ],
+  "teloce.cli.compile": [
+    "compile_command"
+  ],
+  "teloce.cli.component": [
+    "component_command"
+  ],
+  "teloce.cli.create": [
+    "create_basic_template",
+    "create_command",
+    "create_django_template",
+    "create_fastapi_template",
+    "create_flask_template",
+    "create_flaxon_template",
+    "create_package_json",
+    "create_teloce_config"
+  ],
+  "teloce.cli.debug": [
+    "debug_command"
+  ],
+  "teloce.cli.dev": [
+    "dev_command"
+  ],
+  "teloce.cli.doctor": [
+    "doctor_command"
+  ],
+  "teloce.cli.lint": [
+    "apply_lint_fixes",
+    "lint_command",
+    "lint_file"
+  ],
+  "teloce.cli.main": [
+    "main"
+  ],
+  "teloce.cli.prerender": [
+    "prerender_command"
+  ],
+  "teloce.cli.server": [
+    "TeloceDevServer",
+    "start_dev_server"
+  ],
+  "teloce.cli.typecheck": [
+    "typecheck_command"
+  ],
+  "teloce.cli.watch": [
+    "watch_command"
+  ],
+  "teloce.compiler": [
+    "Diagnostic",
+    "DiagnosticLevel",
+    "Diagnostics",
+    "Generator",
+    "Lexer",
+    "Optimizer",
+    "Parser",
+    "SourceMapGenerator",
+    "Token",
+    "TokenType",
+    "Transformer",
+    "compile",
+    "compile_file",
+    "compile_project"
+  ],
+  "teloce.compiler.compiler": [
+    "Compiler",
+    "compile",
+    "compile_file",
+    "compile_project"
+  ],
+  "teloce.compiler.diagnostics": [
+    "Diagnostic",
+    "DiagnosticLevel",
+    "Diagnostics"
+  ],
+  "teloce.compiler.generator": [
+    "Generator",
+    "is_called"
+  ],
+  "teloce.compiler.lexer": [
+    "Lexer",
+    "Token",
+    "TokenType"
+  ],
+  "teloce.compiler.minifier": [
+    "minify_css",
+    "minify_js"
+  ],
+  "teloce.compiler.optimizer": [
+    "Optimizer"
+  ],
+  "teloce.compiler.parser": [
+    "Parser"
+  ],
+  "teloce.compiler.runtime_imports": [
+    "rewrite_teloce_imports",
+    "unknown_teloce_imports"
+  ],
+  "teloce.compiler.source_map": [
+    "SourceMapGenerator",
+    "script_line_hints"
+  ],
+  "teloce.compiler.transformer": [
+    "Transformer"
+  ],
+  "teloce.components": [
+    "ComponentImporter",
+    "ComponentRegistry",
+    "ComponentResolver",
+    "DependencyGraph"
+  ],
+  "teloce.components.dependency_graph": [
+    "DependencyGraph"
+  ],
+  "teloce.components.imports": [
+    "ComponentImporter"
+  ],
+  "teloce.components.registry": [
+    "ComponentEntry",
+    "ComponentRegistry"
+  ],
+  "teloce.components.resolver": [
+    "ComponentResolver"
+  ],
+  "teloce.css": [
+    "CSSAtRule",
+    "CSSGenerator",
+    "CSSParser",
+    "CSSRule",
+    "CSSScoper",
+    "CSSStylesheet",
+    "HashGenerator"
+  ],
+  "teloce.css.generator": [
+    "CSSGenerator"
+  ],
+  "teloce.css.hashing": [
+    "HashGenerator"
+  ],
+  "teloce.css.modules": [
+    "CSSModules"
+  ],
+  "teloce.css.parser": [
+    "CSSAtRule",
+    "CSSDeclaration",
+    "CSSParser",
+    "CSSRule",
+    "CSSStylesheet"
+  ],
+  "teloce.css.scoped": [
+    "CSSScoper"
+  ],
+  "teloce.data": [
+    "DataShapeError",
+    "frontend_json",
+    "to_frontend_data"
+  ],
+  "teloce.debug": [
+    "ErrorCode",
+    "ErrorFormatter",
+    "ErrorHandler",
+    "Suggestion",
+    "SuggestionEngine",
+    "TeloceError"
+  ],
+  "teloce.debug.dashboard": [
+    "DebuggerDashboard"
+  ],
+  "teloce.debug.errors": [
+    "ErrorCode",
+    "ErrorHandler",
+    "TeloceError"
+  ],
+  "teloce.debug.formatter": [
+    "ErrorFormatter"
+  ],
+  "teloce.debug.suggestions": [
+    "Suggestion",
+    "SuggestionEngine"
+  ],
+  "teloce.directives": [
+    "BindDirective",
+    "Directive",
+    "DirectiveContext",
+    "DirectiveHandler",
+    "DirectiveRegistry",
+    "EventDirective",
+    "ForDirective",
+    "IfDirective",
+    "ModelDirective",
+    "ShowDirective"
+  ],
+  "teloce.directives.advanced": [
+    "AnnotationDirective",
+    "LiveDirective",
+    "MemoDirective",
+    "MetadataDirective",
+    "PollDirective",
+    "ScrollyDirective",
+    "StepDirective",
+    "UseDirective",
+    "VirtualForDirective"
+  ],
+  "teloce.directives.base": [
+    "Directive",
+    "DirectiveContext",
+    "DirectiveHandler",
+    "DirectiveType"
+  ],
+  "teloce.directives.bind": [
+    "BindDirective",
+    "ClassBindDirective",
+    "StyleBindDirective"
+  ],
+  "teloce.directives.events": [
+    "BlurDirective",
+    "ChangeDirective",
+    "ClickDirective",
+    "EventDirective",
+    "FocusDirective",
+    "InputDirective",
+    "KeydownDirective",
+    "KeyupDirective",
+    "SubmitDirective"
+  ],
+  "teloce.directives.for_": [
+    "ForDirective"
+  ],
+  "teloce.directives.if_": [
+    "ElseDirective",
+    "ElseIfDirective",
+    "IfDirective"
+  ],
+  "teloce.directives.model": [
+    "ModelDirective"
+  ],
+  "teloce.directives.registry": [
+    "DirectiveRegistry"
+  ],
+  "teloce.directives.show": [
+    "HideDirective",
+    "ShowDirective"
+  ],
+  "teloce.expressions": [
+    "ArrayNode",
+    "AssignmentNode",
+    "BinaryNode",
+    "CallNode",
+    "ExpressionGenerator",
+    "ExpressionLexer",
+    "ExpressionNode",
+    "ExpressionParser",
+    "IdentifierNode",
+    "LiteralNode",
+    "MemberNode",
+    "ObjectNode",
+    "TernaryNode",
+    "Token",
+    "TokenType",
+    "UnaryNode"
+  ],
+  "teloce.expressions.ast": [
+    "ArrayNode",
+    "AssignmentNode",
+    "BinaryNode",
+    "CallNode",
+    "ExpressionNode",
+    "IdentifierNode",
+    "LiteralNode",
+    "MemberNode",
+    "ObjectNode",
+    "TernaryNode",
+    "UnaryNode"
+  ],
+  "teloce.expressions.generator": [
+    "ExpressionGenerator"
+  ],
+  "teloce.expressions.lexer": [
+    "ExpressionLexer",
+    "Token",
+    "TokenType"
+  ],
+  "teloce.expressions.parser": [
+    "ExpressionParser"
+  ],
+  "teloce.filters": [
+    "ArrayFilters",
+    "DateFilters",
+    "Filter",
+    "FilterRegistry",
+    "NumberFilters",
+    "ObjectFilters",
+    "StringFilters"
+  ],
+  "teloce.filters.arrays": [
+    "ArrayFilters"
+  ],
+  "teloce.filters.dates": [
+    "DateFilters"
+  ],
+  "teloce.filters.numbers": [
+    "NumberFilters"
+  ],
+  "teloce.filters.objects": [
+    "ObjectFilters"
+  ],
+  "teloce.filters.registry": [
+    "Filter",
+    "FilterRegistry"
+  ],
+  "teloce.filters.strings": [
+    "StringFilters"
+  ],
+  "teloce.javascript": [
+    "DOMGenerator",
+    "ExportGenerator",
+    "HelperGenerator",
+    "ImportGenerator",
+    "JSNode",
+    "JSProgram",
+    "JSToken",
+    "JavaScriptGenerator",
+    "JavaScriptLanguageParser",
+    "JavaScriptLexer",
+    "JavaScriptParser",
+    "JavaScriptSyntaxError",
+    "ModuleGenerator",
+    "TREE_SITTER_AVAILABLE",
+    "TreeSitterProgram",
+    "TreeSitterUnavailable",
+    "default_export_object_source",
+    "parse_javascript",
+    "parse_javascript_language",
+    "parse_tree",
+    "parse_valid_tree",
+    "tokenize_javascript",
+    "tree_sitter_available"
+  ],
+  "teloce.javascript.dom": [
+    "DOMGenerator"
+  ],
+  "teloce.javascript.exports": [
+    "ExportGenerator"
+  ],
+  "teloce.javascript.generator": [
+    "JavaScriptGenerator"
+  ],
+  "teloce.javascript.helpers": [
+    "HelperGenerator"
+  ],
+  "teloce.javascript.imports": [
+    "ImportGenerator",
+    "ImportStatement"
+  ],
+  "teloce.javascript.module": [
+    "ModuleGenerator"
+  ],
+  "teloce.javascript.parser": [
+    "JSNode",
+    "JSProgram",
+    "JSToken",
+    "JavaScriptLanguageParser",
+    "JavaScriptLexer",
+    "JavaScriptParser",
+    "JavaScriptSyntaxError",
+    "LegacyJavaScriptLexer",
+    "find_balanced_end",
+    "parse_javascript",
+    "parse_javascript_language",
+    "parse_javascript_top_level",
+    "tokenize_javascript"
+  ],
+  "teloce.javascript.tree_sitter_backend": [
+    "TreeSitterProgram",
+    "TreeSitterUnavailable",
+    "default_export_object_source",
+    "is_available",
+    "parse_as_teloce_program",
+    "parse_shallow_teloce_program",
+    "parse_tree",
+    "parse_valid_tree",
+    "to_shallow_program",
+    "to_teloce_program",
+    "validate_tree"
+  ],
+  "teloce.javascript.ts_transpile": [
+    "TSUnsupported",
+    "compile_ts_tree",
+    "rewrite_ts_specifiers",
+    "transpile"
+  ],
+  "teloce.plugins": [
+    "DirectivePlugin",
+    "FilterPlugin",
+    "Hook",
+    "HookPlugin",
+    "Plugin",
+    "PluginAPI",
+    "PluginRegistry"
+  ],
+  "teloce.plugins.api": [
+    "Plugin",
+    "PluginAPI"
+  ],
+  "teloce.plugins.builtin": [
+    "emit_plugins",
+    "normalize_plugins",
+    "placeholder_icon"
+  ],
+  "teloce.plugins.directives": [
+    "DirectivePlugin"
+  ],
+  "teloce.plugins.filters": [
+    "FilterPlugin"
+  ],
+  "teloce.plugins.hooks": [
+    "Hook",
+    "HookManager",
+    "HookPlugin"
+  ],
+  "teloce.plugins.pwa_server": [
+    "PwaFiles",
+    "PwaResponse"
+  ],
+  "teloce.plugins.registry": [
+    "PluginRegistry"
+  ],
+  "teloce.project": [
+    "ProjectConfiguration",
+    "ProjectDiscovery",
+    "ProjectPaths",
+    "ProjectScanner"
+  ],
+  "teloce.project.configuration": [
+    "ProjectConfiguration"
+  ],
+  "teloce.project.discovery": [
+    "ProjectDiscovery"
+  ],
+  "teloce.project.extensions": [
+    "normalize_source_extensions",
+    "source_extension_pattern"
+  ],
+  "teloce.project.paths": [
+    "ProjectPaths"
+  ],
+  "teloce.project.scanner": [
+    "ProjectScanner"
+  ],
+  "teloce.router": [
+    "RouterCompiler",
+    "RouterGenerator",
+    "generate_router",
+    "generate_spa_router"
+  ],
+  "teloce.router.compiler": [
+    "Route",
+    "RouterCompiler",
+    "RouterConfig"
+  ],
+  "teloce.router.facade": [
+    "generate_router",
+    "generate_spa_router"
+  ],
+  "teloce.router.generator": [
+    "RouterGenerator"
+  ],
+  "teloce.runtime": [
+    "RUNTIME_DIR",
+    "STANDALONE_RUNTIME"
+  ],
+  "teloce.server": [
+    "RenderResult",
+    "Renderer",
+    "SSRCompileError",
+    "SSRRenderError",
+    "SSRRequest",
+    "compile_program",
+    "props_json",
+    "public_data"
+  ],
+  "teloce.server.compiler": [
+    "SSRCompileError",
+    "compile_program",
+    "mentions_request"
+  ],
+  "teloce.server.document": [
+    "build_document",
+    "build_stream_document",
+    "collect_styles",
+    "csp_attribute",
+    "css_links",
+    "hydrate_script",
+    "ppr_bootstrap_script",
+    "result_css_key"
+  ],
+  "teloce.server.expressions": [
+    "compile_expression",
+    "evaluate",
+    "loose_equal",
+    "number",
+    "primitive",
+    "property_value",
+    "strict_equal",
+    "string",
+    "truthy"
+  ],
+  "teloce.server.freshness": [
+    "cache_control",
+    "etag",
+    "is_not_modified",
+    "revalidate"
+  ],
+  "teloce.server.renderer": [
+    "RenderResult",
+    "Renderer",
+    "SSRRenderError",
+    "SSRRequest",
+    "attribute",
+    "props_json",
+    "public_data"
+  ],
+  "teloce.sfc": [
+    "Component",
+    "ComponentScript",
+    "ComponentStyle",
+    "SFCParser",
+    "SFCSections",
+    "ScriptParser",
+    "StyleParser",
+    "TemplateParser",
+    "parse_sfc",
+    "parse_sfc_result"
+  ],
+  "teloce.sfc.component": [
+    "Component",
+    "ComponentScript",
+    "ComponentStyle"
+  ],
+  "teloce.sfc.parser": [
+    "SFCParser",
+    "parse_sfc",
+    "parse_sfc_result"
+  ],
+  "teloce.sfc.script": [
+    "ScriptComputed",
+    "ScriptExport",
+    "ScriptImport",
+    "ScriptLifecycle",
+    "ScriptMethod",
+    "ScriptParser",
+    "ScriptProp",
+    "strip_typescript_annotations"
+  ],
+  "teloce.sfc.sections": [
+    "SFCSections"
+  ],
+  "teloce.sfc.style": [
+    "CSSAtRule",
+    "CSSParser",
+    "CSSRule",
+    "CSSScoper",
+    "CSSStylesheet",
+    "StyleParser"
+  ],
+  "teloce.sfc.template": [
+    "TemplateParser"
+  ],
+  "teloce.ssr": [
+    "render_ssr",
+    "render_static",
+    "render_static_component",
+    "to_jinax_template"
+  ],
+  "teloce.template": [
+    "ComponentParser",
+    "ConditionParser",
+    "DirectiveParser",
+    "ExpressionParser",
+    "InterpolationParser",
+    "LoopParser",
+    "SlotParser",
+    "TemplateLexer",
+    "TemplateParser",
+    "Token",
+    "TokenType"
+  ],
+  "teloce.template.components": [
+    "ComponentParser"
+  ],
+  "teloce.template.conditions": [
+    "ConditionParser"
+  ],
+  "teloce.template.directives": [
+    "DirectiveParser"
+  ],
+  "teloce.template.expressions": [
+    "ExpressionParser"
+  ],
+  "teloce.template.interpolation": [
+    "InterpolationParser"
+  ],
+  "teloce.template.lexer": [
+    "TemplateLexer",
+    "Token",
+    "TokenType"
+  ],
+  "teloce.template.loops": [
+    "LoopParser"
+  ],
+  "teloce.template.parser": [
+    "TemplateParser"
+  ],
+  "teloce.template.slots": [
+    "SlotParser"
+  ],
+  "teloce.typecheck": [
+    "Finding",
+    "TypecheckResult",
+    "TypecheckUnavailable",
+    "check_project",
+    "checker_info",
+    "discover_roots",
+    "free_identifiers"
+  ],
+  "teloce.typecheck.adapter": [
+    "Finding",
+    "TypecheckResult",
+    "TypecheckUnavailable",
+    "check_project",
+    "checker_info",
+    "discover_roots",
+    "free_identifiers",
+    "rewrite_default_export",
+    "runtime_declaration_files",
+    "user_bound_names"
+  ],
+  "teloce.version": [],
+  "teloce.watcher": [
+    "FileWatcher",
+    "WatchEvent",
+    "WatchEventType"
+  ],
+  "teloce.watcher.watcher": [
+    "FileWatcher",
+    "WatchEvent",
+    "WatchEventType"
+  ]
+}

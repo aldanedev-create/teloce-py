@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from importlib import resources
 from pathlib import Path
-from typing import Dict, List, Optional
+from typing import Optional
 
 from teloce.version import __version__
 
@@ -18,7 +18,7 @@ __all__ = ["BACKENDS", "DOCS_DIR", "write_ai_files"]
 DOCS_DIR = "docs/teloce"
 
 # label, how to run, notes for the agent
-BACKENDS: Dict[str, Dict[str, str]] = {
+BACKENDS: dict[str, dict[str, str]] = {
     "flask": {
         "label": "Flask",
         "run": "python app.py",
@@ -70,7 +70,7 @@ def _package_dir():
     return resources.files("teloce.ai")
 
 
-def _render(text: str, values: Dict[str, str]) -> str:
+def _render(text: str, values: dict[str, str]) -> str:
     # Plain token replacement: the templates contain `{{ }}` and `$` from Teloce syntax.
     for key, value in values.items():
         text = text.replace(f"@@{key}@@", value)
@@ -80,11 +80,11 @@ def _render(text: str, values: Dict[str, str]) -> str:
 def write_ai_files(
     project_path,
     *,
-    project_name: Optional[str] = None,
+    project_name: str | None = None,
     backend: str = "flask",
     force: bool = False,
     docs: bool = True,
-) -> Dict[str, List[Path]]:
+) -> dict[str, list[Path]]:
     """Write ``AGENTS.md``, ``CLAUDE.md`` and ``docs/teloce/*.md`` into ``project_path``.
 
     Existing files are kept unless ``force`` is true. Returns ``{"written": [...], "skipped": [...]}``.
@@ -101,8 +101,8 @@ def write_ai_files(
         "DOCS_DIR": DOCS_DIR,
         "TELOCE_VERSION": __version__,
     }
-    written: List[Path] = []
-    skipped: List[Path] = []
+    written: list[Path] = []
+    skipped: list[Path] = []
 
     def put(target: Path, text: str) -> None:
         if target.exists() and not force:

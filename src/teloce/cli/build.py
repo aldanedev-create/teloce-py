@@ -4,11 +4,12 @@ Build command - builds for production.
 Builds the project for production deployment.
 """
 
+from pathlib import Path
 from typing import Any
 
-from teloce.project.discovery import ProjectDiscovery
-from teloce.project.configuration import ProjectConfiguration
 from teloce.build.builder import Builder
+from teloce.project.configuration import ProjectConfiguration
+from teloce.project.discovery import ProjectDiscovery
 
 
 def build_command(args: Any) -> int:
@@ -117,7 +118,7 @@ def build_command(args: Any) -> int:
         'spa_routes': build_config.get('spa_routes', {}),
     })
     
-    result = builder.build(discovery.root_dir, out_dir)
+    result = builder.build((discovery.root_dir or Path.cwd()), out_dir)
     
     # Print results
     print("✅ Build complete!")

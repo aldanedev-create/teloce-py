@@ -2,12 +2,11 @@
 Tests for the CSS module.
 """
 
-import pytest
 
+from teloce.css.generator import CSSGenerator
+from teloce.css.hashing import HashGenerator
 from teloce.css.parser import CSSParser
 from teloce.css.scoped import CSSScoper
-from teloce.css.hashing import HashGenerator
-from teloce.css.generator import CSSGenerator
 
 
 class TestCSS:

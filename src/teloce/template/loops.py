@@ -5,7 +5,7 @@ Parses <for> directives.
 """
 
 import re
-from typing import Optional, List, Tuple
+
 from teloce.ast.nodes import ForNode
 
 
@@ -15,9 +15,9 @@ class LoopParser:
     """
     
     def __init__(self):
-        self.errors: List[str] = []
+        self.errors: list[str] = []
     
-    def parse(self, attributes: dict, children: List) -> Optional[ForNode]:
+    def parse(self, attributes: dict, children: list) -> ForNode | None:
         """
         Parse a for loop directive.
         
@@ -51,7 +51,7 @@ class LoopParser:
         
         return ForNode(item, collection, key, children or [])
     
-    def _parse_for_attribute(self, attributes: dict) -> Tuple[str, str, str]:
+    def _parse_for_attribute(self, attributes: dict) -> tuple[str, str, str]:
         """
         Parse the for attribute from various formats.
         

@@ -3,8 +3,10 @@ import json
 import socket
 from urllib.parse import urlparse
 from urllib.request import Request, urlopen
+
 from django.http import JsonResponse
 from django.shortcuts import render
+
 
 def home(request):
     return render(request, "index.html")
@@ -28,5 +30,5 @@ def scan(request):
         headers = {key.lower(): value for key, value in response.headers.items()}
         expected = ["content-security-policy", "strict-transport-security", "x-content-type-options", "x-frame-options", "referrer-policy"]
         return JsonResponse({"url": target, "status": response.status, "server": headers.get("server", "hidden"), "findings": [{"header": name, "present": name in headers} for name in expected]})
-    except Exception as error:
+    except Exception as error:  # noqa: BLE001 - any failure fetching an arbitrary URL is a 400
         return JsonResponse({"error": str(error)}, status=400)

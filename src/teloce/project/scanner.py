@@ -4,9 +4,8 @@ Project scanner - scans for .vel files in a project.
 Discovers all .vel files and their locations.
 """
 
-from pathlib import Path
-from typing import List, Optional, Set, Dict, Any
 import fnmatch
+from pathlib import Path
 
 from teloce.project.extensions import normalize_source_extensions
 
@@ -19,9 +18,9 @@ class ProjectScanner:
     """
     
     def __init__(self, source_extensions: str | list[str] | tuple[str, ...] | None = None):
-        self.vel_files: List[Path] = []
+        self.vel_files: list[Path] = []
         self.source_extensions = normalize_source_extensions(source_extensions)
-        self.ignored_patterns: Set[str] = {
+        self.ignored_patterns: set[str] = {
             'node_modules',
             '.git',
             '__pycache__',
@@ -34,7 +33,7 @@ class ProjectScanner:
             '.vscode',
         }
     
-    def scan(self, root_dir: str | Path, exclude_paths: Optional[List[str | Path]] = None) -> List[Path]:
+    def scan(self, root_dir: str | Path, exclude_paths: list[str | Path] | None = None) -> list[Path]:
         """
         Scan a directory for .vel files.
         
@@ -67,8 +66,8 @@ class ProjectScanner:
         return self.vel_files
     
     def scan_with_patterns(self, root_dir: str | Path, 
-                           include: List[str] = None,
-                           exclude: List[str] = None) -> List[Path]:
+                           include: list[str] | None = None,
+                           exclude: list[str] | None = None) -> list[Path]:
         """
         Scan a directory with custom include/exclude patterns.
         
@@ -89,7 +88,7 @@ class ProjectScanner:
         include_patterns = include or [f'**/*{extension}' for extension in self.source_extensions]
         exclude_patterns = exclude or []
         
-        seen: Set[Path] = set()
+        seen: set[Path] = set()
         for pattern in include_patterns:
             for path in sorted(root.glob(pattern), key=lambda item: item.as_posix().lower()):
                 resolved = path.resolve()
@@ -104,7 +103,7 @@ class ProjectScanner:
         
         return self.vel_files
     
-    def _should_ignore(self, path: Path, custom_exclude: List[str] = None) -> bool:
+    def _should_ignore(self, path: Path, custom_exclude: list[str] | None = None) -> bool:
         """Check if a path should be ignored."""
         # Check default ignored patterns
         for pattern in self.ignored_patterns:
@@ -119,12 +118,12 @@ class ProjectScanner:
         
         return False
     
-    def get_relative_paths(self, root_dir: str | Path) -> List[str]:
+    def get_relative_paths(self, root_dir: str | Path) -> list[str]:
         """Get relative paths of .vel files."""
         root = Path(root_dir)
         return [p.relative_to(root).as_posix() for p in self.vel_files]
     
-    def get_components(self) -> List[str]:
+    def get_components(self) -> list[str]:
         """Get component names from .vel files."""
         components = []
         for path in self.vel_files:
@@ -133,9 +132,9 @@ class ProjectScanner:
                 components.append(name)
         return components
     
-    def group_by_directory(self) -> Dict[str, List[Path]]:
+    def group_by_directory(self) -> dict[str, list[Path]]:
         """Group .vel files by directory."""
-        groups = {}
+        groups: dict[str, list[Path]] = {}
         for path in self.vel_files:
             parent = str(path.parent)
             if parent not in groups:

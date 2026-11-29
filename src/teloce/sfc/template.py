@@ -4,11 +4,10 @@ Template parser for .vel components.
 Parses the <template> section of a .vel file.
 """
 
-from typing import List, Optional
 
+from teloce.ast.nodes import ASTNode
 from teloce.compiler.lexer import Lexer
 from teloce.compiler.parser import Parser
-from teloce.ast.nodes import ASTNode
 
 
 class TemplateParser:
@@ -17,10 +16,10 @@ class TemplateParser:
     """
     
     def __init__(self):
-        self.errors: List[str] = []
-        self.warnings: List[str] = []
+        self.errors: list[str] = []
+        self.warnings: list[str] = []
     
-    def parse(self, source: str, filename: str = "<input>") -> List[ASTNode]:
+    def parse(self, source: str, filename: str = "<input>") -> list[ASTNode]:
         """
         Parse the template section into an AST.
         
@@ -57,8 +56,8 @@ class TemplateParser:
             
             return ast
             
-        except Exception as e:
-            self.errors.append(f"Error parsing template in {filename}: {str(e)}")
+        except Exception as e:  # noqa: BLE001 - collected as a diagnostic, not raised
+            self.errors.append(f"Error parsing template in {filename}: {e!s}")
             return []
     
     @property

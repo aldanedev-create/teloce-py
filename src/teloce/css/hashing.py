@@ -5,7 +5,6 @@ Provides consistent hash generation for component scope IDs.
 """
 
 import hashlib
-from typing import Optional
 
 
 class HashGenerator:
@@ -14,7 +13,7 @@ class HashGenerator:
     """
     
     def __init__(self):
-        self.cache: dict = {}
+        self.cache: dict[str, str] = {}
     
     def generate(self, component_name: str, length: int = 8) -> str:
         """

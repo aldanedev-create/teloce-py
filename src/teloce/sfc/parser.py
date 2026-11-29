@@ -5,14 +5,14 @@ Extracts template, script, and style sections from .vel files.
 """
 
 import re
-from typing import Optional, Dict, Any, List
 from pathlib import Path
+from typing import Any
 
 from teloce.sfc.component import Component, ComponentScript, ComponentStyle
-from teloce.sfc.sections import SFCSections
 from teloce.sfc.script import ScriptParser
-from teloce.sfc.template import TemplateParser
+from teloce.sfc.sections import SFCSections
 from teloce.sfc.style import StyleParser
+from teloce.sfc.template import TemplateParser
 
 
 class SFCParser:
@@ -22,13 +22,13 @@ class SFCParser:
     Extracts and validates template, script, and style sections.
     """
     
-    def __init__(self, options: Optional[Dict[str, Any]] = None):
+    def __init__(self, options: dict[str, Any] | None = None):
         self.options = options or {}
-        self.errors: List[str] = []
-        self.warnings: List[str] = []
-        self._last_sections: Optional[SFCSections] = None
+        self.errors: list[str] = []
+        self.warnings: list[str] = []
+        self._last_sections: SFCSections | None = None
     
-    def parse(self, source: str, filename: str = "<input>") -> Optional[Component]:
+    def parse(self, source: str, filename: str = "<input>") -> Component | None:
         """
         Parse a .vel file into a Component.
         
@@ -70,7 +70,7 @@ class SFCParser:
         # Parse each style block independently so scoped and unscoped blocks
         # retain their own semantics while the legacy ``component.style``
         # aggregate remains available to callers.
-        styles: List[ComponentStyle] = []
+        styles: list[ComponentStyle] = []
         for block in sections.style_blocks or [{"css": sections.style, "scoped": sections.style_scoped, "lang": sections.style_lang, "module": sections.style_module, "line": sections.style_line}]:
             style_parser = StyleParser()
             block_style = style_parser.parse(str(block.get("css", "")), filename, bool(block.get("scoped", False)))
@@ -103,7 +103,7 @@ class SFCParser:
             raw_source=source,
         )
     
-    def _extract_sections(self, source: str, filename: str) -> Optional[SFCSections]:
+    def _extract_sections(self, source: str, filename: str) -> SFCSections | None:
         """Extract template, script, and style sections from source."""
         sections = SFCSections()
         template_matches = self._find_sections(source, "template")
@@ -159,10 +159,10 @@ class SFCParser:
             self.warnings.append(f"CSS modules are preserved as regular CSS in {filename}")
         return sections
 
-    def _find_sections(self, source: str, tag: str) -> List[Dict[str, Any]]:
+    def _find_sections(self, source: str, tag: str) -> list[dict[str, Any]]:
         """Extract balanced SFC blocks while respecting quoted attributes."""
         token = re.compile(rf'<(?P<close>/)?{re.escape(tag)}(?=[\s>/])', re.IGNORECASE)
-        results: List[Dict[str, Any]] = []
+        results: list[dict[str, Any]] = []
         cursor = 0
         while True:
             opening = next(
@@ -324,15 +324,15 @@ class SFCParser:
                 return index
         return -1
 
-    def _parse_attrs(self, raw: str) -> Dict[str, str]:
+    def _parse_attrs(self, raw: str) -> dict[str, str]:
         """Parse boolean, quoted, and unquoted SFC block attributes."""
-        attrs: Dict[str, str] = {}
+        attrs: dict[str, str] = {}
         pattern = re.compile(r'([:\w-]+)(?:\s*=\s*(?:"([^"]*)"|\'([^\']*)\'|([^\s]+)))?')
         for match in pattern.finditer(raw or ""):
             attrs[match.group(1).lower()] = next((value for value in match.groups()[1:] if value is not None), "")
         return attrs
 
-    def parse_result(self, source: str, filename: str = "<input>") -> Dict[str, Any]:
+    def parse_result(self, source: str, filename: str = "<input>") -> dict[str, Any]:
         """Return parse metadata in the shape expected by SFC tooling."""
         component = self.parse(source, filename)
         sections = self._last_sections
@@ -354,11 +354,11 @@ class SFCParser:
         return Path(filename).stem
 
 
-def parse_sfc(source: str, filename: str = "<input>") -> Optional[Component]:
+def parse_sfc(source: str, filename: str = "<input>") -> Component | None:
     """Parse a single-file component using a fresh parser instance."""
     return SFCParser().parse(source, filename)
 
 
-def parse_sfc_result(source: str, filename: str = "<input>") -> Dict[str, Any]:
+def parse_sfc_result(source: str, filename: str = "<input>") -> dict[str, Any]:
     """Parse an SFC and return sections plus diagnostics for tooling."""
     return SFCParser().parse_result(source, filename)

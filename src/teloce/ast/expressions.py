@@ -5,8 +5,8 @@ Defines AST nodes for expressions used in templates.
 """
 
 from dataclasses import dataclass
-from typing import List, Optional, Any
 from enum import Enum, auto
+from typing import Any
 
 
 class ExpressionType(Enum):
@@ -21,12 +21,17 @@ class ExpressionType(Enum):
     OBJECT = auto()
 
 
-@dataclass
+@dataclass(init=False)
 class ExpressionNode:
     """Base class for expression nodes."""
     type: ExpressionType
-    line: int = 0
-    column: int = 0
+    line: int
+    column: int
+
+    def __init__(self, type: ExpressionType, line: int = 0, column: int = 0):
+        self.type = type
+        self.line = line
+        self.column = column
 
 
 @dataclass(init=False)
@@ -52,7 +57,7 @@ class LiteralNode(ExpressionNode):
         self.value = value
     
     def __repr__(self) -> str:
-        return f"Literal({repr(self.value)})"
+        return f"Literal({self.value!r})"
 
 
 @dataclass(init=False)
@@ -93,9 +98,9 @@ class UnaryNode(ExpressionNode):
 class CallNode(ExpressionNode):
     """Function call expression node."""
     callee: ExpressionNode
-    arguments: List[ExpressionNode]
+    arguments: list[ExpressionNode]
     
-    def __init__(self, callee: ExpressionNode, arguments: List[ExpressionNode] = None,
+    def __init__(self, callee: ExpressionNode, arguments: list[ExpressionNode] | None = None,
                  line: int = 0, column: int = 0):
         super().__init__(ExpressionType.CALL, line, column)
         self.callee = callee
@@ -126,9 +131,9 @@ class MemberNode(ExpressionNode):
 @dataclass(init=False)
 class ArrayNode(ExpressionNode):
     """Array literal expression node."""
-    elements: List[ExpressionNode]
+    elements: list[ExpressionNode]
     
-    def __init__(self, elements: List[ExpressionNode] = None,
+    def __init__(self, elements: list[ExpressionNode] | None = None,
                  line: int = 0, column: int = 0):
         super().__init__(ExpressionType.ARRAY, line, column)
         self.elements = elements or []
@@ -140,9 +145,9 @@ class ArrayNode(ExpressionNode):
 @dataclass(init=False)
 class ObjectNode(ExpressionNode):
     """Object literal expression node."""
-    properties: List[tuple]
+    properties: list[tuple]
     
-    def __init__(self, properties: List[tuple] = None,
+    def __init__(self, properties: list[tuple] | None = None,
                  line: int = 0, column: int = 0):
         super().__init__(ExpressionType.OBJECT, line, column)
         self.properties = properties or []

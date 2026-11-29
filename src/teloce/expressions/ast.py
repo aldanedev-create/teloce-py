@@ -5,7 +5,7 @@ Defines the Abstract Syntax Tree for JavaScript expressions.
 """
 
 from dataclasses import dataclass, field
-from typing import List, Optional, Any, Union, Dict
+from typing import Any
 
 
 @dataclass
@@ -30,7 +30,7 @@ class LiteralNode(ExpressionNode):
     value: Any
     
     def __repr__(self) -> str:
-        return f"Literal({repr(self.value)})"
+        return f"Literal({self.value!r})"
 
 
 @dataclass
@@ -58,7 +58,7 @@ class UnaryNode(ExpressionNode):
 class CallNode(ExpressionNode):
     """Function call expression."""
     callee: ExpressionNode
-    arguments: List[ExpressionNode] = field(default_factory=list)
+    arguments: list[ExpressionNode] = field(default_factory=list)
     
     def __repr__(self) -> str:
         return f"Call({self.callee}, {self.arguments})"
@@ -68,7 +68,7 @@ class CallNode(ExpressionNode):
 class MemberNode(ExpressionNode):
     """Member access expression."""
     object: ExpressionNode
-    property: Union[str, ExpressionNode]
+    property: str | ExpressionNode
     computed: bool = False
     optional: bool = False
     
@@ -81,7 +81,7 @@ class MemberNode(ExpressionNode):
 @dataclass
 class ArrayNode(ExpressionNode):
     """Array literal expression."""
-    elements: List[ExpressionNode] = field(default_factory=list)
+    elements: list[ExpressionNode] = field(default_factory=list)
     
     def __repr__(self) -> str:
         return f"Array({self.elements})"
@@ -90,7 +90,7 @@ class ArrayNode(ExpressionNode):
 @dataclass
 class ObjectNode(ExpressionNode):
     """Object literal expression."""
-    properties: List[tuple] = field(default_factory=list)
+    properties: list[tuple] = field(default_factory=list)
     
     def __repr__(self) -> str:
         return f"Object({self.properties})"

@@ -6,20 +6,32 @@ Generates JavaScript code from the AST.
 
 from __future__ import annotations
 
-from typing import List, Optional, Any
-import json
 import html
+import json
 import re
+from typing import Any, ClassVar, cast
+
 from teloce.ast.elements import ElementFactory
-from teloce.css.hashing import HashGenerator
-from teloce.css.modules import CSSModules
+from teloce.ast.nodes import (
+    ASTNode,
+    ComponentNode,
+    ElementNode,
+    ForNode,
+    FragmentNode,
+    IfNode,
+    InterpolationNode,
+    SlotNode,
+    TextNode,
+)
 from teloce.compiler.minifier import minify_js
 from teloce.compiler.runtime_imports import rewrite_teloce_imports
-from teloce.project.extensions import normalize_source_extensions, source_extension_pattern
-
-from teloce.ast.nodes import ASTNode, ElementNode, TextNode, InterpolationNode, ForNode, IfNode, ComponentNode, SlotNode, FragmentNode
+from teloce.css.hashing import HashGenerator
+from teloce.css.modules import CSSModules
+from teloce.project.extensions import (
+    normalize_source_extensions,
+    source_extension_pattern,
+)
 from teloce.sfc.component import Component
-
 
 #: How far a generic argument list may stretch before it is treated as a typo.
 GENERIC_SCAN_LIMIT = 512
@@ -103,7 +115,9 @@ const __safeEvaluate = (expression, scope) => {
   const peek = () => tokens[cursor]; const take = value => { if (!value || peek().value === value) return tokens[cursor++]; return null; };
   const lookup = name => {
     if (name === "true") return true; if (name === "false") return false; if (name === "null") return null; if (name === "undefined") return undefined;
-    const builtins = { Math, Number, String, Boolean, Array, Object, JSON, Date, parseInt, parseFloat, isNaN };
+    // Null prototype: a plain object would answer `constructor`, `toString`
+    // and friends from Object.prototype, exposing the constructor chain.
+    const builtins = Object.assign(Object.create(null), { Math, Number, String, Boolean, Array, Object, JSON, Date, parseInt, parseFloat, isNaN });
     if (Object.prototype.hasOwnProperty.call(scope || {}, name)) return scope[name];
     return builtins[name];
   };
@@ -333,7 +347,7 @@ class Generator:
     Generates JavaScript code from the AST.
     """
     
-    def __init__(self, options: Optional[dict] = None):
+    def __init__(self, options: dict | None = None):
         self.options = options or {}
         self.source_extensions = normalize_source_extensions(
             self.options.get("source_extensions"),
@@ -342,14 +356,16 @@ class Generator:
         self.dev = self.options.get("dev", True)
         self.minify = self.options.get("minify", False)
         self.indent_level = 0
-        self.scope_id = None
-        self.module_mapping = {}
-        self._used_components = set()
-        self._used_filters = set()
-        self._direct_plan = {"enabled": False, "structural": False, "bindings": []}
+        self.scope_id: str | None = None
+        self.module_mapping: dict[str, str] = {}
+        self._used_components: set[str] = set()
+        self._used_filters: set[str] = set()
+        self._direct_plan: dict[str, Any] = {
+            "enabled": False, "structural": False, "bindings": []
+        }
         self._direct_cursor = 0
     
-    def generate(self, nodes: List[ASTNode], component: Component) -> str:
+    def generate(self, nodes: list[ASTNode], component: Component) -> str:
         """Generate JavaScript code."""
         self.indent_level = 0
         self.scope_id = HashGenerator().generate_scope_id(component.name) if component.style.scoped else None
@@ -361,9 +377,9 @@ class Generator:
         if self._used_components or self._direct_plan.get("components") or self._has_unsupported_regions(nodes):
             self._direct_plan["fallback"] = True
         self._direct_cursor = 0
-        self._direct_regions = []
+        self._direct_regions: list[dict[str, Any]] = []
         self._direct_region_depth = 0
-        self._emitted_direct_ids = set()
+        self._emitted_direct_ids: set[str] = set()
         self._computed_bodies = dict(getattr(component, "script_computed", {}) or {})
         self._targeted_structural = bool(not self._direct_plan.get("fallback") and self._direct_plan.get("structural") and not self._direct_plan.get("components") and not self._direct_plan.get("refreshIntegrations") and not self._has_unsupported_regions(nodes))
         if self._direct_plan.get("structural") and not self._targeted_structural:
@@ -381,7 +397,9 @@ class Generator:
         if module_code:
             cleaned_module_code = self._strip_component_imports(module_code)
             # `import { http } from "teloce/runtime"` becomes a relative URL for this component.
-            cleaned_module_code = rewrite_teloce_imports(cleaned_module_code, self.options.get("shared_runtime_import"))
+            cleaned_module_code = rewrite_teloce_imports(
+                cleaned_module_code, str(self.options.get("shared_runtime_import") or "")
+            )
             if cleaned_module_code:
                 lines.append(cleaned_module_code)
         lines.append('')
@@ -437,8 +455,8 @@ class Generator:
             lines.append('')
 
         actions = self._collect_actions(nodes)
-        if actions:
-            lines.append(f'{self._indent()}actions: {self._generate_actions(actions)},')
+        if actions or self._declared_actions(component):
+            lines.append(f'{self._indent()}actions: {self._generate_actions(actions, component)},')
             lines.append('')
         
         # Computed
@@ -616,7 +634,7 @@ class Generator:
             index += 1
         return names
 
-    def _collect_filter_names(self, nodes: List[ASTNode]) -> set:
+    def _collect_filter_names(self, nodes: list[ASTNode]) -> set:
         """Collect filters used by template AST nodes only."""
         used = set()
 
@@ -646,28 +664,26 @@ class Generator:
                     visit(node.children)
                     for slot_nodes in (node.slots or {}).values():
                         visit(slot_nodes)
-                elif isinstance(node, (SlotNode, FragmentNode)):
-                    visit(node.children)
-                elif hasattr(node, "children"):
+                elif isinstance(node, (SlotNode, FragmentNode)) or hasattr(node, "children"):
                     visit(node.children)
 
         visit(nodes)
         return used
 
-    _TRANSITION_HELPER_SOURCE = {
+    _TRANSITION_HELPER_SOURCE: ClassVar[dict[str, str]] = {
         'fade': 'function fade(node, opts = {}) { const { duration = 200, easing = "ease" } = opts; return node.animate([{ opacity: 0 }, { opacity: 1 }], { duration, easing, fill: "forwards" }); }',
         'slide': 'function slide(node, opts = {}) { const { axis = "y", distance = 10, duration = 200, easing = "ease-out" } = opts; const prop = axis === "y" ? "translateY" : "translateX"; return node.animate([{ transform: `${prop}(${distance}px)`, opacity: 0 }, { transform: `${prop}(0)`, opacity: 1 }], { duration, easing, fill: "forwards" }); }',
         'scale': 'function scale(node, opts = {}) { const { start = 0.9, duration = 150, easing = "ease-out" } = opts; return node.animate([{ transform: `scale(${start})`, opacity: 0 }, { transform: "scale(1)", opacity: 1 }], { duration, easing, fill: "forwards" }); }',
     }
 
-    def _generate_transition_helpers(self, used_helpers: set, uses_flip: bool) -> List[str]:
+    def _generate_transition_helpers(self, used_helpers: set, uses_flip: bool) -> list[str]:
         """Return JS source lines for transition/animation directives.
 
         Only the built-in helpers (fade/slide/scale) actually named by a
         transition:/in:/out: directive in this component are inlined, so a
         component that never animates ships none of this code.
         """
-        lines: List[str] = []
+        lines: list[str] = []
         for name in sorted(used_helpers):
             source = self._TRANSITION_HELPER_SOURCE.get(name)
             if source:
@@ -712,7 +728,7 @@ class Generator:
         )
         return lines
 
-    def _generate_signal_imports(self, component: Component) -> List[str]:
+    def _generate_signal_imports(self, component: Component) -> list[str]:
         """Add zero-configuration signal imports for project builds.
 
         A normal ``teloce build`` emits a shared runtime and passes its relative
@@ -795,7 +811,7 @@ class Generator:
         template_code: str,
         style_code: str = "",
         nodes=None,
-    ) -> List[str]:
+    ) -> list[str]:
         """Generate a dependency-free browser mount function.
 
         The compiler intentionally emits a small runtime per component for
@@ -836,7 +852,7 @@ class Generator:
                 f'const __style = {style_literal};',
                 f'const __styleClasses = {style_classes_literal};',
                 f'const __filters = {{ {self._generate_builtin_filters(component)}{", " if self._generate_builtin_filters(component) and custom_filters else ""}{custom_filters} }};',
-                f'const __actions = {self._generate_actions(self._collect_actions_from_template(template_code))};',
+                f'const __actions = {self._generate_actions(self._collect_actions_from_template(template_code), component, declared=False)};',
                 f'const __directPlan = {self._direct_plan_literal()};',
                 f'const __runtimeOptions = {{ components: __components, template: __template, style: __style, styleId: "teloce-style-{style_id}", styleClasses: __styleClasses, filters: __filters, actions: __actions, table: typeof createDataTable === "function" ? createDataTable : undefined, direct: __directPlan.enabled, directPlan: __directPlan, dev: {str(bool(self.dev)).lower()}, moduleUrl: import.meta.url }};',
                 f'__runtimeOptions.component = {json.dumps(self.options.get("source_filename", component.filename))};',
@@ -850,14 +866,14 @@ class Generator:
                 '  const options = { ...__runtimeOptions, template, props };',
                 '  return __teloceCreateCompiledComponent(__component, options).mount(target, props);',
                 '};',
-                '__component.hydrate = hydrate',
+                '__component.hydrate = hydrate;',
                 'export const createApp = mount;',
                 '__component.mount = mount;',
             ]
         runtime = [
             SAFE_EXPRESSION_RUNTIME,
             f'const __components = {{{component_map}}};',
-            f'const __actions = {self._generate_actions(self._collect_actions_from_template(template_code))};',
+            f'const __actions = {self._generate_actions(self._collect_actions_from_template(template_code), component, declared=False)};',
             'const __readProps = (element, parentState) => {',
             '  const slots = { default: "" }; for (const child of Array.from(element.childNodes)) { if (child.nodeType === 1 && child.hasAttribute("slot")) { const name = child.getAttribute("slot") || "default"; slots[name] = (slots[name] || "") + child.outerHTML; } else { slots.default += child.outerHTML ?? child.textContent ?? ""; } }',
             '  const props = { __slots: slots };',
@@ -1149,7 +1165,7 @@ class Generator:
                     imports[name] = configured.get(name, self._compiled_import(source))
         return imports
 
-    def _generate_component_imports(self, component: Component) -> List[str]:
+    def _generate_component_imports(self, component: Component) -> list[str]:
         """Emit browser imports for local component dependencies."""
         configured = self.options.get("component_imports", {})
         lazy_components = set(self.options.get("lazy_components", ()) or ())
@@ -1218,7 +1234,7 @@ class Generator:
             cleaned = re.sub(pattern, "", cleaned)
         return cleaned.strip()
 
-    def _collect_component_tags(self, nodes: List[ASTNode]) -> set[str]:
+    def _collect_component_tags(self, nodes: list[ASTNode]) -> set[str]:
         """Collect custom element names referenced by the template AST."""
         names: set[str] = set()
         def visit(node: ASTNode) -> None:
@@ -1237,7 +1253,7 @@ class Generator:
             visit(node)
         return names
 
-    def _collect_actions(self, nodes: List[ASTNode]) -> set[str]:
+    def _collect_actions(self, nodes: list[ASTNode]) -> set[str]:
         """Collect ``use:name`` action names from the template AST."""
         names: set[str] = set()
 
@@ -1264,17 +1280,58 @@ class Generator:
         return set(re.findall(r'\buse:([A-Za-z_$][\w$]*)', template or ""))
 
     @staticmethod
-    def _generate_actions(names: set[str]) -> str:
-        """Reference action functions without making missing actions fatal at import."""
-        if not names:
+    def _declared_actions(component: Any) -> dict[str, tuple[str, str, bool]]:
+        """Return the ``actions: { name() {} }`` block of a component script."""
+        script = getattr(component, "script", None)
+        declared = getattr(script, "actions", None) or {}
+        params = getattr(script, "action_params", None) or {}
+        asyncs = getattr(script, "action_async", None) or {}
+        return {
+            str(name): (body, params.get(name, ""), bool(asyncs.get(name)))
+            for name, body in declared.items()
+        }
+
+    def _generate_actions(self, names: set[str], component: Any = None,
+                          *, declared: bool = True) -> str:
+        """Emit the ``use:`` action map for a component.
+
+        Declared actions keep their body and are bound to the component
+        instance by the runtime. Every other name resolves to a module-scope
+        function when one exists, so a missing action is not fatal at import.
+        ``declared=False`` emits only the module-scope references, which is what
+        the runtime options need: the declared bodies already live on the
+        component definition.
+        """
+        declared_actions = self._declared_actions(component)
+        entries: list[str] = []
+        for name, (body, params, is_async) in declared_actions.items() if declared else ():
+            prefix = "async " if is_async else ""
+            if not body.strip():
+                entries.append(f'{json.dumps(name)}: {prefix}function ({params}) {{}}')
+                continue
+            entries.append(
+                f'{json.dumps(name)}: {prefix}function ({params}) {{\n'
+                f'{self._indent_body(body, self._indent() + "  ")}\n{self._indent()}}}'
+            )
+        for name in sorted(names - set(declared_actions)):
+            entries.append(f'{json.dumps(name)}: (typeof {name} === "function" ? {name} : undefined)')
+        if not entries:
             return "{}"
-        entries = [
-            f'{json.dumps(name)}: (typeof {name} === "function" ? {name} : undefined)'
-            for name in sorted(names)
-        ]
         return "{ " + ", ".join(entries) + " }"
 
-    def _next_direct_record(self, kind: str, expression: str, name: str = "") -> Optional[dict]:
+    @staticmethod
+    def _indent_body(body: str, prefix: str) -> str:
+        """Re-indent an extracted method body without keeping its source column."""
+        lines = body.split("\n")
+        if len(lines) > 1:
+            indents = [len(line) - len(line.lstrip()) for line in lines[1:] if line.strip()]
+            common = min(indents) if indents else 0
+            lines = [lines[0], *(line[common:] for line in lines[1:])]
+        return "\n".join(f"{prefix}{line}" if line.strip() else "" for line in lines)
+
+    def _next_direct_record(
+        self, kind: str, expression: str, name: str = ""
+    ) -> dict[str, Any] | None:
         """Consume optimizer metadata in AST/generator traversal order."""
         if (
             not self._direct_plan.get("enabled")
@@ -1282,7 +1339,7 @@ class Generator:
             or self._direct_plan.get("fallback")
         ):
             return None
-        records = self._direct_plan.get("bindings") or []
+        records: list[dict[str, Any]] = self._direct_plan.get("bindings") or []
         for index in range(self._direct_cursor, len(records)):
             record = records[index]
             if (
@@ -1308,7 +1365,7 @@ class Generator:
         }
 
     @staticmethod
-    def _has_unsupported_regions(nodes: List[ASTNode]) -> bool:
+    def _has_unsupported_regions(nodes: list[ASTNode]) -> bool:
         for node in nodes:
             if isinstance(node, (SlotNode, ComponentNode)) or getattr(node, 'virtual', False):
                 return True
@@ -1324,7 +1381,7 @@ class Generator:
         """Anchor one outer structural block without changing HTML semantics."""
         from teloce.compiler.optimizer import Optimizer
         index = len(self._direct_regions)
-        record = {'id': f'r{index}', 'dependencies': [], 'template': ''}
+        record: dict[str, Any] = {'id': f'r{index}', 'dependencies': [], 'template': ''}
         self._direct_regions.append(record)
         def collect(current):
             expressions = [getattr(current, name, '') for name in ('expression', 'condition', 'collection', 'key')]
@@ -1335,9 +1392,10 @@ class Generator:
                     if dependency not in record['dependencies']:
                         record['dependencies'].append(dependency)
                 # Arbitrary calls can read other state through methods/filters.
-                if '(' in str(expression or '') or '|' in str(expression or ''):
-                    if '*' not in record['dependencies']:
-                        record['dependencies'].append('*')
+                if (
+                    '(' in str(expression or '') or '|' in str(expression or '')
+                ) and '*' not in record['dependencies']:
+                    record['dependencies'].append('*')
             for child in [*(getattr(current, 'children', []) or []), *(getattr(current, 'else_children', []) or [])]:
                 collect(child)
         collect(node)
@@ -1350,7 +1408,10 @@ class Generator:
                     pending.append(root)
         self._direct_region_depth += 1
         try:
-            markup = self._generate_for(node) if isinstance(node, ForNode) else self._generate_if(node)
+            markup = (
+                self._generate_for(node) if isinstance(node, ForNode)
+                else self._generate_if(cast(IfNode, node))
+            )
         finally:
             self._direct_region_depth -= 1
         record['template'] = markup
@@ -1359,7 +1420,7 @@ class Generator:
             record['rows'] = row_plan
         return f'<!--teloce-region:{record["id"]}-->{markup}<!--teloce-region-end:{record["id"]}-->'
 
-    def _keyed_row_plan(self, node: ASTNode, markup: str) -> Optional[dict]:
+    def _keyed_row_plan(self, node: ASTNode, markup: str) -> dict | None:
         """Cache rows only when every rendered dependency is a simple path.
 
         Calls, nested structures, computed values and integrations retain the
@@ -1387,7 +1448,7 @@ class Generator:
             return all(visit(child) for child in getattr(current, 'children', []) or [])
         if not visit(node.children[0]):
             return None
-        match = re.fullmatch(r'<for key="([^"<>]*)" item="([^"<>]*)" in="([^"<>]*)">(.*)</for>', markup, re.S)
+        match = re.fullmatch(r'<for key="([^"<>]*)" item="([^"<>]*)" in="([^"<>]*)">(.*)</for>', markup, re.DOTALL)
         if not match:
             return None
         key, item, collection, body = match.groups()
@@ -1404,7 +1465,7 @@ class Generator:
                 'body': body, 'paths': sorted(paths)}
 
     @staticmethod
-    def _binding_reader(expression: str) -> Optional[str]:
+    def _binding_reader(expression: str) -> str | None:
         """Emit simple safe state reads; complex expressions keep the evaluator."""
         expression = expression.strip()
         if not re.fullmatch(r'[A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*)*', expression):
@@ -1430,7 +1491,7 @@ class Generator:
             'refreshIntegrations': bool(self._direct_plan.get('refreshIntegrations')),
             'regions': self._direct_regions,
         }
-        bindings = []
+        bindings: list[str] = []
         for record in self._direct_plan.get('bindings', []):
             if record['id'] not in self._emitted_direct_ids:
                 continue
@@ -1441,7 +1502,7 @@ class Generator:
             bindings.append(literal)
         return json.dumps(plan, ensure_ascii=False)[:-1] + ', "bindings": [' + ', '.join(bindings) + ']}'
 
-    def _boundary_templates(self, nodes: List[ASTNode]) -> dict:
+    def _boundary_templates(self, nodes: list[ASTNode]) -> dict:
         """Client template strings for top-level <Defer> regions."""
         templates = {}
 
@@ -1466,7 +1527,7 @@ class Generator:
         walk(nodes)
         return templates
 
-    def _generate_template(self, nodes: List[ASTNode]) -> str:
+    def _generate_template(self, nodes: list[ASTNode]) -> str:
         """Generate template code from AST nodes."""
         result = []
         for node in nodes:
@@ -1614,7 +1675,6 @@ class Generator:
         """Generate code for for loop."""
         item = node.item or 'item'
         collection = node.collection or 'items'
-        key = node.key or 'index'
         
         children = self._generate_template(node.children)
         key_expression = "index"

@@ -2,11 +2,10 @@
 Tests for the parser module.
 """
 
-import pytest
 
+from teloce.ast.nodes import ElementNode, ForNode, IfNode, InterpolationNode, TextNode
+from teloce.compiler.lexer import Lexer
 from teloce.compiler.parser import Parser
-from teloce.compiler.lexer import Lexer, TokenType
-from teloce.ast.nodes import ElementNode, TextNode, InterpolationNode, ForNode, IfNode
 
 
 class TestParser:

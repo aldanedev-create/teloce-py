@@ -6,7 +6,6 @@ generated line is almost never the same number as its source line. These tests
 resolve a known generated line back through the emitted map.
 """
 
-from pathlib import Path
 
 import pytest
 

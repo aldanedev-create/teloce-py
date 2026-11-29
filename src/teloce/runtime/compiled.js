@@ -225,7 +225,15 @@ const __teloceCreateCompiledComponent = /** @param {CompiledDefinition} definiti
   const camelizeProp = /** @param {string} name */ name => String(name).replace(/-([a-z])/g, (_, character) => character.toUpperCase());
   const components = options.components || {};
   const filters = options.filters || {};
-  const actions = options.actions || definition?.actions || {};
+  // Declared actions live on the definition; the compiler's generated map only
+  // carries module-scope references. An unresolved reference must not shadow a
+  // declared action, so undefined entries are skipped instead of copied.
+  const declaredActions = /** @type {DynamicRecord} */ (definition?.actions) || {};
+  /** @type {DynamicRecord} */
+  const actions = { ...declaredActions };
+  for (const [name, action] of Object.entries(/** @type {DynamicRecord} */ (options.actions) || {})) {
+    if (typeof action === "function") actions[name] = action;
+  }
   const tableFactory = options.table || definition?.table;
   const style = String(options.style ?? "");
   const styleId = String(options.styleId ?? definition?.name ?? "component");
@@ -738,7 +746,10 @@ const __teloceCreateCompiledComponent = /** @param {CompiledDefinition} definiti
         try {
           output[name] = typeof descriptor.defaultFactory === "function"
             ? descriptor.defaultFactory()
-            : typeof descriptor.default === "function" ? descriptor.default() : descriptor.default;
+            : typeof descriptor.default === "function" ? descriptor.default()
+              // The compiler serializes defaults as source, so `"'text'"` must be
+              // evaluated back to `text` instead of being used with its quotes.
+              : typeof descriptor.default === "string" ? __safeEvaluate(descriptor.default, {}) : descriptor.default;
         } catch (error) { handleError(error, `prop:${name}`); }
       }
       if (dev && descriptor.required && output[name] === undefined) console.warn(`Missing required prop: ${name}`);
@@ -757,6 +768,13 @@ const __teloceCreateCompiledComponent = /** @param {CompiledDefinition} definiti
   state.$attrs = Object.fromEntries(Object.entries(incomingAttrs).filter(([name]) => !declaredPropNames.has(camelizeProp(name)) && !name.startsWith("data-teloce-")));
   for (const [name, method] of Object.entries(definition?.methods || {})) {
     if (typeof method === "function") state[name] = (/** @type {DynamicValue[]} */ ...args) => method.apply(state, args);
+  }
+  // ``use:`` handlers declared on the component behave like methods: ``this`` is
+  // the component state. Module-scope actions keep their plain-call contract.
+  for (const [name, action] of Object.entries(declaredActions)) {
+    if (typeof action === "function" && actions[name] === action) {
+      actions[name] = (/** @type {DynamicValue[]} */ ...args) => action.apply(state, args);
+    }
   }
   for (const [name, computed] of Object.entries(definition?.computed || {})) {
     if (typeof computed === "function") {
@@ -855,7 +873,11 @@ const __teloceCreateCompiledComponent = /** @param {CompiledDefinition} definiti
       const rowHeight = Math.max(1, Number(evaluate(rowHeightExpression, state) || rowHeightExpression) || 40);
       const overscanValue = Number(evaluate(overscanExpression, state) ?? overscanExpression);
       const overscan = Number.isFinite(overscanValue) ? Math.max(0, Math.floor(overscanValue)) : 5;
-      const minHeight = Number(evaluate(minHeightExpression, state) || minHeightExpression);
+      // `min-height` is optional; evaluating an empty expression would raise a
+      // parser error on every render, so only evaluate when one was authored.
+      const minHeight = minHeightExpression.trim()
+        ? Number(evaluate(minHeightExpression, state) || minHeightExpression)
+        : Number.NaN;
       // With no authored viewport height, a full-height spacer would expand
       // the container and defeat virtualization on the next update.
       if (!element.clientHeight) element.style.height = `${Number.isFinite(minHeight) && minHeight > 0 ? minHeight : 320}px`;

@@ -6,7 +6,10 @@ import pytest
 
 from teloce.build import build_project
 from teloce.compiler.compiler import Compiler
-from teloce.compiler.runtime_imports import rewrite_teloce_imports, unknown_teloce_imports
+from teloce.compiler.runtime_imports import (
+    rewrite_teloce_imports,
+    unknown_teloce_imports,
+)
 
 RUNTIME = "../../teloce-runtime.js"
 

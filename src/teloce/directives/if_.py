@@ -2,9 +2,8 @@
 If directive (<if>, <else if>, <else>) for conditional rendering.
 """
 
-import re
-from typing import Optional, List
-from teloce.directives.base import Directive, DirectiveType, DirectiveContext
+
+from teloce.directives.base import Directive, DirectiveContext, DirectiveType
 
 
 class IfDirective(Directive):
@@ -22,7 +21,7 @@ class IfDirective(Directive):
             description='Conditional rendering directive'
         )
     
-    def validate(self, value: str, context: DirectiveContext) -> List[str]:
+    def validate(self, value: str, context: DirectiveContext) -> list[str]:
         """Validate the condition."""
         errors = []
         
@@ -56,7 +55,7 @@ class ElseIfDirective(IfDirective):
         self.name = 'else-if'
         self.description = 'Else-if conditional directive'
     
-    def validate(self, value: str, context: DirectiveContext) -> List[str]:
+    def validate(self, value: str, context: DirectiveContext) -> list[str]:
         """Validate the else-if condition."""
         errors = []
         
@@ -86,7 +85,7 @@ class ElseDirective(Directive):
             description='Else conditional directive'
         )
     
-    def validate(self, value: str, context: DirectiveContext) -> List[str]:
+    def validate(self, value: str, context: DirectiveContext) -> list[str]:
         """Validate the else directive."""
         errors = []
         
