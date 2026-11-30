@@ -1,7 +1,8 @@
 # Partial Prerendering (PPR) design
 
-Status: implementation in progress on `feat/ppr`. This file records every decision, including the ones
-made while building, so a reviewer can check the reasoning without replaying the work.
+Status: implemented on the main branch. This file records the design decisions and implementation
+constraints for the current PPR renderer, compiler, client boundary runtime, and host adapters.
+The implementation is covered by compiler, streaming, ASGI, and browser integration tests.
 
 ## Goal
 

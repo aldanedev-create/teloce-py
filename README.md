@@ -14,14 +14,18 @@
   <a href="https://github.com/aldanedev-create/teloce-py/blob/main/docs/README.md"><img src="https://img.shields.io/badge/docs-read-green" alt="Documentation"></a>
 </p>
 
-Teloce-Py compiles a template, browser behavior, and scoped CSS from a single `.vel` file into plain browser assets. Your Python framework (Flask, FastAPI, Django, or Flaxon) keeps handling routes, APIs, databases, auth, and security.
+Teloce-Py is a UI compiler for Python web applications. It compiles `.vel` single-file components into browser JavaScript, scoped CSS, and server-rendering instructions. The compiler takes care of the UI; your Python framework (Flask, FastAPI, Django, or Flaxon) keeps handling routes, APIs, databases, auth, and security.
 
 ## Features
 
+- **UI compiler:** Compile `.vel` components into optimized browser assets and server-rendering instructions.
 - **Single-file components:** Template, script, and scoped style in one `.vel` file.
 - **Bring your own backend:** Works with Flask, FastAPI, Django, and Flaxon.
 - **No Node.js:** Production builds use [MinifyJS](https://github.com/aldanedev-create/teloce-py/blob/main/docs/minifyjs.md), a native esbuild engine bundled in the wheel.
 - **Fast builds:** Tree shaking, mangling, code splitting, source maps, and hashed assets.
+- **Server-side rendering (SSR):** Render component output on the Python server, then hydrate it in the browser.
+- **Partial Prerendering (PPR):** Send an HTML shell first and stream deferred regions as their Python loaders finish.
+- **Hydration:** Turn server-rendered component output into interactive browser UI.
 
 ## Teloce Ecosystem
 
@@ -31,7 +35,9 @@ Teloce is designed to support both Python-based application development and Java
 
 [Teloce-Py](https://github.com/aldanedev-create/teloce-py) is the Python implementation. It lets developers build applications using `.vel` single-file components without requiring Node.js.
 
-It integrates with Python web frameworks and handles component compilation, scoped styles, browser assets, and production builds.
+It is a UI compiler, not a Python web framework. It handles component compilation, scoped styles, browser assets, production builds, SSR, hydration, and PPR while your Python framework remains in control of the application.
+
+The server renderer uses a validated render program rather than executing component JavaScript in Python. For PPR, `<Defer>` boundaries let the host flush the page shell and stream independently loaded regions.
 
 ### Teloce-NPM
 
@@ -155,6 +161,8 @@ Teloce strips common TypeScript syntax during compilation. The optional `teloce 
 ## Documentation
 
 - [Documentation](https://github.com/aldanedev-create/teloce-py/blob/main/docs/README.md)
+- [SSR and hydration](https://github.com/aldanedev-create/teloce-py/blob/main/docs/ssr-and-hydration.md)
+- [PPR design and implementation](https://github.com/aldanedev-create/teloce-py/blob/main/docs/ppr-design.md)
 - [Network API: http, action, socket](https://github.com/aldanedev-create/teloce-py/blob/main/docs/network-api.md)
 - [Project structure](https://github.com/aldanedev-create/teloce-py/blob/main/docs/lessons/file-structure.md)
 - [Examples](https://github.com/aldanedev-create/teloce-py/blob/main/examples/README.md):

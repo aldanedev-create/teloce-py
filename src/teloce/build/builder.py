@@ -41,6 +41,7 @@ from teloce.compiler.minifier import minify_css, minify_js
 from teloce.compiler.optimizer import Optimizer
 from teloce.components.dependency_graph import DependencyGraph
 from teloce.javascript.tree_sitter_backend import parse_tree
+from teloce.compiler.runtime_imports import rewrite_teloce_imports
 from teloce.javascript.ts_transpile import rewrite_ts_specifiers
 from teloce.javascript.ts_transpile import transpile as transpile_ts
 from teloce.project.extensions import (
@@ -84,6 +85,9 @@ def _compile_one(task):
         }, None
     except Exception as e:  # noqa: BLE001 - reported by the parent per file
         return path, None, str(e)
+
+
+_RUNTIME_MODULE_FILES = {"data", "network", "signals", "scheduler", "table"}
 
 
 def _module_specifiers(source: str) -> List[str]:
@@ -445,6 +449,7 @@ class Builder:
         # Local modules imported by component scripts must exist before the
         # bundler resolves the entry, and before asset accounting is finalized.
         self._copy_script_modules(results)
+        self._rewrite_teloce_imports_in_modules()
         self._write_hashed_aliases(results)
         static_root = str(self.options.get("static_dir", "static")).strip("/\\")
         pages_relative = str(
@@ -1228,6 +1233,35 @@ class Builder:
             size = alias.stat().st_size
             aliases.append({'output': logical_name, 'target': output_name, 'size': size})
         results['asset_aliases'] = aliases
+
+    def _rewrite_teloce_imports_in_modules(self) -> None:
+        """Point ``teloce/...`` imports in emitted plain ``.js`` and ``.ts`` modules at the shared runtime.
+
+        Component output is rewritten by the compiler. Authored ``.js`` modules (copied) and ``.ts`` modules
+        (transpiled) keep their imports verbatim, so hooks, stores and API helpers that write
+        ``import { createSignal } from "teloce/signals"`` would 404 in the browser.
+        """
+        if not self.out_dir or not self.options.get('shared_runtime'):
+            return
+        runtime_path = self._shared_runtime_path()
+        runtime_dir = runtime_path.parent.resolve()
+        for js_file in sorted(self.out_dir.rglob('*.js')):
+            if js_file.parent.resolve() == runtime_dir and (
+                js_file.name.startswith('teloce-runtime') or js_file.stem in _RUNTIME_MODULE_FILES
+            ):
+                continue
+            try:
+                text = js_file.read_text(encoding='utf-8')
+            except (OSError, UnicodeDecodeError):
+                continue
+            if 'teloce' not in text:
+                continue
+            relative = Path(os.path.relpath(runtime_path, js_file.parent)).as_posix()
+            if not relative.startswith('.'):
+                relative = './' + relative
+            rewritten = rewrite_teloce_imports(text, relative)
+            if rewritten != text:
+                js_file.write_text(rewritten, encoding='utf-8')
 
     def _copy_script_modules(self, results: Dict[str, Any]) -> None:
         """Emit the local modules a component ``<script>`` imports.

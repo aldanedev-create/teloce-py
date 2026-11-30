@@ -169,3 +169,21 @@ def test_doctor_reports_the_type_checker(capsys):
 
     doctor_command(Namespace(verbose=False, show_config=False))
     assert "Type checker:" in capsys.readouterr().out
+
+
+@pytestmark_compiler
+def test_standalone_ts_modules_resolve_teloce_imports_and_report_misuse(tmp_path: Path):
+    pytest.importorskip("pytscheck")
+    from teloce.typecheck import check_project
+
+    src = tmp_path / "src"
+    (src / "api").mkdir(parents=True)
+    (src / "api" / "ok.ts").write_text(
+        'import { http } from "teloce/runtime";\nimport { createSignal } from "teloce/signals";\n'
+        'export const list = () => http.get("/x");\nexport const on = createSignal<boolean>(false);\n',
+        encoding="utf-8",
+    )
+    assert check_project([src]).ok
+    (src / "api" / "bad.ts").write_text('import { http } from "teloce/runtime";\nhttp.get(42);\n', encoding="utf-8")
+    result = check_project([src])
+    assert [(f.file.replace("\\", "/"), f.code) for f in result.findings] == [("api/bad.ts", 2345)]

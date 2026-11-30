@@ -14,6 +14,7 @@
 
 - `teloce typecheck` resolves `teloce/runtime`, `teloce/network`, `teloce/signals`, `teloce/data`, `teloce/scheduler`, `teloce/table` and the relative `teloce-runtime.js` form with the real runtime types. Misuse such as `http.get(42)` is now reported.
 - `teloce typecheck` prints the compiler it used (`Checked with tsgo 7.0.2 (pytscheck 0.2.0)`), `--json` adds a `checker` object, and `teloce doctor` reports the type checker.
+- Package-style `teloce/...` imports now also work inside plain `.js` and `.ts` modules (hooks, stores, API helpers), not only inside `.vel` scripts. The build rewrites them to the shared runtime for each module's folder depth, including hashed production builds.
 
 ### Fixed
 

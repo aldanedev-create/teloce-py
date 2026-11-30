@@ -38,6 +38,8 @@ import { http, action, createScope } from "teloce/runtime";
 ```
 
 The build rewrites `teloce/runtime` to the right relative path for each component, so it works from any folder depth.
+This also applies to plain `.js` and `.ts` modules that components import (hooks, stores, API helpers), for example
+`src/hooks/useCounter.js` or `src/api/projects.ts`.
 The older relative form (`"../teloce-runtime.js"`) still works. Smaller entry points exist too: `teloce/network`,
 `teloce/signals`, `teloce/data`, `teloce/scheduler` and `teloce/table`. Importing an unknown `teloce/...` name
 produces warning `W1002`.
