@@ -16,6 +16,10 @@
 - `teloce typecheck` prints the compiler it used (`Checked with tsgo 7.0.2 (pytscheck 0.2.0)`), `--json` adds a `checker` object, and `teloce doctor` reports the type checker.
 - Package-style `teloce/...` imports now also work inside plain `.js` and `.ts` modules (hooks, stores, API helpers), not only inside `.vel` scripts. The build rewrites them to the shared runtime for each module's folder depth, including hashed production builds.
 
+### Changed
+
+- README **Getting Started** now uses the `http` network API: the Flask host serves `GET /api/count` and `POST /api/count/increment`, and the component calls them with `http` from `teloce/runtime`. The example is a small counter with a CSS-animated 2D sun (respects `prefers-reduced-motion`) and handles both HTTP errors and transport failures. The Editor Support section now sits after it instead of splitting the install steps.
+
 ### Fixed
 
 - A synchronous boundary loader no longer blocks the event loop. A loader doing blocking I/O delayed the shell flush, its own boundary and every other stream on the loop; loaders now run on a worker thread in both the ASGI and WSGI adapters. Async loaders keep running on the loop.

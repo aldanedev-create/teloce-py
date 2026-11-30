@@ -56,18 +56,11 @@ Together, Teloce-Py and Teloce-NPM provide different ways to work with the Teloc
 
 ## Getting Started
 
+This walkthrough builds a small counter with an animated 2D sun. The count lives on the Flask server, and the
+component reads and updates it through Teloce's built-in [`http` network API](https://github.com/aldanedev-create/teloce-py/blob/main/docs/network-api.md).
+The same component works with any backend that returns JSON.
+
 Install:
-
-
-## Editor Support
-
-Before you start, install the [Teloce extension for VS Code](https://marketplace.visualstudio.com/items?itemName=Flaxon-vscode.teloce-vscode). It adds syntax highlighting, diagnostics, autocomplete, hover information, formatting, and snippets for `.vel` files.
-
-```bash
-code --install-extension Flaxon-vscode.teloce-vscode
-```
-
-Or open the Extensions panel (`Ctrl+Shift+X` / `Cmd+Shift+X`), search for **Teloce**, and click **Install**. The extension is optional: Teloce-Py works without it.
 
 ```bash
 python -m pip install teloce-py Flask
@@ -77,38 +70,78 @@ Create `static/js/App.vel`:
 
 ```html
 <script>
+import { http } from "teloce/runtime";
+
 export default {
-  data() { return { count: 0 }; },
+  data() { return { count: 0, busy: false, error: "" }; },
+  mounted() { this.load(); },
   methods: {
-    increment() { this.count += 1; }
+    async request(send) {
+      this.busy = true;
+      try {
+        const res = await send();
+        if (res.ok) { this.count = res.data.count; this.error = ""; }
+        else this.error = "Request failed (" + res.status + ")";
+      } catch (e) {
+        this.error = "Server unreachable";
+      }
+      this.busy = false;
+    },
+    load() { return this.request(() => http.get("/api/count")); },
+    increment() { return this.request(() => http.post("/api/count/increment")); }
   }
 };
 </script>
 
 <template>
-  <button @click="increment">Clicked {{ count }} times</button>
+  <main class="scene">
+    <div class="sun" aria-hidden="true">
+      <div class="rays"></div>
+      <div class="core"></div>
+    </div>
+    <button @click="increment" :disabled="busy">Clicked {{ count }} times</button>
+    <p class="error" v-if="error">{{ error }}</p>
+  </main>
 </template>
+
+<style scoped>
+.scene { display: grid; justify-items: center; gap: 1.5rem; padding: 2rem; font-family: system-ui, sans-serif; }
+.sun { position: relative; width: 120px; height: 120px; }
+.core { position: absolute; inset: 24px; border-radius: 50%; background: #ffc83d; box-shadow: 0 0 24px #ffb300; animation: pulse 3s ease-in-out infinite; }
+.rays { position: absolute; inset: 0; border-radius: 50%; background: repeating-conic-gradient(#ffb300 0 8deg, transparent 8deg 30deg); mask: radial-gradient(circle closest-side, transparent 62%, #000 64%); animation: spin 14s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+@keyframes pulse { 50% { transform: scale(1.08); } }
+@media (prefers-reduced-motion: reduce) { .core, .rays { animation: none; } }
+.error { color: #b42318; }
+</style>
 ```
 
 Create `app.py`:
 
 ```python
 from pathlib import Path
-from flask import Flask, render_template
+from flask import Flask, jsonify, render_template
 from teloce.build import build_project
 
 ROOT = Path(__file__).parent
 build_project(ROOT, out_dir=ROOT / "dist", options={"dev": True})
 
-app = Flask(
-    __name__,
-    static_folder="dist/static",
-    static_url_path="/static"
-)
+app = Flask(__name__, static_folder="dist/static", static_url_path="/static")
+count = 0
 
 @app.get("/")
 def home():
     return render_template("app.html")
+
+@app.get("/api/count")
+def get_count():
+    return jsonify(count=count)
+
+@app.post("/api/count/increment")
+def increment():
+    global count
+    count += 1
+    return jsonify(count=count)
 
 if __name__ == "__main__":
     app.run(debug=True)
@@ -134,6 +167,34 @@ Run it and open [http://127.0.0.1:5000](http://127.0.0.1:5000):
 ```bash
 python app.py
 ```
+
+Click the button: each click sends `POST /api/count/increment`, and reloading the page keeps the count because it
+is stored on the server.
+
+### How the `http` API works
+
+- `import { http } from "teloce/runtime"` gives you a fetch client. The build rewrites that import to the right
+  path for each component.
+- `http.get(url)` and `http.post(url, body)` return `{ data, status, ok }`. A non-2xx status **resolves**, so check
+  `res.ok`. Only transport failures (timeout, offline, abort) throw a `NetworkError`, which is why the example wraps the
+  call in `try`/`catch`.
+- JSON bodies are encoded for you, requests use `credentials: "same-origin"`, and the default timeout is 10 seconds.
+  Retries, interceptors and CSRF-token support are opt-in via `http.setConfig(...)`.
+- The counter is an in-memory demo: it is shared by every visitor and resets when the server restarts. For a real
+  app, store it in a database and protect writes with your framework's CSRF checks.
+
+Teloce also ships `action` (named server calls) and `socket` (WebSocket channels). See the
+[Network API guide](https://github.com/aldanedev-create/teloce-py/blob/main/docs/network-api.md).
+
+## Editor Support
+
+Optional but recommended: install the [Teloce extension for VS Code](https://marketplace.visualstudio.com/items?itemName=Flaxon-vscode.teloce-vscode). It adds syntax highlighting, diagnostics, autocomplete, hover information, formatting, and snippets for `.vel` files.
+
+```bash
+code --install-extension Flaxon-vscode.teloce-vscode
+```
+
+Or open the Extensions panel (`Ctrl+Shift+X` / `Cmd+Shift+X`), search for **Teloce**, and click **Install**. Teloce-Py works without it.
 
 ## Project Structure
 
