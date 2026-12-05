@@ -5,6 +5,7 @@ Represents a parsed .vel component with all its parts.
 """
 
 from dataclasses import dataclass, field
+from pathlib import Path
 from typing import Any
 
 
@@ -91,7 +92,20 @@ class Component:
     styles: list[ComponentStyle] = field(default_factory=list)
     filename: str = ""
     raw_source: str = ""
+    scope_key: str = ""
     
+    @property
+    def scope_name(self) -> str:
+        """Identity used for scope attributes and style ids: the project-relative path when known, else the name.
+
+        Two components with the same name in different folders must not share a scope.
+        """
+        if self.scope_key:
+            return self.scope_key
+        if self.filename and not self.filename.startswith("<") and not Path(self.filename).is_absolute():
+            return Path(self.filename).as_posix()
+        return self.name
+
     def __post_init__(self):
         if not self.name:
             self.name = "Component"

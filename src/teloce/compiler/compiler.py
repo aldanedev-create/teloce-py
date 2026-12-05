@@ -200,6 +200,8 @@ class Compiler:
             parser_options["html_mode"] = True
         sfc_parser = SFCParser(parser_options)
         component = sfc_parser.parse(source, filename)
+        if component is not None and self.options.get("source_filename"):
+            component.scope_key = str(self.options["source_filename"])
         if component:
             self._check_cdn_imports(source, filename)
             self._check_teloce_imports(source, filename)
@@ -508,6 +510,7 @@ class Compiler:
             css_options = dict(self.options)
             css_options["scoped"] = style.scoped
             css_options["module"] = style.module
+            css_options["scope_name"] = component.scope_name
             generated.append(CSSGenerator(css_options).generate(style.css, component.name))
         css = "\n".join(css for css in generated if css)
         if self.minify:

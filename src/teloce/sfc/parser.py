@@ -12,6 +12,11 @@ from teloce.sfc.component import Component, ComponentScript, ComponentStyle
 from teloce.sfc.script import ScriptParser
 from teloce.sfc.sections import SFCSections
 from teloce.sfc.style import StyleParser
+from teloce.sfc.style_imports import (
+    LARGE_SCOPED_IMPORT_BYTES,
+    find_style_imports,
+    resolve_style_import,
+)
 from teloce.sfc.template import TemplateParser
 
 
@@ -157,7 +162,47 @@ class SFCParser:
             sections.style_scoped = False
         if sections.style_module:
             self.warnings.append(f"CSS modules are preserved as regular CSS in {filename}")
+        self._add_style_imports(source, filename, sections)
         return sections
+
+    def _style_import_items(self, source: str) -> list[Any]:
+        covered = [(m["start"], m["end"]) for tag in ("template", "script", "style") for m in self._find_sections(source, tag)]
+        return find_style_imports(source, covered)
+
+    def style_import_signature(self, source: str, filename: str) -> bytes:
+        """Bytes that change when an imported CSS file (or the import list) changes. Used for build cache keys."""
+        parts = []
+        for item in self._style_import_items(source):
+            path, _ = resolve_style_import(item.spec, filename)
+            content = path.read_bytes() if path else b"missing"
+            parts.append(item.spec.encode("utf-8") + (b" global" if item.is_global else b"") + b"\0" + content)
+        return b"\n".join(parts)
+
+    def _add_style_imports(self, source: str, filename: str, sections: SFCSections) -> None:
+        imported: list[dict[str, Any]] = []
+        for item in self._style_import_items(source):
+            path, error = resolve_style_import(item.spec, filename)
+            if path is None:
+                self.errors.append(f"{filename}:{item.line}: {error}")
+                continue
+            try:
+                css = path.read_text(encoding="utf-8")
+            except (OSError, UnicodeDecodeError) as exc:
+                self.errors.append(f"{filename}:{item.line}: cannot read CSS file {item.spec}: {exc}")
+                continue
+            size = len(css.encode("utf-8"))
+            if not item.is_global and size > LARGE_SCOPED_IMPORT_BYTES:
+                self.warnings.append(
+                    f'{filename}:{item.line}: "{item.spec}" is {size // 1024} KB and scoped, so it is copied for every '
+                    f"component that imports it. Use `import global {item.spec}` for shared CSS."
+                )
+            imported.append({"css": css, "scoped": not item.is_global, "lang": "css", "module": False, "line": item.line})
+        if not imported:
+            return
+        sections.style_blocks[:0] = imported
+        sections.style = "\n".join(block["css"] for block in sections.style_blocks).strip()
+        sections.style_scoped = sections.style_scoped or any(block["scoped"] for block in imported)
+        sections.style_line = sections.style_line or imported[0]["line"]
 
     def _find_sections(self, source: str, tag: str) -> list[dict[str, Any]]:
         """Extract balanced SFC blocks while respecting quoted attributes."""

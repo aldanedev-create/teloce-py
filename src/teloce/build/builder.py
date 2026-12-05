@@ -42,6 +42,7 @@ from teloce.compiler.optimizer import Optimizer
 from teloce.components.dependency_graph import DependencyGraph
 from teloce.javascript.tree_sitter_backend import parse_tree
 from teloce.compiler.runtime_imports import rewrite_teloce_imports
+from teloce.sfc.parser import SFCParser
 from teloce.javascript.ts_transpile import rewrite_ts_specifiers
 from teloce.javascript.ts_transpile import transpile as transpile_ts
 from teloce.project.extensions import (
@@ -278,7 +279,7 @@ class Builder:
         source_hashes = {
             # Hash the decoded source exactly as the compiler reads it. This
             # avoids false cache misses from Windows CRLF normalization.
-            path.relative_to(self.root_dir).as_posix(): hashlib.sha256(self._read_source(path).encode('utf-8')).hexdigest()
+            path.relative_to(self.root_dir).as_posix(): self._source_digest(path, self._read_source(path))
             for path in [*vel_files, *ts_files]
         }
         self._previous_inputs = {self.root_dir / name for name in cache}
@@ -1234,6 +1235,13 @@ class Builder:
             aliases.append({'output': logical_name, 'target': output_name, 'size': size})
         results['asset_aliases'] = aliases
 
+    def _source_digest(self, path: Path, source: str) -> str:
+        """Hash a source file as compiled. A component's digest also covers the CSS files it imports."""
+        digest = hashlib.sha256(source.encode('utf-8'))
+        if path.suffix.lower() in {'.vel', '.html'}:
+            digest.update(SFCParser().style_import_signature(source, str(path)))
+        return digest.hexdigest()
+
     def _rewrite_teloce_imports_in_modules(self) -> None:
         """Point ``teloce/...`` imports in emitted plain ``.js`` and ``.ts`` modules at the shared runtime.
 
@@ -1661,7 +1669,7 @@ class Builder:
         return {
             'output': output_path.relative_to(self.out_dir).as_posix(),
             'size': output_path.stat().st_size,
-            'source_hash': hashlib.sha256(source.encode('utf-8')).hexdigest(),
+            'source_hash': self._source_digest(vel_file, source),
             'result': result,
         }
 

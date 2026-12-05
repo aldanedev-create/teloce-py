@@ -30,6 +30,29 @@ Component scripts use the Teloce object API: `data`, `methods`, `computed`, `wat
 
 Use `:class`, `v-bind:class`, object class maps, and scoped styles for presentation. Use `v-text` for escaped text and reserve `v-html` for trusted, sanitized HTML.
 
+## CSS imports
+
+Keep large stylesheets out of the `.vel` file by importing them at the top, outside the `<template>`, `<script>` and `<style>` blocks:
+
+```html
+import ./card.css
+import global ./reset.css
+
+<template>...</template>
+```
+
+- `import ./card.css` is **scoped to this component**, like `<style scoped>`. This is the default.
+- `import global ./reset.css` is applied as written.
+- The path is relative (`./` or `../`), quoted or bare, and must end in `.css`. A missing file, another extension or a
+  non-relative path is a compile error that names the line.
+- Imported CSS comes before inline `<style>` blocks, so inline rules win.
+- Editing an imported CSS file rebuilds the components that import it.
+- A scoped import is copied for every component that imports it. A scoped file over 64 KB produces a warning:
+  use `import global` for shared CSS such as resets, themes and utility classes.
+- In production the extracted CSS files are content-hashed (`Card.4cb5f267.css`). Scope attributes (`data-v-...`) are
+  derived from the component's project-relative path, so two components named `Card` in different folders no longer
+  share a scope.
+
 ## Native form model synchronization
 
 `v-model` initializes native controls from state and synchronizes later programmatic changes on both direct and fallback rendering paths. Bindings inside keyed `v-for` rows use the row's live scope. You do not need to re-key a form merely to clear its fields.

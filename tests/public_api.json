@@ -769,6 +769,12 @@
     "CSSStylesheet",
     "StyleParser"
   ],
+  "teloce.sfc.style_imports": [
+    "LARGE_SCOPED_IMPORT_BYTES",
+    "StyleImport",
+    "find_style_imports",
+    "resolve_style_import"
+  ],
   "teloce.sfc.template": [
     "TemplateParser"
   ],

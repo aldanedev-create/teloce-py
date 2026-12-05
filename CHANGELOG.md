@@ -1,3 +1,13 @@
+## Unreleased
+
+### Added
+
+- CSS imports at the top of a `.vel` file: `import ./card.css` (scoped to the component, the default) and `import global ./reset.css`. Editing an imported CSS file rebuilds the components that import it, and a scoped import over 64 KB warns so large shared CSS can use `import global`.
+
+### Fixed
+
+- Scope attributes (`data-v-...`) and style ids are derived from the component's project-relative path instead of its name, so two components with the same name in different folders no longer share a scope and bleed scoped CSS into each other.
+
 ## 0.4.0
 
 ### Added

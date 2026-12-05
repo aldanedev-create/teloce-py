@@ -368,7 +368,7 @@ class Generator:
     def generate(self, nodes: list[ASTNode], component: Component) -> str:
         """Generate JavaScript code."""
         self.indent_level = 0
-        self.scope_id = HashGenerator().generate_scope_id(component.name) if component.style.scoped else None
+        self.scope_id = HashGenerator().generate_scope_id(component.scope_name) if component.style.scoped else None
         self._used_components = self._collect_component_tags(nodes)
         self._used_filters = self._collect_filter_names(nodes)
         self._direct_plan = dict(self.options.get("direct_plan") or {})
@@ -550,6 +550,7 @@ class Generator:
                 **self.options,
                 "scoped": style.scoped,
                 "module": style.module,
+                "scope_name": component.scope_name,
             }).generate(style.css, component.name))
         return "\n".join(css for css in generated if css)
 
@@ -841,7 +842,7 @@ class Generator:
             # Keep each component module limited to its definition, template,
             # CSS metadata and imports; lifecycle/event/binding/reconciliation
             # glue belongs in the shared runtime barrel.
-            style_id = HashGenerator().generate(component.name, length=9)
+            style_id = HashGenerator().generate(component.scope_name, length=9)
             runtime_imports = ["__teloceCreateCompiledComponent"]
             if "data-teloce-data-table" in template_code:
                 runtime_imports.append("createDataTable")
@@ -898,7 +899,7 @@ class Generator:
             'const __normalizeProps = (input) => { const output = { ...input }; for (const [name, definition] of Object.entries(__component.props || {})) { if (output[name] === undefined && definition?.type === "Boolean") output[name] = false; if (output[name] === undefined && definition) { if (typeof definition.defaultFactory === "function") { try { output[name] = definition.defaultFactory(); } catch (error) { if (__dev) console.warn(`Prop default factory failed for ${name}`, error); } } else if (definition.default !== null && definition.default !== undefined) { try { output[name] = __safeEvaluate(String(definition.default), {}); } catch (_) {} } } if (__dev && definition?.required && output[name] === undefined) console.warn(`Missing required prop: ${name}`); if (__dev && definition?.type && output[name] !== undefined) { const expected = String(definition.type).split("|"); const actual = output[name]?.constructor?.name; if (!expected.includes(actual)) console.warn(`Invalid prop type for ${name}: expected ${definition.type}, got ${actual}`); } if (definition?.validator && typeof definition.validator === "function" && output[name] !== undefined) { try { const valid = definition.validator(output[name]); if (__dev && !valid) console.warn(`Invalid prop value for ${name}`); } catch (error) { if (__dev) console.warn(`Prop validator failed for ${name}`, error); } } } return output; };',
             'const __installStyle = () => {',
             '  if (!__style || typeof document === "undefined") return;',
-            f'  const styleId = "teloce-style-{HashGenerator().generate(component.name, length=9)}";',
+            f'  const styleId = "teloce-style-{HashGenerator().generate(component.scope_name, length=9)}";',
             '  if (document.querySelector(`style[data-teloce-style="${styleId}"]`)) return;',
             '  const style = document.createElement("style");',
             '  style.dataset.teloceStyle = styleId;',

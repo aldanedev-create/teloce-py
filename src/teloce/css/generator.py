@@ -71,7 +71,7 @@ class CSSGenerator:
         
         # If scoped, scope the CSS
         if self.scoped:
-            scope_id = self.hash_gen.generate_scope_id(component_name)
+            scope_id = self.hash_gen.generate_scope_id(str(self.options.get("scope_name") or component_name))
             return self.scoper.scope(self._to_css(stylesheet), scope_id)
         
         return self._to_css(stylesheet)
@@ -144,7 +144,7 @@ class CSSGenerator:
         Returns:
             Scoped CSS.
         """
-        scope_id = self.hash_gen.generate_scope_id(component_name)
+        scope_id = self.hash_gen.generate_scope_id(str(self.options.get("scope_name") or component_name))
         return self.scoper.scope(css, scope_id)
     
     def generate_style_tag(self, css: str, component_name: str = "Component") -> str:

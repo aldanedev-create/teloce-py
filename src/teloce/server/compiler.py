@@ -56,7 +56,7 @@ def compile_program(source, filename="<input>", *, components=None, cacheable=Fa
     offset = parser._last_sections.template_line - 1
     imports = components or {}
     scope = (
-        HashGenerator().generate_scope_id(component.name)
+        HashGenerator().generate_scope_id(component.scope_name)
         if component.style.scoped
         else None
     )
