@@ -2,10 +2,21 @@
 
 ### Added
 
+
+-**- A template expression that ends too early, such as `{{ a + }}`, `{{ user. }}` or `{{ a ? 1 }}`, now fails with `SyntaxError: Unexpected end of expression`. It used to fail with `Cannot read properties of undefined (reading 'value')`, which pointed at nothing in the template. Expressions that were accepted before behave exactly as before.
+
+
+- **Error overlay for `teloce dev` and `teloce watch`.** Build errors (with code, file and suggested fix) and runtime errors (expressions, event handlers, lifecycle, hydration, PPR, uncaught exceptions, unhandled rejections) now appear on top of the page instead of only in the terminal or console. A failed rebuild no longer reloads the page, so its state is kept; the next good build clears the overlay. Terminal output for failed builds now lists each error instead of only a count. The overlay is dependency-free, rendered in a Shadow DOM and built without `innerHTML`; it is served by the dev server and never added to `teloce build` output. See `docs/debugging.md`.
+
 - CSS imports at the top of a `.vel` file: `import ./card.css` (scoped to the component, the default) and `import global ./reset.css`. Editing an imported CSS file rebuilds the components that import it, and a scoped import over 64 KB warns so large shared CSS can use `import global`.
+
+### Changed
+
+- `teloce dev` now keeps running when the first build fails and hot reload is on, so the error overlay can show the problem and a later save can fix it. It still exits with status 1 under `--no-hmr`, where nothing would rebuild.
 
 ### Fixed
 
+- An idle page under `teloce dev` / `teloce watch` reloaded itself about every 15 seconds: the server's keepalive `ping` was handled as a reload signal. The client now ignores it.
 - Scope attributes (`data-v-...`) and style ids are derived from the component's project-relative path instead of its name, so two components with the same name in different folders no longer share a scope and bleed scoped CSS into each other.
 
 ## 0.4.0

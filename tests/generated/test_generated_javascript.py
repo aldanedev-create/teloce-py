@@ -12,6 +12,7 @@ import pytest
 
 from teloce.build import build_project
 from teloce.build.memory import build_in_memory
+from teloce.cli.server import DEV_CLIENT_SCRIPT
 from teloce.debug import dashboard as dashboard_module
 from teloce.router.facade import generate_router
 from teloce.server import props_json as safe_props_json
@@ -179,10 +180,7 @@ def fixture_root(tmp_path_factory):
     (scripts / "ppr.html").write_text(ppr_bootstrap_script("/static/App.js", props, nonce="abc123"), encoding="utf-8")
     (scripts / "props.json").write_text(props, encoding="utf-8")
 
-    server_source = (ROOT / "src/teloce/cli/server.py").read_text(encoding="utf-8")
-    match = re.search(r"else '<script>(.*?)</script>'", server_source, re.DOTALL)
-    assert match, "dev client script not found"
-    (scripts / "dev-client.js").write_text(match.group(1), encoding="utf-8")
+    (scripts / "dev-client.js").write_text(DEV_CLIENT_SCRIPT, encoding="utf-8")
     dashboard_match = re.search(r"<script>\s*(.*?)\s*</script>", dashboard_module.INDEX_HTML, re.DOTALL)
     assert dashboard_match, "dashboard script not found"
     (scripts / "dashboard.js").write_text(dashboard_match.group(1), encoding="utf-8")

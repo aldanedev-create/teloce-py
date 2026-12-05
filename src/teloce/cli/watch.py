@@ -9,6 +9,7 @@ from typing import Any
 
 from teloce.build.builder import Builder
 from teloce.cli.server import start_dev_server
+from teloce.debug.overlay import format_build_errors, normalize_build_errors
 from teloce.project.configuration import ProjectConfiguration
 from teloce.project.discovery import ProjectDiscovery
 from teloce.watcher.watcher import FileWatcher
@@ -71,9 +72,15 @@ def watch_command(args: Any) -> int:
         'spa_router': build_config.get('spa_router'),
         'spa_routes': build_config.get('spa_routes', {}),
     })
-    builder.build((discovery.root_dir or Path.cwd()), output_dir)
+    initial = builder.build((discovery.root_dir or Path.cwd()), output_dir)
     server = start_dev_server(host, port, output_dir, proxy_target=getattr(args, 'proxy', None), hmr=hmr)
-    print("✅ Initial build complete")
+    if initial['errors']:
+        initial_errors = normalize_build_errors(initial['errors'], discovery.root_dir)
+        server.set_build_errors(initial_errors)
+        print(f"❌ Initial build failed: {len(initial_errors)} error{'s' if len(initial_errors) != 1 else ''}")
+        print(format_build_errors(initial_errors))
+    else:
+        print("✅ Initial build complete")
     print()
     
     # Set up watcher
@@ -93,11 +100,15 @@ def watch_command(args: Any) -> int:
     def on_change(event):
         print(f"📝 File changed: {event.path}")
         result = builder.build(discovery.root_dir, output_dir)
-        if not result['errors'] and hmr:
-            server.notify_reload()
         if result['errors']:
-            print(f"❌ Build failed: {len(result['errors'])} errors")
+            records = normalize_build_errors(result['errors'], discovery.root_dir)
+            print(f"❌ Build failed: {len(records)} error{'s' if len(records) != 1 else ''}")
+            print(format_build_errors(records))
+            if hmr:
+                server.notify_build_error(records)
         else:
+            if hmr:
+                server.notify_reload()
             print(f"✅ Rebuild complete ({result['compiled']} files)")
     
     watcher.on_change(on_change)

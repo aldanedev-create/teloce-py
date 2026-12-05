@@ -9,6 +9,7 @@ from typing import Any
 
 from teloce.build.builder import Builder
 from teloce.cli.server import start_dev_server
+from teloce.debug.overlay import format_build_errors, normalize_build_errors
 from teloce.project.configuration import ProjectConfiguration
 from teloce.project.discovery import ProjectDiscovery
 from teloce.watcher.watcher import FileWatcher
@@ -73,11 +74,18 @@ def dev_command(args: Any) -> int:
         'spa_routes': build_config.get('spa_routes', {}),
     })
     result = builder.build((discovery.root_dir or Path.cwd()), output_dir)
+    initial_errors = []
     if result['errors']:
-        print(f"❌ Initial build failed: {len(result['errors'])} errors")
-        builder.close()
-        return 1
+        initial_errors = normalize_build_errors(result['errors'], discovery.root_dir)
+        print(f"❌ Initial build failed: {len(initial_errors)} error{'s' if len(initial_errors) != 1 else ''}")
+        print(format_build_errors(initial_errors))
+        if not hmr:
+            # Nothing would rebuild or show the errors, so there is nothing to keep running for.
+            builder.close()
+            return 1
+        print("   The browser will show these errors. Fix them and save to rebuild.")
     server = start_dev_server(host, port, output_dir, proxy_target=getattr(args, 'proxy', None), hmr=hmr)
+    server.set_build_errors(initial_errors)
     
     # Set up watcher
     if hmr:
@@ -98,7 +106,10 @@ def dev_command(args: Any) -> int:
             print(f"📝 File changed: {event.path}")
             result = builder.build(discovery.root_dir, output_dir)
             if result['errors']:
-                print(f"❌ Rebuild failed: {len(result['errors'])} errors")
+                records = normalize_build_errors(result['errors'], discovery.root_dir)
+                print(f"❌ Rebuild failed: {len(records)} error{'s' if len(records) != 1 else ''}")
+                print(format_build_errors(records))
+                server.notify_build_error(records)
                 return
             server.notify_reload()
             print("✅ Rebuild complete")

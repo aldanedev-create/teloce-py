@@ -380,6 +380,11 @@
   "teloce.debug.formatter": [
     "ErrorFormatter"
   ],
+  "teloce.debug.overlay": [
+    "MAX_ERRORS",
+    "format_build_errors",
+    "normalize_build_errors"
+  ],
   "teloce.debug.suggestions": [
     "Suggestion",
     "SuggestionEngine"

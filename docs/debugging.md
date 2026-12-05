@@ -99,6 +99,24 @@ curl http://127.0.0.1:9000/api/diagnostics
 
 The dashboard is a diagnostics inspector. It does not inspect live component state, browser storage, server logs, or production traffic. Keep it bound to localhost.
 
+## Use the error overlay
+
+`teloce dev` and `teloce watch` show errors on top of the page, the way React and Vite dev servers do, so you do not have to watch the terminal:
+
+- **Build errors.** When a save breaks the build, the overlay lists each error with its code, file and any suggested fix. The page underneath is not reloaded, so its state is kept. The next successful build clears the overlay. If the project is already broken when you start `teloce dev`, the server stays up and the overlay shows the errors, and the terminal prints them in full.
+- **Runtime errors.** Template expression errors, event-handler errors, lifecycle errors, hydration and streaming errors (the `teloce:error` event described below), uncaught exceptions and unhandled promise rejections. Identical errors are counted rather than repeated.
+
+Press `Esc` to dismiss it. A small `⚠ N errors` badge stays so you can reopen it, and `←` / `→` move between errors. It is modal while open, so dismiss it before clicking the page.
+
+It works with a backend too: `teloce dev --proxy http://127.0.0.1:5000` serves your built pages with the overlay and forwards everything else to Flask, FastAPI or Django. It does **not** appear on pages your backend serves by itself on its own port, because only pages that `teloce dev` serves are given the overlay.
+
+Things to know:
+
+- It is development only. The dev server serves `overlay.js` and adds it to pages, and it is never part of `teloce build` output. Do not expose the dev server to untrusted networks: it serves your build errors, which can include file paths.
+- Build errors show the file and the compiler's message, but **no line numbers**. The compiler reports positions relative to the failing `<script>` or `<style>` block, not the file, so they would point at the wrong line. When the compiler knows a position it is already written in the message text.
+- For runtime errors, "near line N" is a hint. The compiler finds an expression by searching the component source, so it can match an earlier identical text. The expression itself is always shown exactly.
+- `--no-hmr` turns the overlay off along with hot reload, and `?no_hmr=1` on a URL does the same for one page load.
+
 ## Check the browser boundary
 
 Use DevTools Console, Network, and Application tabs. Verify generated `.js` and `.css` files return `200`, inspect API response JSON, and check service workers, Cache Storage, and IndexedDB.
