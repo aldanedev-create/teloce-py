@@ -17,6 +17,22 @@ flask-youtube-ssr/
   ui/
     App.html
 ```
+## Create the project structure (Windows PowerShell)
+## copy and paste in vscode terminal
+```text
+
+# Create project directories
+New-Item -ItemType Directory -Force -Path `
+    "flask-youtube-ssr/app", `
+    "flask-youtube-ssr/ui" | Out-Null
+
+# Create project files
+New-Item -ItemType File -Force -Path `
+    "flask-youtube-ssr/app.py", `
+    "flask-youtube-ssr/requirements.txt", `
+    "flask-youtube-ssr/ui/App.html" | Out-Null
+```
+
 
 `requirements.txt`:
 
