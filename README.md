@@ -16,6 +16,14 @@
 
 Teloce-Py is a UI compiler for Python web applications. It compiles `.vel` single-file components into browser JavaScript, scoped CSS, and server-rendering instructions. The compiler takes care of the UI; your Python framework (Flask, FastAPI, Django, or Flaxon) keeps handling routes, APIs, databases, auth, and security.
 
+<p align="center">
+  <img src="https://raw.githubusercontent.com/aldanedev-create/teloce-py/main/assets/demo.gif" alt="A Teloce-Py counter app: clicking the button increments a count stored on the Flask server, next to an animated sun" width="420">
+</p>
+
+<p align="center">
+  <em>The <a href="#getting-started">Getting Started</a> app: one <code>.vel</code> component and a Flask backend.</em>
+</p>
+
 ## Features
 
 - **UI compiler:** Compile `.vel` components into optimized browser assets and server-rendering instructions.
