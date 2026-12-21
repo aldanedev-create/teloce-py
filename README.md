@@ -194,6 +194,80 @@ is stored on the server.
 Teloce also ships `action` (named server calls) and `socket` (WebSocket channels). See the
 [Network API guide](https://github.com/aldanedev-create/teloce-py/blob/main/docs/network-api.md).
 
+
+## Routing
+
+Add components under `static/js/pages` and the build generates `router.js`:
+
+| File | Route |
+|---|---|
+| `pages/Home.vel` | `/` |
+| `pages/About.vel` | `/about` |
+| `pages/users/[id].vel` | `/users/:id` |
+
+## App entry: `main.vel`
+
+`static/js/main.vel` describes how your app starts:
+
+```html
+<StrictMode>
+  <Router mode="history">
+    <App />
+  </Router>
+</StrictMode>
+```
+
+`App.vel` needs an outlet for the pages. Add `data-teloce-link` to links the router should handle:
+
+```html
+<template>
+  <nav>
+    <a href="/" data-teloce-link>Home</a>
+    <a href="/about" data-teloce-link>About</a>
+  </nav>
+  <div id="router-view"></div>
+</template>
+
+<script>
+export default {};
+</script>
+```
+
+Mount the compiled entry from your HTML:
+
+```html
+<div id="app"></div>
+<script type="module">
+  import { mount } from "/static/js/main.js";
+  mount("#app");
+</script>
+```
+
+In history mode, your server must return this HTML for every page route. Leave out `mode="history"` to use hash URLs, which need no server fallback.
+
+For an app without pages, leave out `<Router>`.
+
+### StrictMode
+
+In development, `<StrictMode>` mounts your app, unmounts it and mounts it again. It warns about:
+
+- intervals that are still running after unmount
+- `window` and `document` listeners that were not removed
+- `computed` properties that return different simple values when run twice
+
+State starts fresh on the second mount. Pages opened by navigating inside the app are mounted once, and leak checks only see synchronous work. Production builds mount once.
+
+## CSS imports
+
+Put imports at the top of a `.vel` file, outside `<script>`:
+
+```html
+import ./card.css
+import global ./reset.css
+```
+
+The first is scoped to the component. The second applies to the whole page.
+
 ## Editor Support
 
 Optional but recommended: install the [Teloce extension for VS Code](https://marketplace.visualstudio.com/items?itemName=Flaxon-vscode.teloce-vscode). It adds syntax highlighting, diagnostics, autocomplete, hover information, formatting, and snippets for `.vel` files.
