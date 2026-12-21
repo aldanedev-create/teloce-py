@@ -1,5 +1,19 @@
 ## Unreleased
 
+
+
+### Added
+
+- **`main.vel` entry point.** A `main.vel` with no `<template>` or `<script>` is read as a component tree, such as `<StrictMode><Router mode="history"><App /></Router></StrictMode>`, and compiles to `main.js`. A `main.vel` that has either tag is compiled as before.
+- **`<StrictMode>` (development only).** Mounts the app, unmounts it and mounts it again, and warns about intervals and `window`/`document` listeners left running, and `computed` properties that return different simple values when run twice. State starts fresh on the second mount. Pages the router mounts after navigation are not double-mounted, and leak checks only see synchronous work.
+- `teloce.integrations` with `entry_tags` and `jinja_globals`, which print the tags for a compiled entry from `manifest.json`.
+- `html` build option, which writes copies of HTML files pointing at the built entry, and `self_mount`, which makes the entry mount itself.
+- The in-memory build serves `main.vel` URLs as the compiled JavaScript.
+
+### Fixed
+
+- `MemoryBuild.asgi_app()` now finds files when mounted under a path prefix, as with Starlette and FastAPI.
+
 ### Added
 
 

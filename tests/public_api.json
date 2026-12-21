@@ -522,6 +522,18 @@
   "teloce.filters.strings": [
     "StringFilters"
   ],
+  "teloce.integrations": [
+    "SafeHtml",
+    "entry_tags",
+    "jinja_globals",
+    "load_manifest"
+  ],
+  "teloce.integrations.entry": [
+    "SafeHtml",
+    "entry_tags",
+    "jinja_globals",
+    "load_manifest"
+  ],
   "teloce.javascript": [
     "DOMGenerator",
     "ExportGenerator",

@@ -220,7 +220,54 @@ const __teloceSplitArguments = /** @param {DynamicValue} source */ source => {
   return result;
 };
 
+let __teloceStrictOn = false;
+const __teloceWarned = new Set();
+
+/** StrictMode: record intervals and global listeners, then report those still active. Synchronous work only. */
+const __teloceTrackLeaks = () => {
+  const intervals = new Set();
+  /** @type {Array<[any, string, any, boolean]>} */
+  let listeners = [];
+  /** @type {Array<() => void>} */
+  const restore = [];
+  const patch = /** @param {any} object @param {string} key @param {(original: any) => any} wrap */ (object, key, wrap) => {
+    if (!object || typeof object[key] !== "function") return;
+    const original = object[key];
+    const own = Object.prototype.hasOwnProperty.call(object, key);
+    object[key] = wrap(original);
+    restore.push(() => { if (own) object[key] = original; else delete object[key]; });
+  };
+  patch(globalThis, "setInterval", original => (/** @type {any[]} */ ...args) => { const id = original.apply(globalThis, args); intervals.add(id); return id; });
+  patch(globalThis, "clearInterval", original => (/** @type {any} */ id) => { intervals.delete(id); return original.call(globalThis, id); });
+  for (const target of [globalThis.window, globalThis.document]) {
+    const capture = /** @param {any} options */ options => Boolean(typeof options === "boolean" ? options : options?.capture);
+    patch(target, "addEventListener", original => (/** @type {string} */ type, /** @type {any} */ fn, /** @type {any} */ options) => {
+      listeners.push([target, type, fn, capture(options)]);
+      return original.call(target, type, fn, options);
+    });
+    patch(target, "removeEventListener", original => (/** @type {string} */ type, /** @type {any} */ fn, /** @type {any} */ options) => {
+      listeners = listeners.filter(item => !(item[0] === target && item[1] === type && item[2] === fn && item[3] === capture(options)));
+      return original.call(target, type, fn, options);
+    });
+  }
+  return () => {
+    restore.forEach(undo => undo());
+    if (intervals.size) console.warn(`[teloce] StrictMode: ${intervals.size} interval(s) still running after unmount. Clear them in unmounted().`);
+    if (listeners.length) console.warn(`[teloce] StrictMode: listener(s) still attached after unmount: ${listeners.map(item => item[1]).join(", ")}. Remove them in unmounted().`);
+  };
+};
+
 const __teloceCreateCompiledComponent = /** @param {CompiledDefinition} definition */ (definition, /** @type {CompiledOptions} */ options = {}) => {
+  // StrictMode (development only): mount, unmount, mount again so missing cleanup shows up.
+  if (/** @type {DynamicRecord} */ (definition)?.methods?.__teloceStrict && !options.hydrate && !(/** @type {DynamicRecord} */ (options)).strictPass) {
+    const create = () => __teloceCreateCompiledComponent(definition, /** @type {CompiledOptions} */ ({ ...options, strictPass: true }));
+    return /** @type {any} */ ({ mount: /** @param {any} target @param {any} [props] */ (target, props) => {
+      __teloceStrictOn = true;
+      const report = __teloceTrackLeaks();
+      try { create().mount(target, props).unmount(); } finally { report(); }
+      return create().mount(target, props);
+    } });
+  }
   const template = String(options.template ?? "");
   const camelizeProp = /** @param {string} name */ name => String(name).replace(/-([a-z])/g, (_, character) => character.toUpperCase());
   const components = options.components || {};
@@ -778,7 +825,15 @@ const __teloceCreateCompiledComponent = /** @param {CompiledDefinition} definiti
   }
   for (const [name, computed] of Object.entries(definition?.computed || {})) {
     if (typeof computed === "function") {
-      Object.defineProperty(state, name, { configurable: true, enumerable: true, get: () => computed.call(state) });
+      Object.defineProperty(state, name, { configurable: true, enumerable: true, get: () => {
+        const value = computed.call(state);
+        // StrictMode: a pure computed returns the same primitive when run twice.
+        if (__teloceStrictOn && (value === null || typeof value !== "object") && typeof value !== "function" && !Object.is(value, computed.call(state)) && !__teloceWarned.has(computed)) {
+          __teloceWarned.add(computed);
+          console.warn(`[teloce] StrictMode: computed "${name}" returned different values when run twice. Keep computed properties pure.`);
+        }
+        return value;
+      } });
     }
   }
   state.$emit = /** @param {string} name @param {DynamicRecord} detail */ (name, detail) => target?.dispatchEvent?.(new CustomEvent(`teloce:${name}`, { detail, bubbles: true }));

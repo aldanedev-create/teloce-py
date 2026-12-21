@@ -123,6 +123,49 @@ def _module_specifiers(source: str) -> List[str]:
     return specifiers
 
 
+_COMPOSITION_RUNTIME = r"""
+function __applyWrappers(wrappers, dev, routerModule) {
+  const undo = [];
+  for (const [name, options] of wrappers) {
+    if (name === "StrictMode" && dev) undo.push(__strictMode(options));
+    if (name === "Router") undo.push(__router(options, routerModule));
+  }
+  return () => undo.reverse().forEach((fn) => fn && fn());
+}
+function __strictMode() { console.info("[teloce] StrictMode: mounting twice in development to expose missing cleanup"); return () => {}; }
+// Same wiring Flaxon puts in its page script: mount the router into the outlet, then handle [data-teloce-link].
+function __mountRouter(routerModule) {
+  if (!routerModule) return;
+  const view = document.querySelector("[data-teloce-router-view], #router-view");
+  window.__TELOCE_ROUTER__ = routerModule;
+  return view ? routerModule.mount(view, {}) : undefined;
+}
+function __router(options, routerModule) {
+  const hashMode = options.mode === "hash";
+  const emit = () => window.dispatchEvent(new CustomEvent("teloce:navigate", { detail: { path: hashMode ? location.hash.slice(1) || "/" : location.pathname } }));
+  const onClick = (event) => {
+    if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    const link = event.target && event.target.closest ? event.target.closest("a[data-teloce-link]") : null;
+    if (!link || link.hasAttribute("download") || (link.target && link.target.toLowerCase() !== "_self")) return;
+    const url = new URL(link.href, location.href);
+    if (url.origin !== location.origin || !["http:", "https:"].includes(url.protocol)) return;
+    if (routerModule) {
+      if (!routerModule.resolve(url.pathname + url.search)) return;   // unknown to the SPA: let the server handle it
+      event.preventDefault();
+      routerModule.push(url.pathname + url.search + url.hash);
+      return;
+    }
+    event.preventDefault();
+    if (hashMode) location.hash = "#" + url.pathname; else history.pushState({}, "", url.pathname + url.search + url.hash);
+    emit();
+  };
+  document.addEventListener("click", onClick);
+  if (!routerModule) { window.addEventListener("popstate", emit); window.addEventListener("hashchange", emit); }
+  return () => { document.removeEventListener("click", onClick); window.removeEventListener("popstate", emit); window.removeEventListener("hashchange", emit); };
+}
+"""
+
+
 class Builder:
     """
     Builds the project.
@@ -274,6 +317,7 @@ class Builder:
                 if configured_source.is_dir():
                     source_root = configured_source
             vel_files = self.scanner.scan(source_root, exclude_paths=[self.out_dir])
+            self._prepare_composition_roots(vel_files)
         cache = self._load_build_cache()
         ts_files = self._ts_source_files(source_root) if self.options.get('typescript', True) else []
         source_hashes = {
@@ -452,6 +496,7 @@ class Builder:
         self._copy_script_modules(results)
         self._rewrite_teloce_imports_in_modules()
         self._write_hashed_aliases(results)
+        self._process_html_entries(results)
         static_root = str(self.options.get("static_dir", "static")).strip("/\\")
         pages_relative = str(
             self.options.get("spa_pages") or f"{static_root}/js/pages"
@@ -652,7 +697,7 @@ class Builder:
             results['ssr'] = {'version': 1, 'entries': ssr_entries}
             self.writer.write_json(
                 self.out_dir / 'manifest.json',
-                self.manifest.generate(results, self.out_dir),
+                self._manifest_with_entries(results),
             )
             try:
                 from teloce.server import Renderer, SSRRequest
@@ -683,7 +728,7 @@ class Builder:
                 # A build with inconsistent SSR artifacts should still report
                 # its own diagnostics rather than fail here.
                 pass
-        manifest = self.manifest.generate(results, self.out_dir)
+        manifest = self._manifest_with_entries(results)
         self.writer.write_json(self.out_dir / 'manifest.json', manifest)
         report_path = self.options.get('report')
         if report_path:
@@ -1234,6 +1279,141 @@ class Builder:
             size = alias.stat().st_size
             aliases.append({'output': logical_name, 'target': output_name, 'size': size})
         results['asset_aliases'] = aliases
+
+    # ---- composition roots (main.vel): a component tree with no <template>/<script> --------------------------------
+    _WRAPPERS = ("StrictMode", "Router")
+
+    def _prepare_composition_roots(self, vel_files: List[Path]) -> None:
+        """Turn ``main.vel`` (a bare component tree) into a normal component that the pipeline compiles."""
+        self._composition_roots: Dict[str, Dict[str, Any]] = {}
+        for path in list(vel_files):
+            if path.name != 'main.vel':
+                continue
+            source = path.read_text(encoding='utf-8')
+            if '<template' in source or '<script' in source:
+                continue  # an ordinary component that happens to be called main.vel
+            chain = self._parse_composition_chain(source, path)
+            leaf = chain[-1][0]
+            wrappers = chain[:-1]
+            target = self._resolve_component_name(leaf, vel_files, path)
+            relative = Path(os.path.relpath(target, path.parent)).as_posix()
+            if not relative.startswith('.'):
+                relative = './' + relative
+            dev = bool(self.options.get('dev', False)) and not self.hash_assets
+            router_import = None
+            router_attrs = next((opts for name, opts in wrappers if name == 'Router'), None)
+            if router_attrs is not None:
+                # <Router mode="history" base="/app"> takes the place of the spa_mode / spa_base options.
+                if router_attrs.get('mode'):
+                    self.options['spa_mode'] = router_attrs['mode']
+                if router_attrs.get('base'):
+                    self.options['spa_base'] = router_attrs['base']
+                if any('pages' in p.relative_to(self.root_dir).parts for p in vel_files):
+                    static_root = str(self.options.get('static_dir', 'static')).strip('/\\')
+                    out_router = Path(str(self.options.get('spa_router') or f'{static_root}/js/router.js'))
+                    out_main = path.relative_to(self.root_dir).with_suffix('.js')
+                    router_import = Path(os.path.relpath(out_router, out_main.parent)).as_posix()
+                    if not router_import.startswith('.'):
+                        router_import = './' + router_import
+            self._source_texts[path] = self._composition_sfc(
+                leaf, relative, wrappers, dev, str(self.options.get('mount_target', '#app')),
+                router_import, bool(self.options.get('self_mount', False)),
+            )
+            self._composition_roots[path.relative_to(self.root_dir).as_posix()] = {'leaf': leaf, 'wrappers': [w[0] for w in wrappers]}
+
+    def _parse_composition_chain(self, source: str, path: Path) -> List[tuple]:
+        chain: List[tuple] = []
+        for match in re.finditer(r'<(/?)([A-Za-z][\w-]*)([^>]*?)(/?)>', source):
+            closing, name, attrs, selfclosing = match.groups()
+            if closing:
+                continue
+            options = dict(re.findall(r'([\w:-]+)\s*=\s*"([^"]*)"', attrs))
+            chain.append((name, options))
+            if selfclosing:
+                break
+        if not chain:
+            raise ValueError(f'{path}: main.vel must contain a component tree such as <StrictMode><Router><App /></Router></StrictMode>')
+        for name, _ in chain[:-1]:
+            if name not in self._WRAPPERS:
+                raise ValueError(f'{path}: <{name}> wraps other components but is not a built-in wrapper ({", ".join(self._WRAPPERS)})')
+        return chain
+
+    def _resolve_component_name(self, name: str, vel_files: List[Path], origin: Path) -> Path:
+        candidates = [p for p in vel_files if p.stem == name and p != origin]
+        if len(candidates) == 1:
+            return candidates[0]
+        if not candidates:
+            import difflib
+
+            stems = sorted({p.stem for p in vel_files if p != origin})
+            hint = difflib.get_close_matches(name, stems, n=3)
+            raise ValueError(f'{origin}: no component named "{name}" was found' + (f' (did you mean {", ".join(hint)}?)' if hint else ''))
+        listing = ', '.join(sorted(p.relative_to(self.root_dir).as_posix() for p in candidates))
+        raise ValueError(f'{origin}: "{name}" is ambiguous. Matches: {listing}. Use a path or rename one.')
+
+    def _composition_sfc(
+        self, leaf: str, relative: str, wrappers: List[tuple], dev: bool, target: str,
+        router_import: Optional[str] = None, self_mount: bool = False,
+    ) -> str:
+        wrapper_code = json.dumps([[name, options] for name, options in wrappers])
+        router_line = f'import __teloceRouterModule from "{router_import}";\n' if router_import else ''
+        router_ref = '__teloceRouterModule' if router_import else 'null'
+        auto = (
+            f'let __started = false;\nqueueMicrotask(() => {{\n  if (__started) return;\n  __started = true;\n'
+            f'  const el = document.querySelector({json.dumps(target)});\n'
+            f'  if (el) (el.hasAttribute("data-teloce-ssr") ? hydrate : mount)(el);\n}});\n'
+        ) if self_mount else ''
+        strict = ',\n  methods: { __teloceStrict() {} }' if dev and any(n == 'StrictMode' for n, _ in wrappers) else ''
+        return (
+            f'<template><{leaf} /></template>\n<script>\nimport {leaf} from "{relative}";\n{router_line}'
+            f'const __dev = {"true" if dev else "false"};\nconst __wrappers = {wrapper_code};\n'
+            + _COMPOSITION_RUNTIME
+            + auto
+            + f'export default {{\n  components: {{ {leaf} }},\n'
+            f'  created() {{ this.__undo = __applyWrappers(__wrappers, __dev, {router_ref}); }},\n'
+            f'  mounted() {{ this.__unmountRouter = __mountRouter({router_ref}); }},\n'
+            f'  unmounted() {{ if (this.__unmountRouter) this.__unmountRouter(); if (this.__undo) this.__undo(); }}{strict}\n}};\n</script>\n'
+        )
+
+    def _manifest_with_entries(self, results: Dict[str, Any]) -> Dict[str, Any]:
+        manifest = self.manifest.generate(results, self.out_dir)
+        roots = getattr(self, '_composition_roots', {})
+        if roots and self.out_dir:
+            css = sorted(p.relative_to(self.out_dir).as_posix() for p in self.out_dir.rglob('*.css'))
+            entries: Dict[str, Any] = {}
+            for file_info in results.get('files', []):
+                source_name = str(file_info.get('input', ''))
+                if source_name in roots:
+                    output = str(file_info.get('output', ''))
+                    entries['main'] = {'source': source_name, 'file': output, 'css': css, **roots[source_name]}
+            manifest['entries'] = entries
+        return manifest
+
+    def _process_html_entries(self, results: Dict[str, Any]) -> None:
+        """Write processed COPIES of the configured HTML files into the output folder (sources are never modified)."""
+        pages = self.options.get('html') or []
+        roots = getattr(self, '_composition_roots', {})
+        if not pages or not roots or not self.out_dir:
+            return
+        replacements = {}
+        for file_info in results.get('files', []):
+            source_name = str(file_info.get('input', ''))
+            if source_name in roots:
+                replacements[Path(source_name).name] = Path(str(file_info['output'])).name
+        for page in [pages] if isinstance(pages, str) else pages:
+            source = (self.root_dir / page).read_text(encoding='utf-8')
+
+            def rewrite(tag: re.Match, mapping: Dict[str, str] = replacements) -> str:
+                text: str = tag.group(0)
+                if ' src' not in text:
+                    return text
+                for old, new in mapping.items():
+                    text = re.sub(r'(?<![\w.-])' + re.escape(old) + r'(?=["\'\s)}])', new, text)
+                return text
+
+            target = self.out_dir / page
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_text(re.sub(r'<script\b[^>]*>', rewrite, source), encoding='utf-8')
 
     def _source_digest(self, path: Path, source: str) -> str:
         """Hash a source file as compiled. A component's digest also covers the CSS files it imports."""

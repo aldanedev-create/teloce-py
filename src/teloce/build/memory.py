@@ -33,6 +33,8 @@ class MemoryBuild:
     def __init__(self, files: Dict[str, bytes], result: Optional[dict] = None):
         self.files = files
         self.result = result or {}
+        entries = (self.manifest.get("entries") or {}) if "manifest.json" in files else {}
+        self._aliases = {e["source"]: e["file"] for e in entries.values() if e.get("source") and e.get("file")}
         self._etags = {name: '"' + hashlib.sha1(data).hexdigest()[:20] + '"' for name, data in files.items()}
 
     @property
@@ -44,6 +46,7 @@ class MemoryBuild:
 
     def _lookup(self, url_path: str, root: str) -> Optional[str]:
         key = (root.strip("/") + "/" if root else "") + url_path.lstrip("/")
+        key = self._aliases.get(key, key)  # /static/js/main.vel is served as the compiled entry
         return key if key in self.files else None  # a dict lookup cannot be tricked by ".." segments
 
     def wsgi_app(self, root: str = "static", max_age: int = 0) -> Callable:
@@ -75,7 +78,11 @@ class MemoryBuild:
         async def app(scope, receive, send):
             if scope["type"] != "http":
                 return
-            key = self._lookup(scope.get("path", ""), root)
+            path = scope.get("path", "")
+            mount = scope.get("root_path", "")
+            if mount and path.startswith(mount):
+                path = path[len(mount):]  # Starlette and FastAPI keep the mount prefix in scope["path"]
+            key = self._lookup(path, root)
             if scope["method"] not in ("GET", "HEAD") or key is None:
                 status = 405 if scope["method"] not in ("GET", "HEAD") else 404
                 await send({"type": "http.response.start", "status": status, "headers": []})
