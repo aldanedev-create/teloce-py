@@ -4,7 +4,7 @@
 runtime by the build. Import it from a component script or a plain module:
 
 ```vel
-<script setup>
+<script>
 import {
   escapeHtml,
   sanitize,
@@ -85,11 +85,7 @@ accepts `trusted(value, "reason")` only when a second argument is present.
 
 Returns the URL when safe or `""` when rejected. It is used automatically by the
 compiled runtime for URL attributes, but can be called explicitly in scripts
-and in bindings (`:href="safeUrl(next)"`) to satisfy `S1002`. Template
-expressions resolve against component state and methods, so expose imported
-helpers as methods (for example `safeUrl(value) { return safeUrl(value); }`
-alongside `import { safeUrl } from "teloce/secure"`) if you call them from a
-template.
+and in bindings (`:href="safeUrl(next)"`) to satisfy `S1002`.
 
 ```js
 safeUrl("https://example.com/x");
