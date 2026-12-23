@@ -33,10 +33,30 @@ paths and optimisation settings.
 }
 ```
 
+Add security settings when the project is ready to enforce them:
+
+```json
+{
+  "security": {
+    "strict": true,
+    "secrets": { "scan": true },
+    "csp": { "enabled": true },
+    "headers": { "hsts": false }
+  }
+}
+```
+
+`strict` turns S-series security diagnostics into build errors, `secrets.scan`
+runs the client-source secret scanner, `csp` controls the generated policy and
+`headers` configures the recommended response headers. The same keys work under
+`[tool.teloce.security]` in `pyproject.toml`, and CLI flags override the file.
+See [Security diagnostics](../security/security-diagnostics.md) for every key.
+
 Run a production build with:
 
 ```bash
 python -m teloce build
+python -m teloce build --security-report --strict-security
 ```
 
 `static_dir` is the authored component directory and public output directory.

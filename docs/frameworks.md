@@ -30,6 +30,15 @@ Flaxon is an async ASGI framework with Flask-style decorators. Use its Jinax tem
 
 There is no framework adapter lock-in: any Python server that can serve static files and an HTML mount point can host the output.
 
+## Security helpers
+
+Every framework uses the same framework-neutral helpers from `teloce.security`:
+`validate_csrf()` for mutating requests, `safe_next_url()` for login redirects,
+and `security_headers()` for response headers and CSP. See
+[Framework integration](security/framework-integration.md) for Flask, FastAPI
+and Django snippets, and the runnable [`examples/security`](../examples/security/README.md)
+app.
+
 ## Request and browser responsibilities
 
 The browser component should call routes such as `/api/messages` or

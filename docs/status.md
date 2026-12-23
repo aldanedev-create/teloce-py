@@ -24,10 +24,13 @@ toolchain.
 | Built-in JavaScript parser | Tree-sitter JavaScript/JSX and TypeScript/TSX syntax analysis, with a legacy fallback | Not a type checker or complete TypeScript/JavaScript emitter. |
 | Symbol-level bundling/tree-shaking | Optional | Use esbuild for industrial JavaScript bundling. |
 | TypeScript | Limited compatibility pass | Common annotations are stripped; use TypeScript/SWC for full syntax and type-checking. |
+| Security hardening | Supported | `teloce/secure` browser helpers, `teloce.security` server helpers, `S1001`–`S1010` diagnostics, strict mode, CSP/SRI/header generation and secret scanning. Generated CSP/SRI is a reviewed starting point; test it in a browser. |
 
 ## Release gate
 
 Before publishing a release, run `teloce doctor --verbose`, strict linting,
-the complete tests, a production build, `python -m build`, and `twine check`.
+the complete tests (including `tests/security` and the Node runtime suites), a
+production build with `--security-report --strict-security`, `python -m build`,
+and `twine check`.
 The exact supported Python and browser versions should be recorded in the
 release notes for each release.

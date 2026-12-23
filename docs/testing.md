@@ -25,6 +25,28 @@ require a local Chrome installation:
 python -m pytest -q tests/integration/test_browser_e2e.py tests/integration/test_router_browser.py tests/integration/test_standalone_browser.py
 ```
 
+## Security tests
+
+Run the security suites alongside the normal tests:
+
+```bash
+python -m pytest tests/security -q
+node --test tests/runtime/secure.test.mjs
+```
+
+They cover the allowlist sanitizer, URL/redirect validation, compiler
+diagnostics (`S1001`–`S1010`), suppressions, strict mode, CSRF helpers, CSP/SRI
+generation, the secret scanner and the security build report. The example
+consistency test in `tests/security/test_security_examples.py` fails if any
+bundled example introduces an unsuppressed finding and exercises the
+`examples/security` app end to end.
+
+For application code, add tests that send a mutating request without a CSRF
+token and expect `403`, send an external `next` value and expect the default
+redirect, and assert that untrusted HTML is sanitized before rendering. A
+passing compiler suite cannot prove your API authorization or deployment headers
+are correct.
+
 Stress tests do not prove that application APIs, authentication, databases, or
 deployment infrastructure are correct. Add application-level tests at the
 framework boundary and run a production build before release:
@@ -32,7 +54,7 @@ framework boundary and run a production build before release:
 ```bash
 teloce doctor --verbose
 teloce lint --strict
-teloce build --source-map --hash-assets --bundle
+teloce build --source-map --hash-assets --bundle --security-report --strict-security
 python -m build --sdist --wheel
 python -m twine check dist/*
 ```

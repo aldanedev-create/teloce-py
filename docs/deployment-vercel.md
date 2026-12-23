@@ -8,7 +8,7 @@ the build; never compile them on every request.
 
 ```json
 {
-  "buildCommand": "teloce build --out-dir dist --hash-assets --source-map",
+  "buildCommand": "teloce build --out-dir dist --hash-assets --source-map --security-report --strict-security",
   "rewrites": [
     { "source": "/assets/(.*)", "destination": "/dist/assets/$1" }
   ]
@@ -31,6 +31,7 @@ rewrite can send an asset request to a Python application route.
    queue, scheduled worker, or external job service.
 7. Test health, API response shape, navigation, refresh, and console errors.
 8. Disable debug, HMR, and public diagnostics in production.
+9. Review `dist/security-report.json`; translate `dist/_headers` into Vercel `headers` (or apply `teloce.security.security_headers()` in the Python handler) and test the CSP in a browser.
 
 IndexedDB remains device-local browser storage. It is suitable for drafts,
 history, and offline caches, not team synchronization or authoritative data.

@@ -62,4 +62,4 @@ templates/index.html:
     <div id="app"></div>
     <script type="module">import { mount } from "{{ url_for('static', filename='js/App.js') }}"; mount("#app");</script>
 
-Run `teloce doctor --verbose`, `teloce lint --strict`, `teloce build --out-dir dist`, and `python app.py`. For production use Gunicorn or another WSGI server, validate and rate-limit JSON endpoints, add CSRF protection for cookie-authenticated writes, and serve hashed assets through a proxy/CDN.
+Run `teloce doctor --verbose`, `teloce lint --strict`, `teloce build --out-dir dist --security-report --strict-security`, and `python app.py`. For production use Gunicorn or another WSGI server, validate and rate-limit JSON endpoints, add CSRF protection for cookie-authenticated writes with `teloce.security.validate_csrf()`, add `security_headers()` in `after_request`, and serve hashed assets through a proxy/CDN. See [CSRF protection](../security/csrf.md) and [Framework integration](../security/framework-integration.md).

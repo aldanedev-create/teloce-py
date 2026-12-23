@@ -1,4 +1,5 @@
 /** Compiler-generated component rendering, hydration, bindings and diagnostics. @module */
+import { sanitize as __secureSanitize, safeUrl as __secureSafeUrl, isTrustedHtml as __secureIsTrustedHtml } from "./secure.js";
 /** @import {DynamicValue, DynamicRecord, DynamicCallback, RuntimeElement, RuntimeEvent, CompiledOptions, MountedChild, RuntimeDiagnostic, DirectBinding, DirectRegion, KeyedRowPlan, CompiledDefinition, QueryDescriptor, RowCache} from './contracts.js' */
 /** @import {CustomDirective, DirectiveContext, DirectiveRecord, DomAction, ActionRecord, ModelRecord, ModelModifier, EventRecord} from './directive-contracts.js' */
 // Framework-independent diagnostics. Hosts subscribe without owning Teloce.
@@ -344,23 +345,12 @@ const __teloceCreateCompiledComponent = /** @param {CompiledDefinition} definiti
     return value;
   };
 
-  const isDangerousUrl = /** @param {DynamicValue} value */ value => /^(?:javascript|vbscript|data|file):/.test(
-    String(value ?? "").replace(/[\t\n\r\0]/g, "").trim().toLowerCase()
-  );
-  const sanitizeHtml = /** @param {DynamicValue} value */ value => {
-    const node = document.createElement("template");
-    node.innerHTML = String(value ?? "");
-    node.content.querySelectorAll("script,iframe,object,embed,link,meta,base").forEach(child => child.remove());
-    node.content.querySelectorAll("*").forEach(child => {
-      for (const attribute of Array.from(child.attributes)) {
-        const name = attribute.name.toLowerCase();
-        if (name.startsWith("on") || (["href", "src", "action", "formaction", "xlink:href"].includes(name) && isDangerousUrl(attribute.value))) {
-          child.removeAttribute(attribute.name);
-        }
-      }
-    });
-    return node.innerHTML || /** @type {RuntimeElement | undefined} */ (node.content?.firstChild)?.outerHTML || "";
+  const isDangerousUrl = /** @param {DynamicValue} value */ value => {
+    const text = String(value ?? "").trim();
+    if (!text) return false;
+    return __secureSafeUrl(text, { allowDataImages: false }) === "";
   };
+  const sanitizeHtml = /** @param {DynamicValue} value */ value => __secureSanitize(value, { allowDataImages: false });
 
   const applyBinding = /** :class/:style/:attrs merge managed values; text/html/show/hide and native attributes share this path. Unsafe URLs/handler strings are blocked. @param {RuntimeElement} element @param {string} name @param {DynamicValue} value */ (element, name, value) => {
     if (name === "key") return;
@@ -392,7 +382,7 @@ const __teloceCreateCompiledComponent = /** @param {CompiledDefinition} definiti
         } else if (attribute === "style" && nextValue && typeof nextValue === "object") {
           for (const [property, propertyValue] of Object.entries(nextValue)) element.style[property] = propertyValue ?? "";
         } else if (nextValue === false || nextValue == null) element.removeAttribute(attribute);
-        else if (["href", "src", "action", "formaction", "xlink:href"].includes(securityName) && isDangerousUrl(nextValue)) element.removeAttribute(attribute);
+        else if (["href", "src", "action", "formaction", "xlink:href", "poster", "background", "cite"].includes(securityName) && isDangerousUrl(nextValue)) element.removeAttribute(attribute);
         else element.setAttribute(attribute, String(nextValue));
         if (nextValue !== false && nextValue != null) applied.add(attribute);
       }
@@ -412,7 +402,7 @@ const __teloceCreateCompiledComponent = /** @param {CompiledDefinition} definiti
       const hidden = name === "show" ? !Boolean(value) : Boolean(value);
       if (element.hidden !== hidden) element.hidden = hidden;
     } else if (name === "html") {
-      const html = sanitizeHtml(value);
+      const html = __secureIsTrustedHtml(value) ? String(value) : sanitizeHtml(value);
       if (element.innerHTML !== html) element.innerHTML = html;
     } else if (name === "text") {
       const text = value == null ? "" : String(value);
@@ -427,7 +417,7 @@ const __teloceCreateCompiledComponent = /** @param {CompiledDefinition} definiti
       if (element.getAttribute("value") !== String(value ?? "")) element.setAttribute("value", String(value ?? ""));
     } else if (["disabled", "checked", "selected", "readonly", "required", "multiple"].includes(name)) {
       if (element.hasAttribute(name) !== Boolean(value)) element.toggleAttribute(name, Boolean(value));
-    } else if (["href", "src", "action", "formaction", "xlink:href"].includes(securityName) && isDangerousUrl(value)) {
+    } else if (["href", "src", "action", "formaction", "xlink:href", "poster", "background", "cite"].includes(securityName) && isDangerousUrl(value)) {
       if (element.hasAttribute(name)) element.removeAttribute(name);
     } else if (value === false || value == null) {
       if (element.hasAttribute(name)) element.removeAttribute(name);

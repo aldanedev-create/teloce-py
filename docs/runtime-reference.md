@@ -19,6 +19,7 @@ sharing state between independently compiled components.
 | `props.js` | Prop defaults and validation. |
 | `slots.js` | Slot content and component composition. |
 | `standalone.js` | Small declarative runtime for a Jinax/Jinja page. |
+| `secure.js` | Browser security helpers exposed as `teloce/secure`: `sanitize`, `trusted`, `safeUrl`, `safeRedirect`, `safeGet`, `safeSet`, `postMessage`, `onMessage`, `tokenStore` and escaping helpers. |
 
 ## Explicit signal example
 
@@ -45,6 +46,8 @@ Generated components register their event listeners and effects with their
 component scope. Third-party editors, canvases, and media players must be
 destroyed from `beforeUnmount`/`unmounted` hooks so they do not retain DOM
 nodes after router navigation.
+
+Import security helpers by package name (`import { sanitize, safeUrl } from "teloce/secure"`). See the [Secure browser API](security/secure-api.md) for the contract and limits.
 
 Do not import a Python module into browser code. Browser runtime code calls a
 Python endpoint with `fetch()` or a WebSocket; Python performs validation,

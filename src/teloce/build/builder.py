@@ -83,12 +83,13 @@ def _compile_one(task):
             'output': result['output'],
             'size': result['size'],
             'source_hash': result['source_hash'],
+            'security': result.get('security'),
         }, None
     except Exception as e:  # noqa: BLE001 - reported by the parent per file
         return path, None, str(e)
 
 
-_RUNTIME_MODULE_FILES = {"data", "network", "signals", "scheduler", "table"}
+_RUNTIME_MODULE_FILES = {"data", "network", "secure", "signals", "scheduler", "table"}
 
 
 def _module_specifiers(source: str) -> List[str]:
@@ -254,6 +255,9 @@ class Builder:
         self._previous_inputs: set[Path] = set()
         self._dependency_resolution_signature: str | None = None
         self._invalidated_inputs: set[str] = set()
+        from teloce.security.config import SecurityConfig
+
+        self.security_config = SecurityConfig()
     
     def build(self, root_dir: str | Path, out_dir: str | Path | None = None) -> Dict[str, Any]:
         """
@@ -273,6 +277,11 @@ class Builder:
         
         self.root_dir = Path(root_dir).resolve()
         self.out_dir = Path(out_dir).resolve() if out_dir else self.root_dir / 'dist'
+        from teloce.security.config import load_security_config
+
+        self.security_config = load_security_config(
+            self.root_dir, self.options.get("security")
+        )
 
         if self.clean_output:
             self._clean_generated_output()
@@ -343,6 +352,8 @@ class Builder:
             name for name, digest in source_hashes.items()
             if cache.get(name, {}).get('source_hash') != digest
         } | (set(cache) - set(source_hashes))
+        if self.security_config.strict:
+            changed_inputs |= set(source_hashes) | set(cache)
         self._invalidated_inputs = set(changed_inputs)
         for name in changed_inputs:
             self._invalidated_inputs.update(self.dependency_graph.get_all_dependents(name))
@@ -370,6 +381,11 @@ class Builder:
             'build_signature': self.compiler_signature,
             'dependency_imports': self._dependency_imports,
             'dependency_resolution_signature': self._dependency_resolution_signature,
+            'security': {
+                'findings': [],
+                'suppressed': [],
+                'strict': bool(self.security_config.strict),
+            },
         }
         if self.options.get('shared_runtime'):
             # Generated browser modules live below dist/static. Keep the
@@ -391,7 +407,7 @@ class Builder:
             # scheduler dependency beside the barrel so generated components
             # can use ``signal()``/``effect()`` without per-component setup.
             runtime_package = package_files("teloce.runtime")
-            for runtime_name in ("scheduler.js", "signals.js", "data.js", "table.js", "network.js"):
+            for runtime_name in ("scheduler.js", "signals.js", "data.js", "table.js", "network.js", "secure.js"):
                 runtime_module_path = runtime_path.parent / runtime_name
                 runtime_module_source = runtime_package.joinpath(runtime_name).read_text(encoding="utf-8")
                 if self.options.get('minify', False):
@@ -443,6 +459,12 @@ class Builder:
                     }
                     results['compiled'] += 1
                     results['cache_misses'] += 1
+                    security_info = result.get('security')
+                    if isinstance(security_info, dict):
+                        for finding in security_info.get('findings', []) or []:
+                            results['security']['findings'].append({**finding, 'file': input_name})
+                        for item in security_info.get('suppressed', []) or []:
+                            results['security']['suppressed'].append({**item, 'file': input_name})
                 results['files'].append(result_info)
                 if self.options.get('ssr') and (ssr_names is None or input_name in ssr_names):
                     ssr_output = cached.get('ssr_output') if can_reuse and cached else None
@@ -730,6 +752,30 @@ class Builder:
                 pass
         manifest = self._manifest_with_entries(results)
         self.writer.write_json(self.out_dir / 'manifest.json', manifest)
+        if self.options.get('security_report'):
+            from teloce.security.report import (
+                apply_integrity_to_manifest,
+                generate_security_report,
+            )
+
+            security_report = generate_security_report(
+                self.root_dir, self.out_dir, self.security_config, results=results
+            )
+            if security_report['integrity'].get('assets'):
+                apply_integrity_to_manifest(manifest, security_report['integrity']['assets'])
+            self.writer.write_json(self.out_dir / 'security-report.json', security_report)
+            self.writer.write_json(self.out_dir / 'manifest.json', manifest)
+            results['security_report'] = security_report
+            results['security_report_path'] = 'security-report.json'
+            if self.security_config.strict and security_report['diagnostics']['findings']:
+                message = (
+                    "Strict security mode: "
+                    f"{len(security_report['diagnostics']['findings'])} security diagnostic(s) found"
+                )
+                if not any(item.get('file') == '<security>' for item in results['errors']):
+                    results['errors'].append({'file': '<security>', 'error': message})
+                if results['failed'] == 0:
+                    results['failed'] += 1
         report_path = self.options.get('report')
         if report_path:
             report = {
@@ -1589,7 +1635,7 @@ class Builder:
             if not re.fullmatch(r'\d+(?:\.\d+)?\s*/\s*\d+(?:\.\d+)?', ratio):
                 raise ValueError("embed.aspect_ratio must be a safe ratio such as '16/9'")
             embed_style = f'<style data-teloce-embed>html,body{{margin:0;min-height:100%;}}#app{{width:100%;aspect-ratio:{ratio};overflow:hidden;}}</style>'
-            embed_script = '<script>if (typeof ResizeObserver === "function") new ResizeObserver(entries=>parent!==window&&parent.postMessage({type:"teloce:embed-resize",height:entries[0].contentRect.height},"*")).observe(document.documentElement)</script>'
+            embed_script = '<script>if (typeof ResizeObserver === "function") { const targetOrigin = (() => { try { return new URL(document.referrer).origin; } catch (_) { return location.origin; } })(); new ResizeObserver(entries=>parent!==window&&parent.postMessage({type:"teloce:embed-resize",height:entries[0].contentRect.height},targetOrigin)).observe(document.documentElement); }</script>'
             html = embed_style + embed_script + '\n' + html
         for source_name, output_name in sorted(self.assets.asset_map.items(), key=lambda item: len(item[0]), reverse=True):
             html = html.replace(f"/{source_name}", f"/{output_name}")
@@ -1790,6 +1836,7 @@ class Builder:
         output_path = self._output_path(vel_file)
         component_imports = self._resolve_component_imports(vel_file, source)
         compiler_options = {**self.options, "source_filename": vel_file.relative_to(self.root_dir).as_posix()}
+        compiler_options["security"] = self.security_config
         # MinifyJS owns production optimization after resolving imports. Never
         # pre-minify its inputs with the legacy whitespace compressor.
         if self.options.get('minifier') == 'minifyjs' or (self.options.get('bundle') and self.options.get('bundler') == 'minifyjs'):
@@ -1851,6 +1898,7 @@ class Builder:
             'size': output_path.stat().st_size,
             'source_hash': self._source_digest(vel_file, source),
             'result': result,
+            'security': result.get('security'),
         }
 
     def _write_ssr_file(self, vel_file: Path, source: str) -> str:

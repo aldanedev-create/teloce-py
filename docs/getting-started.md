@@ -91,3 +91,10 @@ Visit `http://127.0.0.1:5000`. The server compiles the `.vel` file before Flask 
 Use `teloce dev` while developing from the project root. It reads `teloce.config.json`, builds the project, and starts the development server. Use `teloce watch` when you want the standalone watcher workflow.
 
 Keep the Python server responsible for API calls, authorization, cookies, database work, and HTML delivery. Keep browser state and interaction in components.
+
+## Security next steps
+
+- Use `sanitize()`, `safeUrl()` and `safeRedirect()` from `teloce/secure` for untrusted HTML and dynamic URLs.
+- Add a `security` section to `teloce.config.json` and build with `teloce build --security-report --strict-security`.
+- Protect mutations with `teloce.security.validate_csrf()` and validate redirects with `safe_next_url()`.
+- Read the [security guide](security.md), [Lesson 49](lessons/49-security-hardening.md) and the [`examples/security`](../examples/security/README.md) app.

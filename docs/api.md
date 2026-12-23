@@ -129,7 +129,8 @@ Teams should usually commit this configuration and invoke the CLI:
     "shared_runtime": true,
     "tree_shake": true,
     "bundler": "minifyjs"
-  }
+  },
+  "security": { "strict": true, "secrets": { "scan": true }, "csp": { "enabled": true } }
 }
 ```
 
@@ -152,9 +153,67 @@ pipeline needs explicit control. Use the CLI for repeatable team builds.
 | `errors` | Per-file build failures. |
 | `runtime` | Shared runtime path when enabled. |
 | `runtime_size` | Shared runtime size in bytes when enabled. |
+| `security` | Per-file S-series findings and suppressions when compiled. |
+| `security_report` | Full report when `security_report=True`. |
+| `security_report_path` | Relative path of `security-report.json`. |
+| `integrity` | SHA-384 metadata for emitted JS/CSS assets. |
 
 Use `python -m teloce build --report build-report.json --max-size 50000` for
 a machine-readable report and size-budget warnings.
+
+## Security API
+
+Compile results include structured security metadata:
+
+```python
+from teloce.compiler import compile
+
+result = compile(source, filename="App.vel")
+if result["success"]:
+    print(result["security"]["findings"])    # S1001–S1010 diagnostics
+    print(result["security"]["suppressed"])  # audited suppressions
+    print(result["security"]["strict"])      # strict mode flag
+```
+
+Build with the report enabled:
+
+```python
+from teloce.build import build_project
+
+result = build_project(
+    ".",
+    options={"security_report": True, "security": {"strict": True}},
+)
+report = result["security_report"]
+print(report["diagnostics"], report["secrets"]["status"], report["csp"]["policy"])
+```
+
+`teloce.security` exposes the framework-neutral Python helpers:
+
+```python
+from teloce.security import (
+    SecurityConfig,
+    build_csp_policy,
+    compute_sri,
+    csrf_cookie_settings,
+    csrf_token,
+    extract_csrf_token,
+    format_headers_file,
+    load_security_config,
+    safe_next_url,
+    scan_project,
+    scan_text,
+    security_headers,
+    validate_csrf,
+    verify_csrf,
+)
+```
+
+Browser helpers (`sanitize`, `trusted`, `safeUrl`, `safeRedirect`, `safeGet`,
+`safeSet`, `postMessage`, `onMessage`, `tokenStore`) are imported from
+`teloce/secure` in component scripts. See [Security guide](security.md),
+[Secure browser API](security/secure-api.md) and
+[Framework integration](security/framework-integration.md).
 
 ## Framework mount and TypeScript boundary
 

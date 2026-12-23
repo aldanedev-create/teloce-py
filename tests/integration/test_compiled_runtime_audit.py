@@ -193,6 +193,8 @@ def test_compiled_runtime_audit(tmp_path: Path, scenario: str, optimized: bool):
     if not shutil.which('node') or not jsdom.exists():
         pytest.skip('Run npm ci for the Node DOM regression dependencies')
     runtime = tmp_path / 'compiled.mjs'
+    (tmp_path / 'package.json').write_text('{"type": "module"}', encoding='utf-8')
+    (tmp_path / 'secure.js').write_text((ROOT / 'src/teloce/runtime/secure.js').read_text(), encoding='utf-8')
     source = SAFE_EXPRESSION_RUNTIME + SHARED_DOM_RUNTIME + (ROOT / 'src/teloce/runtime/compiled.js').read_text()
     if optimized:
         from minifyjs import Options

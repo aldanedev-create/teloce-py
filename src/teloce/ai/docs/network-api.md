@@ -296,6 +296,7 @@ Protocol (JSON text frames):
   `authenticate` hook, which can read cookies and headers from the scope.
 * **Limits:** `max_body_bytes` (default 1 MB) for actions; `max_message_bytes` (64 KB) and
   `max_channels_per_connection` (100) for sockets.
+* **CSRF tokens.** `HttpClient` attaches a configured CSRF token to unsafe methods on trusted targets only. Server-side validation with `teloce.security.validate_csrf()` is still required; see [CSRF protection](security/csrf.md).
 * **Never trust client data.** Validate every payload in your handler.
 
 ## Differences from other action clients

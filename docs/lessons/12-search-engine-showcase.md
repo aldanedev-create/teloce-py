@@ -50,6 +50,7 @@ export default {
 ```html
 <script>
 import SearchBox from './SearchBox.vel'
+import { sanitize, safeUrl } from 'teloce/secure'
 export default { data() { return { query: '', result: null, error: '' } }, methods: {
   async search(value) {
     this.query = value.trim(); this.error = ''; this.result = null
@@ -65,7 +66,7 @@ export default { data() { return { query: '', result: null, error: '' } }, metho
   <main><h1>Mini PySeek</h1><SearchBox @search="search" />
     <p v-if="error">{{ error }}</p>
     <p v-if="query && !result && !error">No result for {{ query }}</p>
-    <article v-if="result"><a :href="result.url">{{ result.title }}</a><p v-html="result.snippet"></p></article>
+    <article v-if="result"><a :href="safeUrl(result.url)">{{ result.title }}</a><p v-html="sanitize(result.snippet)"></p></article>
   </main>
 </template>
 ```

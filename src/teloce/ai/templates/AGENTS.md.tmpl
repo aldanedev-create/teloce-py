@@ -31,6 +31,7 @@ AGENTS.md, CLAUDE.md     These instructions
 | --- | --- |
 | Run the app | `@@RUN_COMMAND@@` |
 | Build only | `teloce build` |
+| Strict security build | `teloce build --security-report --strict-security` |
 | Dev server with watch and HMR | `teloce dev` (use `--proxy URL` to forward to your backend) |
 | Check the environment | `teloce doctor` |
 | Lint templates | `teloce lint` |
@@ -114,9 +115,12 @@ In this project the ones you will meet most are:
 
 1. **Never trust the browser.** Validate and clean every payload on the server. The server creates ids and any
    names the client depends on.
-2. **Escape output.** `{{ }}` writes text. Do not render user-supplied HTML. See `@@DOCS_DIR@@/security.md`.
-3. **Add authentication** before exposing any route or action that changes data. Do not mark actions public
-   without a reason.
+2. **Escape output.** `{{ }}` writes text. Do not render user-supplied HTML. Use `sanitize()` or
+   `trusted(html, "reason")` from `teloce/secure` before `v-html`, and `safeUrl()`/`safeRedirect()` for
+   dynamic URLs. See `@@DOCS_DIR@@/security.md`.
+3. **Add authentication** before exposing any route or action that changes data. Validate CSRF tokens for
+   mutating requests (`teloce.security.validate_csrf()`), validate redirects with `safe_next_url()`, and apply
+   `security_headers()`. Do not mark actions public without a reason.
 4. **Keep components small.** Props down, events up. Put shared state in the parent.
 5. **Do not edit `dist/`** and do not commit it.
 6. **No new dependencies** without asking. Do not add Node tooling.

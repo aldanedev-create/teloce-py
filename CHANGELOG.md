@@ -1,8 +1,32 @@
 ## Unreleased
 
-
-
 ### Added
+
+- **Security hardening toolkit.** `teloce/secure` browser helpers
+  (`sanitize`, `trusted`, `safeUrl`, `safeRedirect`, `safeGet`, `safeSet`,
+  `postMessage`, `onMessage`, `tokenStore`, escaping helpers) with an allowlist
+  sanitizer and entity/control-character/backslash-safe URL validation.
+- **Compiler security diagnostics (`S1001`–`S1010`)** for unsafe `v-html`,
+  dynamic/static dangerous URLs, missing `rel` on `_blank` links (auto-fixed),
+  inline scripts/events and dangerous expression patterns, client-side secrets,
+  missing SRI, unsafe redirects, prototype pollution, unsafe iframes and
+  credential storage. Strict mode (`security.strict` / `--strict-security`)
+  turns findings into errors; suppressions require a code and a reason.
+- **Security build report** via `teloce build --security-report`: writes
+  `dist/security-report.json`, `dist/_headers`, `dist/security/csp.json` and
+  SHA-384 integrity metadata in `manifest.json`; generates CSP from emitted
+  inline hashes with limitations and refuses `'unsafe-eval'`.
+- **Python security helpers (`teloce.security`)**: `SecurityConfig` loading from
+  `teloce.config.json`/`pyproject.toml`, `safe_next_url`, CSRF token
+  generation/validation/cookie helpers, `security_headers`,
+  `format_headers_file`, `compute_sri`, CSP builders and a redacting
+  client-source secret scanner (`scan_text`, `scan_project`).
+- **Security guides and audits**: `docs/security.md` expansion,
+  `docs/security/*.md`, and `docs/audits/security-audit.md`,
+  `architecture-audit.md`, `bug-audit.md`.
+- Runtime and compiler regression coverage for the new helpers, diagnostics,
+  build report and sanitizer attack payloads (`tests/security/`,
+  `tests/runtime/secure.test.mjs`).
 
 - **`main.vel` entry point.** A `main.vel` with no `<template>` or `<script>` is read as a component tree, such as `<StrictMode><Router mode="history"><App /></Router></StrictMode>`, and compiles to `main.js`. A `main.vel` that has either tag is compiled as before.
 - **`<StrictMode>` (development only).** Mounts the app, unmounts it and mounts it again, and warns about intervals and `window`/`document` listeners left running, and `computed` properties that return different simple values when run twice. State starts fresh on the second mount. Pages the router mounts after navigation are not double-mounted, and leak checks only see synchronous work.

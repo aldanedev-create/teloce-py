@@ -68,7 +68,23 @@ Then open the URL printed by the server. You do not need to manually run a separ
 - [DOM actions](lessons/46-use-actions.md)
 - [Static components and embed builds](lessons/47-static-and-embed.md)
 - [Flask YouTube library with SSR](lessons/48-flask-youtube-ssr.md)
+- [Security hardening from build to browser](lessons/49-security-hardening.md) — [security example](../examples/security/README.md)
 - [Flask YouTube SSR example](../examples/flask-youtube-ssr/README.md)
+
+## Security guides
+
+- [Security guide](security.md)
+- [Secure browser API](security/secure-api.md)
+- [Sanitization](security/sanitization.md)
+- [URL security](security/url-security.md)
+- [CSRF protection](security/csrf.md)
+- [Content Security Policy](security/content-security-policy.md)
+- [Subresource Integrity](security/subresource-integrity.md)
+- [Secret scanning](security/secret-scanning.md)
+- [Security diagnostics](security/security-diagnostics.md)
+- [Framework integration](security/framework-integration.md)
+- [Threat model](security/threat-model.md)
+- [Security audit](audits/security-audit.md) · [Architecture audit](audits/architecture-audit.md) · [Bug audit](audits/bug-audit.md)
 
 ## Reference pages
 

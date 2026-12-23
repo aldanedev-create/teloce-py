@@ -19,8 +19,14 @@ from teloce.compiler.diagnostics import DiagnosticLevel, Diagnostics
 from teloce.compiler.generator import Generator
 from teloce.compiler.optimizer import Optimizer
 from teloce.compiler.runtime_imports import RUNTIME_MODULES, unknown_teloce_imports
+from teloce.compiler.security import (
+    SECURITY_CODES,
+    SecurityAnalyzer,
+    apply_security_transformations,
+)
 from teloce.compiler.source_map import SourceMapGenerator, script_line_hints
 from teloce.compiler.transformer import Transformer
+from teloce.security.config import security_config_from_options
 from teloce.sfc.component import Component
 from teloce.sfc.parser import SFCParser
 
@@ -82,6 +88,7 @@ class Compiler:
         )
         self.minify = self.options.get("minify", False)
         self.dev = self.options.get("dev", True)
+        self.security_config = security_config_from_options(self.options)
 
     def compile(self, source: str, filename: str = "<input>") -> dict[str, Any]:
         """Compile source and convert unexpected compiler failures to diagnostics.
@@ -249,6 +256,38 @@ class Compiler:
         # canonical template AST avoids parsing the AST as if it were text.
         ast = component.template
 
+        security_findings: list = []
+        security_suppressed: list = []
+        try:
+            security_analyzer = SecurityAnalyzer(
+                self.security_config, filename, source, component
+            )
+            security_findings, security_suppressed = security_analyzer.analyze()
+            apply_security_transformations(ast)
+        except Exception:  # noqa: BLE001 - diagnostics must not break compilation
+            # Security diagnostics must never make a valid component fail to
+            # compile. Report nothing rather than hiding a compiler error.
+            security_findings, security_suppressed = [], []
+        for finding in security_findings:
+            level = (
+                DiagnosticLevel.ERROR
+                if self.security_config.strict
+                else DiagnosticLevel.WARNING
+            )
+            prefix = "[Teloce StrictMode] " if (self.dev or self.security_config.strict) else ""
+            self.diagnostics.add(
+                level,
+                prefix + finding.message,
+                filename=filename,
+                line=finding.line,
+                column=finding.column,
+                code=finding.code,
+                suggestions=list(finding.suggestions),
+                notes=[
+                    f"{finding.code}: {SECURITY_CODES.get(finding.code, 'Security diagnostic')}"
+                ],
+            )
+
         self._validate_runtime_features(ast, filename)
 
         ast = self._run_plugin_hooks("before_transform", ast)
@@ -366,6 +405,11 @@ class Compiler:
             "ast": optimized_ast,
             "component": component,
             "direct_plan": optimizer.direct_plan,
+            "security": {
+                "findings": [finding.to_dict() for finding in security_findings],
+                "suppressed": [item.to_dict() for item in security_suppressed],
+                "strict": bool(self.security_config.strict),
+            },
             "success": not self.diagnostics.has_errors(),
         }
 
@@ -528,6 +572,11 @@ class Compiler:
             "ast": None,
             "component": None,
             "direct_plan": None,
+            "security": {
+                "findings": [],
+                "suppressed": [],
+                "strict": bool(self.security_config.strict),
+            },
             "success": False,
         }
 

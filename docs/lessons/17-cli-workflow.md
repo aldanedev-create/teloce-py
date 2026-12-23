@@ -54,11 +54,11 @@ Use `dev` for the integrated development workflow. Use `watch` when the Python s
 
 ```bash
 teloce lint --strict
-teloce build --out-dir dist --source-map
+teloce build --out-dir dist --source-map --security-report --strict-security
 teloce doctor --verbose
 ```
 
-Treat lint errors as CI failures. Keep generated output out of source control when the deployment platform can run the build. If your host cannot run Python during deployment, commit or upload the generated output according to that host's rules.
+Treat lint and strict security errors as CI failures. Inspect `dist/security-report.json`, `dist/_headers` and `dist/security/csp.json` before deployment; see [Security diagnostics](../security/security-diagnostics.md). Keep generated output out of source control when the deployment platform can run the build. If your host cannot run Python during deployment, commit or upload the generated output according to that host's rules.
 
 ## Debug a real application
 
@@ -83,7 +83,7 @@ jobs:
       - run: pip install -e .
       - run: teloce doctor --verbose
       - run: teloce lint --strict
-      - run: teloce build --out-dir dist --source-map
+      - run: teloce build --out-dir dist --source-map --security-report --strict-security
 ```
 
 ## Command reference
@@ -93,7 +93,7 @@ jobs:
 | Create an app | `teloce create my-app --template flask` |
 | Develop | `teloce dev` |
 | Watch files | `teloce watch` |
-| Build production assets | `teloce build --out-dir dist --hash-assets --bundle` |
+| Build production assets | `teloce build --out-dir dist --hash-assets --bundle --security-report --strict-security` |
 | Diagnose setup | `teloce doctor --verbose` |
 | Validate components | `teloce lint --strict` |
 | Open diagnostics dashboard | `teloce debug` |

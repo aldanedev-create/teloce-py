@@ -209,6 +209,16 @@ def main(args: list | None = None) -> int:
         help='Warn when a generated file exceeds this many bytes'
     )
     build_parser.add_argument(
+        '--security-report',
+        action='store_true',
+        help='Write security-report.json, _headers and security/csp.json and print a security summary'
+    )
+    build_parser.add_argument(
+        '--strict-security',
+        action='store_true',
+        help='Treat security diagnostics as build errors'
+    )
+    build_parser.add_argument(
         '--ssr',
         action='store_true',
         help='Emit Jinax server-rendered HTML templates alongside browser modules'

@@ -12,7 +12,7 @@ python -m flaxon run app:app --reload
 
 Open `http://127.0.0.1:8000`. The build fails loudly if any `.vel` component has a compiler error.
 
-The example pins `teloce-py==0.2.0b2`, which is the latest published PyPI pre-release at the time of writing. If you are developing against this repository in editable mode, install the repository instead with `python -m pip install -e ../..`.
+The example installs the current `teloce-py` release. If you are developing against this repository in editable mode, install the repository instead with `python -m pip install -e ../..`. The security snippet shows `sanitize()` and `safeUrl()` from `teloce/secure`, and the GitHub link includes `rel="noopener noreferrer"`.
 
 ## Vercel
 

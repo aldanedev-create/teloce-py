@@ -13,9 +13,11 @@ The Python framework serves the HTML shell and generated assets. The browser run
 1. **Discovery** finds `static/js`, templates, assets, configuration, and `.vel` files.
 2. **SFC parsing** separates template, script, and style sections while preserving source locations for diagnostics.
 3. **AST and transforms** interpret elements, interpolation, directives, loops, components, imports, and expressions.
-4. **Generation** emits browser modules, runtime hooks, scoped CSS, and optional source maps.
-5. **Asset handling** copies static assets, resolves local imports, optionally bundles modules, and can hash filenames.
-6. **Serving** is performed by Flask, FastAPI, Django, Flaxon, a reverse proxy, or the Teloce development server.
+4. **Security analysis** runs `S1001`–`S1010` diagnostics, applies safe `rel` tokens, and honors audited suppressions (`security.strict` promotes findings to errors).
+5. **Generation** emits browser modules, runtime hooks, scoped CSS, and optional source maps.
+6. **Asset handling** copies static assets, resolves local imports, optionally bundles modules, and can hash filenames.
+7. **Security report** (opt-in) writes `security-report.json`, `_headers`, `security/csp.json` and manifest SRI metadata.
+8. **Serving** is performed by Flask, FastAPI, Django, Flaxon, a reverse proxy, or the Teloce development server.
 
 ## Runtime boundary
 
@@ -30,3 +32,9 @@ The compiler produces static browser assets and needs no knowledge of the
 server's routing or ORM. Framework integration therefore consists of a build
 step, a static-file route, and an HTML mount point. Authentication and
 authorization remain server responsibilities.
+
+Security spans three layers: the compiler emits diagnostics and safe defaults
+(escaping, sanitizer runtime, URL guards), the build generates a report and
+recommended headers/CSP/SRI, and the Python host enforces authentication,
+CSRF validation, redirect validation and response headers with
+`teloce.security` helpers. See [Security guide](security.md).

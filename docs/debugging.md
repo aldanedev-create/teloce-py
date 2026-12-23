@@ -194,12 +194,27 @@ node --check dist/static/js/App.js
 
 Do not “fix” generated code directly. Reproduce the problem in the `.vel` source, fix the compiler input, rebuild, and compare the generated output. Source maps should point browser stack traces back to the component source.
 
+## Check security diagnostics and headers
+
+```bash
+teloce build --out-dir dist --security-report --strict-security
+```
+
+Inspect `dist/security-report.json` for S-series findings, suppressed findings,
+redacted secret scan results, SRI metadata and CSP limitations. Compare the
+`Content-Security-Policy` response header with `dist/security/csp.json` when
+the browser blocks a script or style. Check `dist/_headers` if your host serves
+static files directly. For a `403` on a mutation, verify the CSRF token in the
+request header or form and the server-side `validate_csrf()` call. See
+[Troubleshooting](troubleshooting.md) and
+[Security diagnostics](security/security-diagnostics.md).
+
 ## Checklist
 
 - [ ] `teloce doctor --verbose` passes.
 - [ ] `teloce lint --strict` passes.
 - [ ] Every `.vel` import resolves.
-- [ ] `teloce build` reports zero failed files.
+- [ ] `teloce build --security-report --strict-security` reports zero failed files and reviewed suppressions.
 - [ ] Generated assets return `200`.
 - [ ] API endpoints work without the UI.
 - [ ] Browser typing, clicks, loops, and empty states are tested.

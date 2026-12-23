@@ -116,6 +116,12 @@ def build_command(args: Any) -> int:
         'spa_pages': build_config.get('spa_pages'),
         'spa_router': build_config.get('spa_router'),
         'spa_routes': build_config.get('spa_routes', {}),
+        'security': (
+            {**(config.get('security', {}) or {}), 'strict': True}
+            if getattr(args, 'strict_security', False)
+            else (config.get('security', {}) or {})
+        ),
+        'security_report': bool(getattr(args, 'security_report', False)),
     })
     
     result = builder.build((discovery.root_dir or Path.cwd()), out_dir)
@@ -135,6 +141,43 @@ def build_command(args: Any) -> int:
         print(f"   ⚠️  {warning['output']}: {warning['message']}")
     print(f"   Duration: {result['duration']:.2f}s")
     
+    security_report = result.get('security_report')
+    if security_report:
+        diagnostics = security_report.get('diagnostics', {})
+        secrets_info = security_report.get('secrets', {})
+        integrity = security_report.get('integrity', {})
+        csp = security_report.get('csp', {})
+        outputs = security_report.get('outputs', {})
+        print()
+        print("🔐 Security Report:")
+        print(f"   Files scanned: {security_report.get('files_scanned', 0)}")
+        print(
+            "   Security diagnostics: "
+            f"Errors: {diagnostics.get('errors', 0)}, "
+            f"Warnings: {diagnostics.get('warnings', 0)}, "
+            f"Suppressed findings: {diagnostics.get('suppressed', 0)}"
+        )
+        print(
+            f"   Secret scanning: Status: {secrets_info.get('status', 'unknown')} "
+            f"({len(secrets_info.get('findings', []))} findings)"
+        )
+        if integrity.get('status') == 'generated':
+            print(f"   Asset integrity: Generated (SHA-384, {integrity.get('count', 0)} assets)")
+        else:
+            print("   Asset integrity: Skipped")
+        if csp.get('status') == 'generated':
+            print(
+                f"   Content Security Policy: Generated with "
+                f"{len(csp.get('limitations', []))} reported limitation(s)"
+            )
+        else:
+            print("   Content Security Policy: Disabled")
+        output_parts = [
+            str(outputs.get(key)) for key in ('report', 'headers', 'csp') if outputs.get(key)
+        ]
+        if output_parts:
+            print(f"   Outputs: {', '.join(output_parts)}")
+
     if result['errors']:
         print()
         print("❌ Errors:")

@@ -8,6 +8,7 @@
 <body>
     <div id="index"> </div>
 
+    <!-- teloce-ignore S1004: reviewed inline module bootstrap for this example -->
     <script type="module">  import {mount} from "{{ url_for('static', filename='js/index.js') }}"; mount("#index");</script>
 </body>
 </html>

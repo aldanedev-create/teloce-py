@@ -45,3 +45,28 @@ may be consequences of the first malformed block.
 
 Compiler diagnostics are not a substitute for server logs or browser console
 errors. Capture both when reporting an issue.
+
+## Security diagnostics (`S1001`–`S1010`)
+
+Security findings use the `S` prefix and are warnings in normal mode and
+errors in strict mode (`security.strict = true` or `teloce build
+--strict-security`). They cover unsafe `v-html` (`S1001`), dynamic/static
+dangerous URLs (`S1002`), missing `rel` on `_blank` links (`S1003`), inline
+scripts/events and dangerous expressions (`S1004`), client-side secrets
+(`S1005`), missing SRI (`S1006`), unsafe redirects (`S1007`), prototype
+pollution (`S1008`), unsafe iframes (`S1009`) and credential storage (`S1010`).
+
+Fix the source with `teloce/secure` helpers (`sanitize`, `safeUrl`,
+`safeRedirect`) or add an audited suppression with a code and reason:
+
+```html
+<!-- teloce-ignore S1001: reviewed static marketing markup -->
+<div v-html="body"></div>
+```
+
+```bash
+teloce build --security-report --strict-security
+```
+
+The full rule table, suppression syntax and report format are in
+[Security diagnostics](security/security-diagnostics.md).

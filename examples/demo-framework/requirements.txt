@@ -1,2 +1,2 @@
-teloce-py>=0.2.3
+teloce-py>=0.4.0
 Flask>=3.0

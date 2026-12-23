@@ -2,10 +2,10 @@
   <main class="shell">
     <header class="topbar">
       <a class="brand" href="#top"><span class="mark">V</span><span>Teloce</span><small>FLAXON LABS</small></a>
-      <nav><a href="#cheatsheet">Cheatsheet</a><a href="#examples">Examples</a><a href="https://github.com/Flaxon-Labs/teloce-py" target="_blank">GitHub ↗</a></nav>
+      <nav><a href="#cheatsheet">Cheatsheet</a><a href="#examples">Examples</a><a href="https://github.com/Flaxon-Labs/teloce-py" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
     </header>
     <section id="top" class="hero">
-      <p class="eyebrow">40 compiled components · Teloce 0.2.x · Flaxon</p>
+      <p class="eyebrow">40 compiled components · Teloce 0.4.x · Flaxon</p>
       <h1>Build readable interfaces<br /><em>at Python speed.</em></h1>
       <p class="lead">A living cheatsheet for the .vel Single File Component format. Search the patterns, copy the syntax, and see how Flaxon serves the result.</p>
       <label class="search"><span>⌕</span><input aria-label="Search cheatsheet" v-model="query" placeholder="Search directives, signals, components..."/><kbd>⌘ K</kbd></label>
@@ -103,7 +103,7 @@ export default {
     { number: '26', tag: 'debug', title: 'Diagnose compiler errors', category: 'Production', description: 'Structured diagnostics include file, line, column, and suggestions.', code: 'teloce lint static/js/App.vel\nteloce debug' },
     { number: '27', tag: 'plugin', title: 'Extend the compiler', category: 'Production', description: 'Plugins can add filters, directives, and lifecycle hooks.', code: 'registry.register_filter("money", money)' },
     { number: '28', tag: 'HMR', title: 'Iterate without losing state', category: 'Production', description: 'The dev runtime tracks mounted instances for reloads.', code: 'teloce dev\n# edit a .vel file and refresh' },
-    { number: '29', tag: 'security', title: 'Keep output safe', category: 'Production', description: 'Interpolations are escaped by default; opt into HTML deliberately.', code: '{{ userText }}\n<div @html="trustedHtml"></div>' },
+    { number: '29', tag: 'security', title: 'Keep output safe', category: 'Production', description: 'Interpolations are escaped; sanitize HTML before v-html and validate dynamic URLs.', code: 'import { sanitize, safeUrl } from "teloce/secure";\n<div v-html="sanitize(html)"></div>\n<a :href="safeUrl(next)">Open</a>' },
     { number: '30', tag: 'team', title: 'Share a component contract', category: 'Production', description: 'Small files and explicit props make reviews easier.', code: 'components/\n  Button.vel\n  Modal.vel' }
   ] } },
   computed: {

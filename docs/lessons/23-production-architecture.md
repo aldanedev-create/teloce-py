@@ -45,7 +45,7 @@ my-app/
 `requirements.txt`:
 
 ```text
-teloce-py>=0.2.3
+teloce-py>=0.4.0
 Flask>=3.0
 ```
 
@@ -250,14 +250,34 @@ owning page is removed.
   Python/Flaxon.
 - Generated expressions use the constrained evaluator; dynamic code execution
   is not enabled by current generated or standalone runtimes.
-- Dynamic `v-html` is sanitized by default. Only set standalone
-  `teloce.config.allowRawHtml = true` for trusted, pre-sanitized content.
-- Treat `v-html`, third-party plugins, and external URLs as trust boundaries.
-- Run `teloce lint`, `teloce build --report`, and the browser tests in CI.
+- `v-html` renders through the allowlist sanitizer, and
+  `sanitize()`/`trusted(value, "reason")` from `teloce/secure` make the contract
+  explicit. Never pass raw user input to `v-html`; standalone
+  `allowRawHtml = true` is unsafe and off by default.
+- Wrap dynamic URLs in `safeUrl()`/`safeRedirect()` and validate server
+  redirects with `safe_next_url()`.
+- Enable strict diagnostics and the build report:
+  `teloce build --out-dir dist --security-report --strict-security` (or
+  `security.strict = true` in `teloce.config.json`). Review
+  `dist/security-report.json`, `dist/_headers` and `dist/security/csp.json`.
+- Protect cookie-authenticated mutations with CSRF tokens from
+  `teloce.security` (or your framework's CSRF layer) and apply
+  `security_headers()` on responses.
+- Keep secrets out of `.vel`, generated JavaScript, IndexedDB and public source
+  maps; the build report runs a redacting secret scan over project sources.
+- Treat `v-html`, third-party plugins, iframes and external URLs as trust
+  boundaries. Use `sandbox` on iframes and `rel="noopener noreferrer"` on
+  `_blank` links.
+- Run `teloce lint`, `teloce build --report --security-report
+  --strict-security`, and the browser tests in CI.
 - Set CSP, HTTPS, security headers, request limits, structured logging, and
-  error monitoring at the Python deployment boundary.
+  error monitoring at the Python deployment boundary. Test the generated CSP
+  in a real browser before blocking production traffic.
 - For Vercel, keep serverless handlers stateless and use a hosted database or
   queue; the browser build cannot replace persistent backend infrastructure.
+
+Continue with [Lesson 49: security hardening from build to browser](49-security-hardening.md)
+and the runnable [`examples/security`](../../examples/security/README.md) app.
 
 ## Team workflow
 

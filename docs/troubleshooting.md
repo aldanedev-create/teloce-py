@@ -127,6 +127,65 @@ Put JavaScript template literals inside the `<script>` section, where they belon
 
 Check that the component style is inside `<style>` or `<style scoped>` and that the generated CSS is loaded. Scoped CSS selectors receive a component scope attribute; a selector copied into a separate global stylesheet may not match as expected. Also check for an overlay, `z-index`, `display: none`, zero height, or a parent with `overflow: hidden`.
 
+## Security diagnostics, CSP and CSRF
+
+### The build fails with an S-series diagnostic
+
+Strict mode (`security.strict = true` or `--strict-security`) turns `S1001`–
+`S1010` into errors. Run `teloce build --security-report` and read
+`dist/security-report.json` for the file, line and code. Fix the source with
+`teloce/secure` helpers (`sanitize()`, `safeUrl()`, `safeRedirect()`), or add a
+suppression that names the code and gives a reason:
+
+```html
+<!-- teloce-ignore S1001: reviewed static marketing markup -->
+<div v-html="body"></div>
+```
+
+A suppression without a reason is ignored. Suppressed findings are listed in
+the report so they remain reviewable. See
+[Security diagnostics](security/security-diagnostics.md).
+
+### The browser console blocks a script or style with CSP
+
+The generated `Content-Security-Policy` allows hashed inline scripts/styles and
+same-origin assets. If you serve your own header, reuse the policy from
+`dist/security/csp.json` (or pass the same hashes/nonce to `build_csp_policy()`)
+instead of hand-writing a stricter policy. Inline event attributes cannot be
+hashed; move them to `@event` directives. Test the policy in a real browser
+before enforcing it, and use `csp.report_only` while rolling it out.
+
+### A POST returns 403
+
+Check the CSRF flow: the server must validate with `teloce.security.validate_csrf()`
+(or the framework's CSRF middleware), and the browser must send the token.
+With `HttpClient`, enable `csrf` and provide a token from a meta tag or cookie:
+
+```js
+const api = createHttp({
+  csrf: {
+    enabled: true,
+    token: () => document.querySelector('meta[name="csrf-token"]')?.content || "",
+  },
+});
+```
+
+See [CSRF protection](security/csrf.md).
+
+### A redirect ignores `?next=`
+
+`safe_next_url()` and `safeRedirect()` reject external, protocol-relative,
+backslash and control-character targets and fall back to the default path. Pass
+the intended base (`base_url=request.host_url`) and allowlist any reviewed
+partner origin explicitly. See [URL security](security/url-security.md).
+
+### The secret scanner reports a finding
+
+Remove the credential from the browser source and rotate it. If the value is a
+documented fixture, add a configured suppression with a reason under
+`security.secrets.suppressions`. The report redacts matched values. See
+[Secret scanning](security/secret-scanning.md).
+
 ## Three.js, canvas, and animation problems
 
 The Teloce Motion showcase exposed several useful checks:

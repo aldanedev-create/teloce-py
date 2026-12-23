@@ -38,6 +38,23 @@ The Flask static folder points at generated output, so the browser receives
 component requests and should enforce authentication, validation, CSRF policy,
 and authorization.
 
+Teloce provides framework-neutral helpers for that wiring:
+
+```python
+from teloce.security import security_headers, validate_csrf
+
+@app.after_request
+def add_security_headers(response):
+    for name, value in security_headers().items():
+        response.headers.setdefault(name, value)
+    return response
+```
+
+See [CSRF protection](security/csrf.md) and
+[Framework integration](security/framework-integration.md) for the complete
+Flask example, and the runnable [`examples/security`](../examples/security/README.md)
+project.
+
 ## Development and deployment
 
 Use `python app.py` for the compact example workflow. For a release, run

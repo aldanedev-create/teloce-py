@@ -52,6 +52,7 @@ This learning path teaches the complete workflow: write a `.vel` Single File Com
 46. [DOM actions with use:](46-use-actions.md)
 47. [Static components, SSR, and embed builds](47-static-and-embed.md)
 48. [Build a Flask YouTube library with SSR](48-flask-youtube-ssr.md)
+49. [Security hardening from build to browser](49-security-hardening.md) — runnable companion: [`examples/security`](../../examples/security/README.md)
 
 ## What you can build
 

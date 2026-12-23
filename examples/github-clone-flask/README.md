@@ -36,6 +36,10 @@ The WTForms pin is required because Flask-Admin 1.6.x still uses the older
 validator-flags contract. Without it, opening an admin edit form can raise
 `AttributeError: 'tuple' object has no attribute 'items'`.
 
+Admin login redirects are validated with `teloce.security.safe_next_url()` so
+only same-origin paths are accepted. For a complete CSRF/header/CSP wiring
+example, see [`examples/security`](../security/README.md).
+
 Open <http://127.0.0.1:5010/>. The first run compiles every `.vel` file into
 `dist/static/js/` and creates a local SQLite database in `instance/`.
 

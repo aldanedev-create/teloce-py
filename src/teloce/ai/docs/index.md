@@ -25,7 +25,7 @@ Refresh the copies with `teloce ai-docs --force`. Do not edit them by hand.
 | CSV export and sharing | `lesson-sharing-and-exports.md` |
 | Plugins | `plugins.md`, `first-party-plugins.md` |
 | Server rendering and hydration | `ssr-and-hydration.md` |
-| Security review | `security.md` |
+| Security review | `security.md`, `lesson-security-hardening.md` |
 | Deploying | `production.md` |
 | Commands | `cli.md` |
 | Something is broken | `known-issues.md`, then `troubleshooting.md` and `errors.md` |

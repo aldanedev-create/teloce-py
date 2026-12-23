@@ -49,18 +49,15 @@
       <div class="videos" aria-label="Saved videos">
         <article class="video" v-for="video in videos" :key="video.id">
           <div class="video-frame">
-            <iframe
-              :src="video.embed_url"
-              :title="video.title"
-              loading="lazy"
-              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-              allowfullscreen></iframe>
+            <!-- teloce-ignore S1002, S1009: embed_url is server-validated to https://www.youtube-nocookie.com/embed/<video-id> and the sandbox allows YouTube playback -->
+            <iframe :src="video.embed_url" :title="video.title" sandbox="allow-scripts allow-same-origin allow-presentation allow-popups" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>
             <span class="video-tag">YouTube</span>
           </div>
           <div class="video-info">
             <span class="video-index">01 / saved video</span>
             <h3>{{ video.title }}</h3>
-            <a :href="video.embed_url" target="_blank" rel="noreferrer">Open on YouTube <span aria-hidden="true">&#8599;</span></a>
+            <!-- teloce-ignore S1002: embed_url is server-validated to https://www.youtube-nocookie.com/embed/<video-id> -->
+            <a :href="video.embed_url" target="_blank" rel="noopener noreferrer">Open on YouTube <span aria-hidden="true">&#8599;</span></a>
           </div>
         </article>
       </div>

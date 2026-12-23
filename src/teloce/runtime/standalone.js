@@ -31,16 +31,68 @@
   const escapeHtml = /** @param {DynamicValue} value */ value => String(value ?? "").replace(/[&<>\"']/g, c => (/** @type {Record<string, string>} */ ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"})[c]));
   const sanitizeHtml = /** @param {DynamicValue} value */ value => {
     if (runtimeConfig.allowRawHtml) return String(value ?? "");
+    const source = String(value ?? "");
+    if (!source) return "";
+    const blockedTags = new Set(["script", "style", "iframe", "frame", "frameset", "object", "embed", "link", "meta", "base", "form", "input", "button", "textarea", "select", "option", "optgroup", "template", "noscript", "math", "foreignobject", "animate", "animatemotion", "animatetransform", "set", "use", "audio", "video", "source", "track", "canvas", "marquee", "portal"]);
+    const allowedTags = new Set(["a", "abbr", "b", "blockquote", "br", "caption", "cite", "code", "col", "colgroup", "dd", "del", "details", "div", "dl", "dt", "em", "figcaption", "figure", "h1", "h2", "h3", "h4", "h5", "h6", "hr", "i", "img", "ins", "kbd", "li", "mark", "ol", "p", "pre", "q", "s", "samp", "small", "span", "strong", "sub", "summary", "sup", "table", "tbody", "td", "tfoot", "th", "thead", "time", "tr", "u", "ul", "var", "wbr", "svg", "path", "circle", "rect", "line", "polyline", "polygon", "g", "text", "tspan"]);
+    const allowedAttributes = new Set(["alt", "class", "colspan", "height", "href", "id", "rel", "role", "rowspan", "src", "srcset", "target", "title", "width", "xlink:href", "viewbox", "fill", "stroke", "stroke-width", "d", "cx", "cy", "r", "x", "y", "points", "rx", "ry", "transform", "xmlns", "aria-hidden"]);
+    const urlAttributes = new Set(["href", "src", "action", "formaction", "xlink:href", "poster", "background", "cite", "data", "srcset"]);
+    const isUnsafeUrl = /** @param {string} text */ text => {
+      let decoded = text; for (let pass = 0; pass < 2; pass += 1) decoded = decoded.replace(/&(?:#x([0-9a-f]+)|#(\d+)|(colon|tab|newline|amp));?/gi, (match, hex, decimal, named) => {
+        if (hex) { const code = Number.parseInt(hex, 16); return Number.isFinite(code) && code <= 0x10ffff ? String.fromCodePoint(code) : match; }
+        if (decimal) { const code = Number.parseInt(decimal, 10); return Number.isFinite(code) && code <= 0x10ffff ? String.fromCodePoint(code) : match; }
+        const lower = String(named || "").toLowerCase();
+        return lower === "colon" ? ":" : lower === "tab" ? "\t" : lower === "newline" ? "\n" : lower === "amp" ? "&" : match;
+      });
+      const trimmed = decoded.trim();
+      if (!trimmed) return false;
+      if (trimmed.includes("\\")) return true;
+      if (/[\u0000-\u001f\u007f]/.test(trimmed)) return true;
+      if (trimmed.startsWith("//") || trimmed.startsWith("/\\") || trimmed.startsWith("\\\\")) return true;
+      const colon = trimmed.indexOf(":");
+      const slash = trimmed.search(/[/?#]/);
+      if (colon < 0 || (slash >= 0 && slash < colon)) return false;
+      const candidate = trimmed.slice(0, colon);
+      if (!/^[A-Za-z][A-Za-z0-9+.-]*$/.test(candidate)) return true;
+      return !["http", "https", "mailto", "tel"].includes(candidate.toLowerCase());
+    };
     const template = document.createElement("template");
-    template.innerHTML = String(value ?? "");
-    template.content.querySelectorAll("script,iframe,object,embed,link,meta,base").forEach(node => node.remove());
-    template.content.querySelectorAll("*").forEach(node => {
-      for (const attribute of Array.from(node.attributes)) {
-        const name = attribute.name.toLowerCase();
-        const text = attribute.value.trim().toLowerCase();
-        if (name.startsWith("on") || ((name === "href" || name === "src" || name === "action" || name === "formaction") && /^(?:javascript|vbscript|data):/.test(text))) node.removeAttribute(attribute.name);
+    template.innerHTML = source;
+    const clean = /** @param {Node} parent */ parent => {
+      for (const child of Array.from(parent.childNodes)) {
+        if (child.nodeType === 8) { child.remove(); continue; }
+        if (child.nodeType !== 1) continue;
+        const element = /** @type {Element} */ (child);
+        const tag = element.tagName.toLowerCase();
+        if (blockedTags.has(tag)) { element.remove(); continue; }
+        if (!allowedTags.has(tag)) { clean(element); element.replaceWith(...Array.from(element.childNodes)); continue; }
+        clean(element);
+        for (const attribute of Array.from(element.attributes)) {
+          const name = attribute.name.toLowerCase();
+          if (name.startsWith("on") || name === "srcdoc" || name === "formaction") { element.removeAttribute(attribute.name); continue; }
+          if (!(allowedAttributes.has(name) || name.startsWith("aria-") || name.startsWith("data-"))) { element.removeAttribute(attribute.name); continue; }
+          if (name === "style") { element.removeAttribute(attribute.name); continue; }
+          if (name === "target") {
+            const target = attribute.value.trim().toLowerCase();
+            if (!["_self", "_blank", "_parent", "_top"].includes(target)) { element.removeAttribute(attribute.name); continue; }
+            if (target === "_blank") {
+              const rel = String(element.getAttribute("rel") || "").split(/\s+/).filter(Boolean);
+              if (!rel.some(item => item.toLowerCase() === "noopener")) rel.push("noopener");
+              if (!rel.some(item => item.toLowerCase() === "noreferrer")) rel.push("noreferrer");
+              element.setAttribute("rel", rel.join(" "));
+            }
+            continue;
+          }
+          if (name === "srcset") {
+            const candidates = attribute.value.split(",").map(item => item.trim()).filter(Boolean);
+            if (!candidates.length || candidates.some(candidate => isUnsafeUrl(candidate.split(/\s+/)[0]))) element.removeAttribute(attribute.name);
+            continue;
+          }
+          if (urlAttributes.has(name) && isUnsafeUrl(attribute.value)) element.removeAttribute(attribute.name);
+        }
       }
-    });
+    };
+    clean(template.content);
     return template.innerHTML;
   };
   const splitArguments = /** @param {DynamicValue} source */ source => { const result = []; let start = 0; let depth = 0; let quote = ""; for (let index = 0; index < String(source).length; index += 1) { const character = String(source)[index]; if (quote) { if (character === quote && source[index - 1] !== "\\") quote = ""; continue; } if (character === "'" || character === '"') { quote = character; continue; } if ("([{".includes(character)) depth += 1; else if (")] }".replace(/\s/g, "").includes(character)) depth -= 1; else if (character === "," && depth === 0) { result.push(String(source).slice(start, index).trim()); start = index + 1; } } if (String(source).slice(start).trim()) result.push(String(source).slice(start).trim()); return result; };

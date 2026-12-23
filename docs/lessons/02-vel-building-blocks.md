@@ -81,6 +81,20 @@ Use filters for presentation. Perform database, authorization, and security deci
 
 Component imports and registration depend on your project build configuration. Keep reusable pieces small: buttons, panels, editors, tables, dialogs, and navigation are good component boundaries.
 
+## Safe HTML and URLs
+
+`{{ value }}` escapes text. Reserve `v-html` for sanitized or reviewed HTML and
+validate dynamic URL bindings:
+
+```html
+<div v-html="sanitize(html)"></div>
+<a :href="safeUrl(next)">Continue</a>
+```
+
+Import `sanitize` and `safeUrl` from `teloce/secure`. The compiler reports
+unsafe bindings as `S1001`/`S1002`; see [Lesson 49](49-security-hardening.md)
+and the [security guide](../security.md).
+
 ## CSS
 
 Use `<style scoped>` for component-specific rules and global CSS for tokens, resets, typography, and layout primitives. Prefer CSS variables for themes:

@@ -67,12 +67,8 @@ Create `ui/App.html`:
     </form>
     <p>{{ videos.length }} saved video(s)</p>
     <section v-for="video in videos" :key="video.id">
-      <iframe
-        :src="video.embed_url"
-        :title="video.title"
-        loading="lazy"
-        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-        allowfullscreen></iframe>
+      <!-- teloce-ignore S1002, S1009: embed_url is server-validated to https://www.youtube-nocookie.com/embed/<video-id> and the sandbox allows YouTube playback -->
+      <iframe :src="video.embed_url" :title="video.title" sandbox="allow-scripts allow-same-origin allow-presentation allow-popups" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>
       <h2>{{ video.title }}</h2>
     </section>
   </main>
@@ -153,21 +149,30 @@ def normalize_video(raw_url: str, title: str) -> dict[str, str]:
 
 
 def build_renderer() -> Renderer:
-    build_project(ROOT, DIST, options={
-        "mode": "production",
-        "production": True,
-        "html_mode": True,
-        "source_roots": ["ui"],
-        "ssr": True,
-        "ssr_entries": ["ui/App.html"],
-        "bundle": True,
-        "bundler": "minifyjs",
-        "minify": True,
-        "tree_shake": True,
-        "code_splitting": True,
-        "hash_assets": True,
-        "clean": True,
-    })
+    build_project(
+        ROOT,
+        DIST,
+        options={
+            "mode": "production",
+            "production": True,
+            "html_mode": True,
+            "source_roots": ["ui"],
+            "ssr": True,
+            "ssr_entries": ["ui/App.html"],
+            "bundle": True,
+            "bundler": "minifyjs",
+            "minify": True,
+            "hash_assets": True,
+            "code_splitting": True,
+            "tree_shake": True,
+            "packages": "bundle",
+            "external": [],
+            "define": {"DEBUG": "false"},
+            "drop": ["debugger"],
+            "report": "minifyjs-report.json",
+            "clean": True,
+        },
+    )
     return Renderer(DIST, cache_size=16, cache_ttl=10)
 
 
@@ -178,8 +183,9 @@ def create_app(renderer: Renderer | None = None) -> Flask:
     @app.get("/")
     def index():
         result = renderer.render(
-            "ui/App.html", {"videos": list(VIDEOS)},
-            request=SSRRequest(path=request.path),
+            "ui/App.html",
+            {"videos": list(VIDEOS)},
+            request=SSRRequest(path=request.path, query=request.args.to_dict()),
         )
         client = renderer.entries["ui/App.html"]["client"].replace("\\", "/")
         styles = sorted(
@@ -198,7 +204,7 @@ def create_app(renderer: Renderer | None = None) -> Flask:
             '<div id="app" data-teloce-ssr="1">' + result.html + '</div>'
             '<script type="module">import { hydrate } from '
             + json.dumps(url_for("static", filename=client))
-            + '; hydrate("#app",' + result.props_json + ");</script>"
+            + '; hydrate("#app",' + result.props_json + ');</script>'
             '</body></html>'
         )
         return document
@@ -255,6 +261,15 @@ Intermediate JavaScript files may remain in `dist/` for compatibility, but the
 manifest's `ssr.entries["ui/App.html"]["client"]` is the browser entry. Deploy
 that bundle, every emitted chunk, and every stylesheet.
 
+The template uses `sandbox` on the iframe and a documented suppression for the
+dynamic `:src` binding because SSR expressions cannot call browser helpers; the
+server already normalizes every embed URL to `youtube-nocookie.com/embed/<id>`.
+That is the right pattern for SSR: validate on the server, suppress with a
+reason, and keep the reason reviewable.
+
 For production, replace the in-memory `VIDEOS` list with a database, add CSRF
-protection to `POST /add`, add authentication and rate limits, and serve Flask
-behind a production WSGI server.
+protection to `POST /add` with `teloce.security.validate_csrf()`, add
+authentication and rate limits, apply `security_headers()`, run
+`teloce build --security-report --strict-security`, and serve Flask behind a
+production WSGI server. See [Lesson 49](49-security-hardening.md) and
+[Framework integration](../security/framework-integration.md).

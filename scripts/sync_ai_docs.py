@@ -36,6 +36,7 @@ CURATED = {
     "lesson-sharing-and-exports.md": "docs/lessons/44-sharing-and-exports.md",
     "lesson-live-data.md": "docs/lessons/45-live-data.md",
     "lesson-use-actions.md": "docs/lessons/46-use-actions.md",
+    "lesson-security-hardening.md": "docs/lessons/49-security-hardening.md",
 }
 
 

@@ -162,9 +162,10 @@ def runtime_declaration_files() -> dict[str, str]:
         f'export * from "{module("data")}";\n'
         f'export * from "{module("table")}";\n'
         f'export * from "{module("network")}";\n'
+        f'export * from "{module("secure")}";\n'
     )
     files = {"node_modules/teloce/runtime.d.ts": runtime, "node_modules/teloce/index.d.ts": runtime}
-    for name in ("network", "signals", "data", "scheduler", "table"):
+    for name in ("network", "secure", "signals", "data", "scheduler", "table"):
         files[f"node_modules/teloce/{name}.d.ts"] = f'export * from "{module(name)}";\n'
     return files
 

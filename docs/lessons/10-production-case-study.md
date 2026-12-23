@@ -57,7 +57,7 @@ Flaxon owns the Python side:
 
 - HTML template rendering.
 - Health, network, scanner, checker, playground, and error APIs.
-- Request limits, request IDs, rate limiting, and security headers.
+- Request limits, request IDs, rate limiting, and security headers (Teloce can generate `dist/_headers` and a CSP with `--security-report`).
 - Static asset and PWA file delivery.
 - ASGI deployment through Vercel.
 
@@ -68,7 +68,7 @@ The important design rule is simple: `.vel` owns interactive browser presentatio
 1. Create `static/js/App.vel`.
 2. Split larger features into `static/js/components/*.vel`.
 3. Use `import` for local component dependencies.
-4. Compile with `teloce build` or the project build script.
+4. Compile with `teloce build --security-report --strict-security` or the project build script.
 5. Serve the generated JavaScript from your Python framework.
 6. Add API endpoints and call them with `fetch` from `.vel` methods.
 7. Add loading, empty, success, and error states.

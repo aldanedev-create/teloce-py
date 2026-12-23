@@ -34,6 +34,30 @@ Teloce-Py is a UI compiler for Python web applications. It compiles `.vel` singl
 - **Server-side rendering (SSR):** Render component output on the Python server, then hydrate it in the browser.
 - **Partial Prerendering (PPR):** Send an HTML shell first and stream deferred regions as their Python loaders finish.
 - **Hydration:** Turn server-rendered component output into interactive browser UI.
+- **Security hardening:** `S1001`–`S1010` compiler diagnostics with strict mode, `teloce/secure` browser helpers (allowlist sanitizer, URL/redirect validation), `teloce.security` server helpers (CSRF, safe redirects, headers, CSP/SRI), a redacting secret scanner, and `teloce build --security-report`. See the [security guide](docs/security.md).
+
+## Feature demos
+
+<p align="center">
+  <img src="https://raw.githubusercontent.com/aldanedev-create/teloce-py/main/assets/security.gif" alt="Teloce security demo: sanitized HTML preview, rejected javascript: URL, and a CSRF-protected note saved to Flask" width="640">
+</p>
+<p align="center">
+  <em><a href="https://github.com/aldanedev-create/teloce-py/tree/main/examples/security">Security hardening</a> — strict diagnostics, <code>sanitize()</code>, <code>safeUrl()</code>, CSRF-protected writes, CSP and safe redirects.</em>
+</p>
+
+<p align="center">
+  <img src="https://raw.githubusercontent.com/aldanedev-create/teloce-py/main/assets/data-story.gif" alt="Teloce data story demo: chart bars, virtual list scrolling, and live filtering of a sortable table" width="640">
+</p>
+<p align="center">
+  <em><a href="https://github.com/aldanedev-create/teloce-py/tree/main/examples/data-story">Data story</a> — CSV loading, chart annotations, <code>v-virtual-for</code>, URL-synced state and a filterable table.</em>
+</p>
+
+<p align="center">
+  <img src="https://raw.githubusercontent.com/aldanedev-create/teloce-py/main/assets/fastapi-cms.gif" alt="Teloce FastAPI CMS demo: select a page, edit its title and body, and save through a typed Python API" width="640">
+</p>
+<p align="center">
+  <em><a href="https://github.com/aldanedev-create/teloce-py/tree/main/examples/fastapi-cms">FastAPI CMS</a> — reactive forms and state compiled from <code>.vel</code>, backed by a Python API.</em>
+</p>
 
 ## Teloce Ecosystem
 
@@ -296,7 +320,7 @@ my-app/
 
 ```bash
 teloce lint --strict
-teloce build --source-map --hash-assets --bundle --report
+teloce build --source-map --hash-assets --bundle --report --security-report --strict-security
 ```
 
 Teloce strips common TypeScript syntax during compilation. The optional `teloce typecheck` command checks scripts and supported template expressions with PyTSCheck.
@@ -307,6 +331,7 @@ Teloce strips common TypeScript syntax during compilation. The optional `teloce 
 - [SSR and hydration](https://github.com/aldanedev-create/teloce-py/blob/main/docs/ssr-and-hydration.md)
 - [PPR design and implementation](https://github.com/aldanedev-create/teloce-py/blob/main/docs/ppr-design.md)
 - [Network API: http, action, socket](https://github.com/aldanedev-create/teloce-py/blob/main/docs/network-api.md)
+- [Security guide](https://github.com/aldanedev-create/teloce-py/blob/main/docs/security.md) and [Lesson 49: security hardening](https://github.com/aldanedev-create/teloce-py/blob/main/docs/lessons/49-security-hardening.md)
 - [Project structure](https://github.com/aldanedev-create/teloce-py/blob/main/docs/lessons/file-structure.md)
 - [Examples](https://github.com/aldanedev-create/teloce-py/blob/main/examples/README.md):
   - [Flask chat](examples/flask-chat)

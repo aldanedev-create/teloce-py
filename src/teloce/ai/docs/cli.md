@@ -68,6 +68,8 @@ teloce build --out-dir dist --source-map
 teloce build --minify --hash-assets --bundle
 teloce build --no-clean
 teloce build --direct-dom-updates
+teloce build --security-report
+teloce build --security-report --strict-security
 ```
 
 Options:
@@ -85,8 +87,14 @@ Options:
 - `--hash-assets`: add content hashes to JavaScript and CSS filenames.
 - `--bundle`: create a dependency-aware production bundle.
 - `--entry FILE`: choose the bundle entry relative to the output directory.
+- `--security-report`: write `dist/security-report.json`, `dist/_headers` and
+  `dist/security/csp.json`, add SHA-384 integrity metadata to
+  `manifest.json`, and print a security summary. Findings are also
+  reported as S-series compiler diagnostics (`S1001`–`S1010`).
+- `--strict-security`: treat security diagnostics as build errors
+  (overrides `security.strict` from project configuration).
 
-Recommended CI command: `teloce build --out-dir dist --source-map --hash-assets --bundle`.
+Recommended CI command: `teloce build --out-dir dist --source-map --hash-assets --bundle --security-report --strict-security`.
 
 ## `teloce lint`
 
@@ -147,11 +155,17 @@ Every new project gets explicit defaults that can be committed with the project:
   "compiler": { "source_maps": true, "minify": false, "dev": true, "target": "es2020" },
   "build": { "out_dir": "dist", "static_dir": "static", "clean": true },
   "server": { "host": "127.0.0.1", "port": 5173, "hmr": true },
-  "watch": { "enabled": true, "debounce": 300 }
+  "watch": { "enabled": true, "debounce": 300 },
+  "security": {
+    "strict": false,
+    "secrets": { "scan": true },
+    "csp": { "enabled": true },
+    "headers": { "hsts": false }
+  }
 }
 ```
 
-`dev`, `watch`, and `build` load this file automatically. Command-line options override its values.
+`dev`, `watch`, and `build` load this file automatically. Command-line options override its values. Set `security.strict` to `true` (or pass `--strict-security`) once the project is clean; see [Security diagnostics](security/security-diagnostics.md).
 
 ## `teloce debug`
 

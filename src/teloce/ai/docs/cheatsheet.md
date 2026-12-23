@@ -91,7 +91,7 @@ export default {
 | Visibility | `:show="visible"` | `v-show="visible"` |
 | Form value | `:model="email"` | `v-model="email"` |
 | Text | normal interpolation | `v-text="message"` |
-| HTML | not recommended | `v-html="trustedHtml"` |
+| HTML | `v-html="sanitize(html)"` | `v-html="trustedHtml"` |
 
 Original syntax is preserved. You can use either style in the same project.
 
@@ -150,9 +150,47 @@ const doubled = createComputed(() => count() * 2);
 ```
 
 Use scoped styles for component rules and global CSS for resets, fonts, and
-design tokens. Never use `v-html` with unsanitized user content.
+design tokens. Never use `v-html` with unsanitized user content; import
+`sanitize()` from `teloce/secure`.
 
-## 7a. Data-heavy UI
+## 7a. Security helpers
+
+```vel
+<script>
+import { sanitize, safeUrl, safeRedirect, tokenStore } from "teloce/secure";
+export default {
+  data() { return { html: "", next: "/" }; },
+  methods: {
+    // Template expressions see component methods, not module imports.
+    sanitize(value) { return sanitize(value); },
+    safeUrl(value) { return safeUrl(value); },
+    safeRedirect(value) { return safeRedirect(value); },
+  },
+};
+</script>
+<template>
+  <div v-html="sanitize(html)"></div>
+  <a :href="safeUrl(next)">Continue</a>
+</template>
+```
+
+Enable strict diagnostics and the build report in `teloce.config.json`:
+
+```json
+{
+  "security": {
+    "strict": true,
+    "secrets": { "scan": true },
+    "csp": { "enabled": true }
+  }
+}
+```
+
+Server helpers live in `teloce.security`: `validate_csrf()`, `csrf_token()`,
+`safe_next_url()`, `security_headers()`, `scan_project()` and `build_csp_policy()`.
+See [Security guide](security.md) and [Lesson 49](lessons/49-security-hardening.md).
+
+## 7b. Data-heavy UI
 
 ```html
 <div v-virtual-for="row in rows" :key="row.id" item-height="40">{{ row.name }}</div>
@@ -207,7 +245,10 @@ python -m teloce build --out-dir dist --hash-assets --bundle --report build-repo
 - use stable keys for repeated data;
 - authenticate and authorize Python API routes;
 - add CSRF protection to state-changing requests;
-- sanitize HTML before `v-html`;
+- sanitize HTML before `v-html` with `sanitize()` from `teloce/secure`;
+- validate dynamic URLs with `safeUrl()`/`safeRedirect()` and redirects with `safe_next_url()`;
+- validate CSRF tokens on mutating requests and apply `security_headers()`;
+- run `teloce build --security-report --strict-security` and review the report;
 - keep source maps private when required;
 - run Python and browser tests;
 - pin Python and Teloce-Py versions;
@@ -231,7 +272,13 @@ deployment use identical paths and optimisation settings.
     "bundler": "minifyjs",
     "lazy_components": ["SettingsPage"]
   },
-  "server": { "host": "127.0.0.1", "port": 5173, "hmr": true }
+  "server": { "host": "127.0.0.1", "port": 5173, "hmr": true },
+  "security": {
+    "strict": true,
+    "secrets": { "scan": true },
+    "csp": { "enabled": true },
+    "headers": { "hsts": false }
+  }
 }
 ```
 
@@ -250,6 +297,9 @@ python -m teloce build
 
 # Production output and size report.
 python -m teloce build --minify --hash-assets --report build-report.json --max-size 50000
+
+# Security diagnostics, headers, CSP and integrity metadata.
+python -m teloce build --security-report --strict-security
 
 # Optional final esbuild bundle/chunks (install esbuild in the app first).
 python -m teloce build --bundle --bundler esbuild --minify --hash-assets

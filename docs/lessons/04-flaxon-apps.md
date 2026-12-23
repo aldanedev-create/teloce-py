@@ -44,7 +44,8 @@ The same generated component can be served by Flask, FastAPI, Django, or Flaxon.
 - Validate all API input in Python.
 - Return predictable JSON shapes.
 - Handle loading, empty, error, and retry states in `.vel`.
-- Use CSRF protection where cookie-authenticated mutations exist.
+- Use CSRF protection where cookie-authenticated mutations exist (`teloce.security.validate_csrf()` or your framework).
+- Apply `security_headers()` and validate redirects with `safe_next_url()`; see [Lesson 49](49-security-hardening.md).
 - Add rate limits to expensive endpoints.
 - Never trust browser-only security checks.
 - Build assets in CI and deploy the generated output.

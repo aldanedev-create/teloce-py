@@ -19,6 +19,7 @@ RUNTIME_MODULES = {
     "data": "data.js",
     "scheduler": "scheduler.js",
     "table": "table.js",
+    "secure": "secure.js",
 }
 
 _IMPORT_RE = re.compile(

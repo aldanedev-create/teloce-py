@@ -1,5 +1,6 @@
 <!doctype html>
 <html lang="en">
   <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><style>html,body{margin:0}</style><title>Teloce Task Board</title></head>
-  <body><div id="app"></div><script type="module">import { mount } from "{{ url_for('static', filename='js/App.js') }}"; mount("#app");</script></body>
+  <body><div id="app"></div><!-- teloce-ignore S1004: reviewed inline module bootstrap for this example -->
+<script type="module">import { mount } from "{{ url_for('static', filename='js/App.js') }}"; mount("#app");</script></body>
 </html>

@@ -19,5 +19,6 @@ Every example is intended to be copied into a new project. From the repository r
 | `flaxon-network` | Flaxon JSON and WebSocket routes | `python build.py`, then `python -m flaxon run app:app --reload` |
 | `flaxon-runtime-notebook` | Flaxon + Jinax + standalone Teloce runtime notebook | `python build.py`, then `python -m flaxon run app:app --reload` |
 | `teloce-flaxon-cheatsheet` | 40-component Teloce syntax guide and compiler stress showcase | `python build.py`, then `python -m flaxon run app:app --reload` |
+| `security` | Strict security diagnostics, `teloce/secure` helpers, CSRF, safe redirects and the security build report | `python build.py`, then `python app.py` |
 
-Run commands from the example directory. The examples use local in-memory data where appropriate; replace that storage with your production database and security controls before deployment.
+Run commands from the example directory. The examples use local in-memory data where appropriate; replace that storage with your production database and security controls before deployment. Every example source is checked by the compiler security analyzer, and `examples/security` runs the full strict + `--security-report` workflow.

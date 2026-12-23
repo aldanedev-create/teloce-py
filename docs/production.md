@@ -3,7 +3,7 @@
 Compile at build time and deploy the generated artifact:
 
 ```bash
-teloce build --out-dir dist --bundle --source-map --hash-assets
+teloce build --out-dir dist --bundle --source-map --hash-assets --security-report --strict-security
 ```
 
 MinifyJS is the default production minifier and bundle backend; it requires no
@@ -16,21 +16,27 @@ Before deploying:
 2. run the Python test suite and browser tests for critical flows;
 3. serve hashed assets with immutable cache headers;
 4. keep source maps private if they reveal source or internal paths;
-5. configure a strict Content Security Policy appropriate for your app;
-6. sanitize any value used by `v-html`;
-7. add CSRF protection to state-changing APIs;
-8. authenticate and authorize every API route;
-9. add error reporting for both Python and browser errors;
-10. test the compiled output in the browsers you support.
+5. run `teloce build --security-report --strict-security` and review
+   `dist/security-report.json`, `dist/_headers` and `dist/security/csp.json`;
+6. configure a strict Content Security Policy appropriate for your app (the
+   generated policy is a reviewed starting point, not verified in a browser);
+7. sanitize any value used by `v-html` (`sanitize()`/`trusted()` from
+   `teloce/secure`) and validate dynamic URLs with `safeUrl()`;
+8. add CSRF protection to state-changing APIs (`teloce.security.validate_csrf()`
+   or your framework's middleware) and validate redirects with `safe_next_url()`;
+9. authenticate and authorize every API route;
+10. keep secrets out of browser sources; confirm the secret scan is clean;
+11. add error reporting for both Python and browser errors;
+12. test the compiled output in the browsers you support.
 
-The examples intentionally use in-memory data and development servers. They are teaching examples, not a security boundary or a deployment configuration.
+The examples intentionally use in-memory data and development servers. They are teaching examples, not a security boundary or a deployment configuration. See the [security guide](security.md), [framework integration](security/framework-integration.md) and the runnable [`examples/security`](../examples/security/README.md) app for the end-to-end wiring.
 
 ## Release process
 
 1. Install pinned dependencies in a clean environment.
 2. Run linting, unit tests, compiler tests, and browser tests.
-3. Run `teloce build --out-dir dist --source-map --hash-assets --bundle`.
-4. Inspect the build report and fail CI if any component fails.
+3. Run `teloce build --out-dir dist --source-map --hash-assets --bundle --security-report --strict-security`.
+4. Inspect the build and security reports and fail CI if any component or security finding fails.
 5. Publish only the generated assets and required Python application files.
 6. Serve hashed assets with long-lived cache headers.
 7. Roll back the complete application and asset set together.

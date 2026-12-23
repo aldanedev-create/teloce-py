@@ -35,6 +35,7 @@ def test_runtime_declaration_files_cover_every_public_module():
         "node_modules/teloce/data.d.ts",
         "node_modules/teloce/scheduler.d.ts",
         "node_modules/teloce/table.d.ts",
+        "node_modules/teloce/secure.d.ts",
     }
     assert 'export * from "' in files["node_modules/teloce/network.d.ts"]
     assert "createSignal as signal" in files["node_modules/teloce/runtime.d.ts"]

@@ -6,12 +6,13 @@ import hmac
 import os
 from datetime import datetime, timezone
 from pathlib import Path
-from urllib.parse import urlsplit
 
 from flask import Flask, jsonify, redirect, render_template, request, session, url_for
 from flask_admin import Admin, AdminIndexView
 from flask_admin.contrib.sqla import ModelView
 from flask_sqlalchemy import SQLAlchemy
+
+from teloce.security import safe_next_url
 
 ROOT = Path(__file__).resolve().parent
 db = SQLAlchemy()
@@ -83,14 +84,9 @@ def _issue_json(issue: Issue) -> dict:
     }
 
 
-def _safe_next(value: str | None) -> str:
-    """Accept only local paths after admin login to prevent open redirects."""
-    if not value:
-        return "/admin/"
-    parsed = urlsplit(value)
-    if parsed.scheme or parsed.netloc or not value.startswith("/"):
-        return "/admin/"
-    return value
+def _safe_next(value: str | None, base_url: str | None = None) -> str:
+    """Accept only same-origin paths after admin login (uses teloce.security)."""
+    return safe_next_url(value, default="/admin/", base_url=base_url)
 
 
 class ProtectedAdminIndexView(AdminIndexView):
@@ -98,7 +94,7 @@ class ProtectedAdminIndexView(AdminIndexView):
         return session.get("github_clone_admin") is True
 
     def inaccessible_callback(self, name, **kwargs):
-        return redirect(url_for("admin_login", next=request.url))
+        return redirect(url_for("admin_login", next=_safe_next(request.url, request.host_url)))
 
 
 class ProtectedModelView(ModelView):
@@ -106,7 +102,7 @@ class ProtectedModelView(ModelView):
         return session.get("github_clone_admin") is True
 
     def inaccessible_callback(self, name, **kwargs):
-        return redirect(url_for("admin_login", next=request.url))
+        return redirect(url_for("admin_login", next=_safe_next(request.url, request.host_url)))
 
 
 def _seed_database() -> None:
@@ -234,9 +230,9 @@ def create_app(test_config: dict | None = None) -> Flask:
             expected = str(app.config["ADMIN_PASSWORD"])
             if hmac.compare_digest(supplied, expected):
                 session["github_clone_admin"] = True
-                return redirect(_safe_next(request.form.get("next")))
+                return redirect(_safe_next(request.form.get("next"), request.host_url))
             error = "Incorrect admin password."
-        return render_template("admin_login.html", error=error, next=_safe_next(request.args.get("next")))
+        return render_template("admin_login.html", error=error, next=_safe_next(request.args.get("next"), request.host_url))
 
     @app.post("/admin-logout")
     def admin_logout():

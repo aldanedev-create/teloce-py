@@ -1,6 +1,6 @@
 <template>
   <article class="card">
-    <img :src="photo.image" :alt="photo.title" loading="lazy" />
+    <img :src="safeUrl(photo.image)" :alt="photo.title" loading="lazy" />
     <div class="card-body">
       <div><span class="category">{{ photo.category }}</span><h2>{{ photo.title }}</h2></div>
       <button class="like" @click="like" :aria-label="'Like ' + photo.title">♥ {{ photo.likes }}</button>
@@ -9,6 +9,8 @@
 </template>
 
 <script>
+import { safeUrl } from "teloce/secure";
+
 export default {
   props: { photo: { required: true } },
   methods: {

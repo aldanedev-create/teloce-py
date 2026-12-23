@@ -1,0 +1,151 @@
+<template>
+  <main class="shell">
+    <header class="hero">
+      <p class="eyebrow">Flask + Teloce security</p>
+      <h1>Secure by default, verified at build time.</h1>
+      <p class="lead">
+        This component imports <code>teloce/secure</code> helpers, sends CSRF-protected
+        requests, and renders server-supplied HTML through <code>sanitize()</code>.
+      </p>
+    </header>
+
+    <section class="grid">
+      <article class="panel">
+        <h2>Sanitized <code>v-html</code></h2>
+        <p>Markup from the API is sanitized before it reaches the DOM.</p>
+        <div class="preview" v-html="sanitize(activeHtml)"></div>
+        <label>
+          <span>Untrusted HTML</span>
+          <textarea v-model="draftHtml" rows="4"></textarea>
+        </label>
+        <button type="button" @click="preview">Sanitize preview</button>
+      </article>
+
+      <article class="panel">
+        <h2>Validated URLs</h2>
+        <p><code>safeUrl()</code> rejects <code>javascript:</code>, protocol-relative and control-character tricks.</p>
+        <label>
+          <span>Link target</span>
+          <input v-model="candidateUrl" type="text" placeholder="https://example.com">
+        </label>
+        <p class="value">{{ safePreview || "(rejected)" }}</p>
+        <a :href="safeUrl(candidateUrl)" target="_blank" rel="noopener noreferrer">Open with safeUrl()</a>
+      </article>
+
+      <article class="panel">
+        <h2>CSRF-protected POST</h2>
+        <p>The browser sends <code>X-CSRFToken</code> from the meta tag; the server validates it.</p>
+        <form @submit.prevent="addNote">
+          <label>
+            <span>Title</span>
+            <input v-model="title" type="text" maxlength="120" placeholder="Note title">
+          </label>
+          <label>
+            <span>HTML body</span>
+            <textarea v-model="body" rows="3"></textarea>
+          </label>
+          <button type="submit">Save note</button>
+        </form>
+        <p class="status" v-if="status">{{ status }}</p>
+        <ul class="notes">
+          <li v-for="note in notes" :key="note.id">{{ note.title }}</li>
+        </ul>
+      </article>
+
+      <article class="panel">
+        <h2>Safe redirect</h2>
+        <p><code>safeRedirect()</code> keeps local paths; the server checks the value again with <code>safe_next_url()</code>.</p>
+        <label>
+          <span>Next path</span>
+          <input v-model="next" type="text" placeholder="/">
+        </label>
+        <a class="button" :href="safeUrl(goHref)">Follow safeRedirect()</a>
+      </article>
+    </section>
+  </main>
+</template>
+
+<script>
+import { sanitize, safeUrl, safeRedirect } from "teloce/secure";
+import { createHttp } from "teloce/runtime";
+
+const api = createHttp({
+  csrf: {
+    enabled: true,
+    token: () => document.querySelector('meta[name="csrf-token"]')?.getAttribute("content") || "",
+  },
+});
+
+export default {
+  data() {
+    return {
+      notes: [],
+      draftHtml: '<p>Hello <strong>safe</strong> markup.</p>',
+      activeHtml: '<p>Hello <strong>safe</strong> markup.</p>',
+      candidateUrl: "https://example.com/docs",
+      title: "",
+      body: "<p>Written through a CSRF-protected request.</p>",
+      status: "",
+      next: "/",
+    };
+  },
+  computed: {
+    safePreview() {
+      return this.safeUrl(this.candidateUrl);
+    },
+    goHref() {
+      return "/go?next=" + encodeURIComponent(this.safeRedirect(this.next));
+    },
+  },
+  async mounted() {
+    await this.loadNotes();
+  },
+  methods: {
+    // Template expressions resolve against component state and methods, not
+    // module-level imports. Expose the helpers under the names the compiler
+    // recognizes for S1001/S1002 diagnostics.
+    sanitize(value) { return sanitize(value); },
+    safeUrl(value) { return safeUrl(value); },
+    safeRedirect(value) { return safeRedirect(value); },
+    async loadNotes() {
+      const res = await api.get("/api/notes");
+      if (res.ok && res.data && res.data.notes) this.notes = res.data.notes;
+    },
+    preview() {
+      this.activeHtml = this.draftHtml;
+    },
+    async addNote() {
+      this.status = "";
+      const res = await api.post("/api/notes", { title: this.title, body: this.body });
+      if (res.ok) {
+        this.notes = [...this.notes, res.data];
+        this.title = "";
+        this.status = "Saved with a CSRF token.";
+      } else {
+        this.status = (res.data && res.data.error) || "Request failed.";
+      }
+    },
+  },
+};
+</script>
+
+<style scoped>
+* { box-sizing: border-box; }
+.shell { max-width: 68rem; margin: 0 auto; padding: 3rem 1.25rem 4rem; color: #152232; background: #f4f7fb; font: 16px/1.55 system-ui, sans-serif; }
+.hero { max-width: 44rem; margin-bottom: 2.5rem; }
+.eyebrow { margin: 0 0 .6rem; color: #2563eb; font-size: .75rem; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; }
+h1 { margin: 0 0 1rem; font-size: clamp(2rem, 6vw, 3.4rem); line-height: 1.05; letter-spacing: -.05em; }
+.lead { color: #4b5d72; }
+code { padding: .1rem .3rem; border-radius: .3rem; background: #e7eef8; color: #1e3a5f; font-size: .9em; }
+.grid { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr)); }
+.panel { padding: 1.25rem; border: 1px solid #d7e1ee; border-radius: .9rem; background: #fff; box-shadow: 0 1rem 2.5rem #1c355012; }
+.panel h2 { margin: 0 0 .5rem; font-size: 1.1rem; }
+.panel p { color: #53657a; font-size: .9rem; }
+label { display: grid; gap: .35rem; margin: .75rem 0; font-size: .8rem; font-weight: 700; }
+input, textarea { width: 100%; border: 1px solid #b9c9dc; border-radius: .45rem; padding: .55rem .65rem; color: #152232; font: inherit; }
+button, .button { display: inline-block; border: 0; border-radius: .5rem; padding: .55rem .85rem; background: #2563eb; color: #fff; cursor: pointer; font: inherit; font-weight: 700; text-decoration: none; }
+.preview { min-height: 3rem; padding: .75rem; border: 1px dashed #b9c9dc; border-radius: .5rem; background: #f8fbff; }
+.value { padding: .45rem .55rem; border-radius: .4rem; background: #eef4ff; color: #1e3a5f; font-family: ui-monospace, monospace; word-break: break-all; }
+.status { color: #0f7a52; font-weight: 700; }
+.notes { margin: .75rem 0 0; padding-left: 1.1rem; color: #33465c; font-size: .88rem; }
+</style>

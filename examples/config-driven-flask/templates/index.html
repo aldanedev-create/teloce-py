@@ -3,6 +3,7 @@
   <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Configured Teloce build</title></head>
   <body>
     <div id="app"></div>
+    <!-- teloce-ignore S1004: reviewed inline module bootstrap for this example -->
     <script type="module">
       import { mount } from "{{ url_for('static', filename='js/App.js') }}";
       mount("#app");

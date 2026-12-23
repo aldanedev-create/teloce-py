@@ -302,6 +302,13 @@
     "rewrite_teloce_imports",
     "unknown_teloce_imports"
   ],
+  "teloce.compiler.security": [
+    "SECURITY_CODES",
+    "SecurityAnalyzer",
+    "SecurityFinding",
+    "analyze_source",
+    "apply_security_transformations"
+  ],
   "teloce.compiler.source_map": [
     "SourceMapGenerator",
     "script_line_hints"
@@ -691,6 +698,76 @@
   "teloce.runtime": [
     "RUNTIME_DIR",
     "STANDALONE_RUNTIME"
+  ],
+  "teloce.security": [
+    "SAFE_METHODS",
+    "SecretFinding",
+    "SecretPattern",
+    "SecurityConfig",
+    "Suppression",
+    "apply_integrity_to_manifest",
+    "build_csp_policy",
+    "collect_csp_inputs",
+    "compute_sri",
+    "csrf_cookie_settings",
+    "csrf_token",
+    "extract_csrf_token",
+    "find_suppression",
+    "format_headers_file",
+    "generate_csp_artifact",
+    "generate_security_report",
+    "load_security_config",
+    "parse_suppressions",
+    "redact_secret",
+    "safe_next_url",
+    "scan_project",
+    "scan_text",
+    "security_config_from_options",
+    "security_headers",
+    "validate_csrf",
+    "verify_csrf"
+  ],
+  "teloce.security.config": [
+    "SecurityConfig",
+    "load_security_config",
+    "security_config_from_options"
+  ],
+  "teloce.security.csp": [
+    "build_csp_policy",
+    "collect_csp_inputs",
+    "compute_sri",
+    "generate_csp_artifact"
+  ],
+  "teloce.security.csrf": [
+    "SAFE_METHODS",
+    "csrf_cookie_settings",
+    "csrf_token",
+    "extract_csrf_token",
+    "validate_csrf",
+    "verify_csrf"
+  ],
+  "teloce.security.headers": [
+    "format_headers_file",
+    "security_headers"
+  ],
+  "teloce.security.report": [
+    "apply_integrity_to_manifest",
+    "generate_security_report"
+  ],
+  "teloce.security.secrets": [
+    "SecretFinding",
+    "SecretPattern",
+    "redact_secret",
+    "scan_project",
+    "scan_text"
+  ],
+  "teloce.security.suppressions": [
+    "Suppression",
+    "find_suppression",
+    "parse_suppressions"
+  ],
+  "teloce.security.urls": [
+    "safe_next_url"
   ],
   "teloce.server": [
     "RenderResult",

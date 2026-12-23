@@ -151,6 +151,77 @@ const __setSafePath = (expression, value, scope) => { const path = String(expres
 const __runEventExpression = (expression, scope) => { let result; for (const statement of __splitEventStatements(expression)) { const update = statement.match(/^(.+?)\s*(\+\+|--)$/); if (update) { const current = __safeEvaluate(update[1], scope); result = __setSafePath(update[1], Number(current || 0) + (update[2] === "++" ? 1 : -1), scope); continue; } const assignment = statement.match(/^(.+?)\s*(\+=|-=|\*=|\/=|=)\s*(.+)$/); if (assignment) { const current = __safeEvaluate(assignment[1], scope); const next = __safeEvaluate(assignment[3], scope); const value = assignment[2] === "=" ? next : assignment[2] === "+=" ? current + next : assignment[2] === "-=" ? current - next : assignment[2] === "*=" ? current * next : current / next; result = __setSafePath(assignment[1], value, scope); continue; } result = __safeEvaluate(statement, scope); } return result; };
 '''
 
+_INLINE_SECURE_RUNTIME_JS = r"""
+const __isTrustedHtml = value => Boolean(value && typeof value === "object" && value[Symbol.for("teloce.trustedHtml")]);
+const __isDangerousUrl = value => {
+  const raw = String(value ?? "").trim();
+  if (!raw) return false;
+  let decoded = raw;
+  for (let pass = 0; pass < 2; pass += 1) decoded = decoded.replace(/&(?:#x([0-9a-f]+)|#(\d+)|(colon|tab|newline|amp));?/gi, (match, hex, decimal, named) => {
+    if (hex) { const code = Number.parseInt(hex, 16); return Number.isFinite(code) && code <= 0x10ffff ? String.fromCodePoint(code) : match; }
+    if (decimal) { const code = Number.parseInt(decimal, 10); return Number.isFinite(code) && code <= 0x10ffff ? String.fromCodePoint(code) : match; }
+    const lower = String(named || "").toLowerCase();
+    return lower === "colon" ? ":" : lower === "tab" ? "\t" : lower === "newline" ? "\n" : lower === "amp" ? "&" : match;
+  });
+  const trimmed = decoded.trim();
+  if (trimmed.includes("\\")) return true;
+  if (/[\u0000-\u001f\u007f]/.test(trimmed)) return true;
+  if (trimmed.startsWith("//") || trimmed.startsWith("/\\") || trimmed.startsWith("\\\\")) return true;
+  const colon = trimmed.indexOf(":");
+  const slash = trimmed.search(/[/?#]/);
+  if (colon < 0 || (slash >= 0 && slash < colon)) return false;
+  const candidate = trimmed.slice(0, colon);
+  if (!/^[A-Za-z][A-Za-z0-9+.-]*$/.test(candidate)) return true;
+  return !["http", "https", "mailto", "tel"].includes(candidate.toLowerCase());
+};
+const __sanitizeHtml = value => {
+  const source = String(value ?? "");
+  if (!source) return "";
+  const blockedTags = new Set(["script", "style", "iframe", "frame", "frameset", "object", "embed", "link", "meta", "base", "form", "input", "button", "textarea", "select", "option", "optgroup", "template", "noscript", "math", "foreignobject", "animate", "animatemotion", "animatetransform", "set", "use", "audio", "video", "source", "track", "canvas", "marquee", "portal"]);
+  const allowedTags = new Set(["a", "abbr", "b", "blockquote", "br", "caption", "cite", "code", "col", "colgroup", "dd", "del", "details", "div", "dl", "dt", "em", "figcaption", "figure", "h1", "h2", "h3", "h4", "h5", "h6", "hr", "i", "img", "ins", "kbd", "li", "mark", "ol", "p", "pre", "q", "s", "samp", "small", "span", "strong", "sub", "summary", "sup", "table", "tbody", "td", "tfoot", "th", "thead", "time", "tr", "u", "ul", "var", "wbr", "svg", "path", "circle", "rect", "line", "polyline", "polygon", "g", "text", "tspan"]);
+  const allowedAttributes = new Set(["alt", "class", "colspan", "height", "href", "id", "rel", "role", "rowspan", "src", "srcset", "target", "title", "width", "xlink:href", "viewbox", "fill", "stroke", "stroke-width", "d", "cx", "cy", "r", "x", "y", "points", "rx", "ry", "transform", "xmlns", "aria-hidden"]);
+  const urlAttributes = new Set(["href", "src", "action", "formaction", "xlink:href", "poster", "background", "cite", "data", "srcset"]);
+  const template = document.createElement("template");
+  template.innerHTML = source;
+  const clean = parent => {
+    for (const child of Array.from(parent.childNodes)) {
+      if (child.nodeType === 8) { child.remove(); continue; }
+      if (child.nodeType !== 1) continue;
+      const element = child;
+      const tag = element.tagName.toLowerCase();
+      if (blockedTags.has(tag)) { element.remove(); continue; }
+      if (!allowedTags.has(tag)) { clean(element); element.replaceWith(...Array.from(element.childNodes)); continue; }
+      clean(element);
+      for (const attribute of Array.from(element.attributes)) {
+        const name = attribute.name.toLowerCase();
+        if (name.startsWith("on") || name === "srcdoc" || name === "formaction") { element.removeAttribute(attribute.name); continue; }
+        if (!(allowedAttributes.has(name) || name.startsWith("aria-") || name.startsWith("data-"))) { element.removeAttribute(attribute.name); continue; }
+        if (name === "style") { element.removeAttribute(attribute.name); continue; }
+        if (name === "target") {
+          const target = attribute.value.trim().toLowerCase();
+          if (!["_self", "_blank", "_parent", "_top"].includes(target)) { element.removeAttribute(attribute.name); continue; }
+          if (target === "_blank") {
+            const rel = String(element.getAttribute("rel") || "").split(/\s+/).filter(Boolean);
+            if (!rel.some(item => item.toLowerCase() === "noopener")) rel.push("noopener");
+            if (!rel.some(item => item.toLowerCase() === "noreferrer")) rel.push("noreferrer");
+            element.setAttribute("rel", rel.join(" "));
+          }
+          continue;
+        }
+        if (name === "srcset") {
+          const candidates = attribute.value.split(",").map(item => item.trim()).filter(Boolean);
+          if (!candidates.length || candidates.some(candidate => __isDangerousUrl(candidate.split(/\s+/)[0]))) element.removeAttribute(attribute.name);
+          continue;
+        }
+        if (urlAttributes.has(name) && __isDangerousUrl(attribute.value)) element.removeAttribute(attribute.name);
+      }
+    }
+  };
+  clean(template.content);
+  return template.innerHTML;
+};
+"""
+
 SHARED_DOM_RUNTIME = r'''
 export const __createReactive = (initial, notify) => {
   const cache = new WeakMap();
@@ -914,9 +985,8 @@ class Generator:
             'const __assign = (expression, value, scope) => { try { const blocked = new Set(["__proto__", "prototype", "constructor", "caller", "callee", "arguments"]); const path = String(expression).trim().split(".").filter(Boolean); if (!path.length || path.some(part => blocked.has(part))) return; if (path.length === 1) scope[path[0]] = value; else { let target = scope[path[0]]; for (const part of path.slice(1, -1)) target = target?.[part]; if (target != null) target[path[path.length - 1]] = value; } } catch (_) {} };',
             'const __mapClass = value => { const map = token => __styleClasses[token] || token; return Array.isArray(value) ? value.map(map).join(" ") : value && typeof value === "object" ? Object.keys(value).filter(key => value[key]).map(map).join(" ") : typeof value === "string" ? value.split(/\\s+/).filter(Boolean).map(map).join(" ") : value; };',
             'const __pluginDirectives = typeof globalThis !== "undefined" ? (globalThis.teloce?.directives || {}) : {};',
-            'const __isDangerousUrl = value => /^(?:javascript|vbscript|data|file):/.test(String(value ?? "").replace(/[\\t\\n\\r\\0]/g, "").trim().toLowerCase());',
-            'const __sanitizeHtml = value => { const template = document.createElement("template"); template.innerHTML = String(value ?? ""); template.content.querySelectorAll("script,iframe,object,embed,link,meta,base").forEach(node => node.remove()); template.content.querySelectorAll("*").forEach(node => { for (const attribute of Array.from(node.attributes)) { const name = attribute.name.toLowerCase(); if (name.startsWith("on") || ((name === "href" || name === "src" || name === "action" || name === "formaction") && __isDangerousUrl(attribute.value))) node.removeAttribute(attribute.name); } }); return template.innerHTML; };',
-            'const __applyBinding = (element, name, value) => { if (name === "class") { const staticClass = element.getAttribute("data-teloce-static-class") ?? element.__teloceStaticClass ?? element.className ?? ""; element.__teloceStaticClass = staticClass; const dynamicClass = String(__mapClass(value) ?? "").trim(); element.__teloceDynamicClass = dynamicClass; element.className = [staticClass, dynamicClass].filter(Boolean).join(" "); } else if (name === "style" && value && typeof value === "object") { for (const [key, item] of Object.entries(value)) element.style[key] = item ?? ""; } else if (name === "show" || name === "hide") { element.hidden = name === "show" ? !Boolean(value) : Boolean(value); } else if (name === "html") { element.innerHTML = __sanitizeHtml(value); } else if (name === "text") { element.textContent = value == null ? "" : String(value); } else if (["disabled", "checked", "selected", "readonly", "required", "multiple"].includes(name)) { element.toggleAttribute(name, Boolean(value)); } else if (["href", "src", "action", "formaction"].includes(name) && __isDangerousUrl(value)) { element.removeAttribute(name); } else if (value === false || value == null) element.removeAttribute(name); else element.setAttribute(name, String(value)); };',
+            _INLINE_SECURE_RUNTIME_JS,
+            'const __applyBinding = (element, name, value) => { if (name === "class") { const staticClass = element.getAttribute("data-teloce-static-class") ?? element.__teloceStaticClass ?? element.className ?? ""; element.__teloceStaticClass = staticClass; const dynamicClass = String(__mapClass(value) ?? "").trim(); element.__teloceDynamicClass = dynamicClass; element.className = [staticClass, dynamicClass].filter(Boolean).join(" "); } else if (name === "style" && value && typeof value === "object") { for (const [key, item] of Object.entries(value)) element.style[key] = item ?? ""; } else if (name === "show" || name === "hide") { element.hidden = name === "show" ? !Boolean(value) : Boolean(value); } else if (name === "html") { if (__isTrustedHtml(value)) element.innerHTML = String(value); else element.innerHTML = __sanitizeHtml(value); } else if (name === "text") { element.textContent = value == null ? "" : String(value); } else if (["disabled", "checked", "selected", "readonly", "required", "multiple"].includes(name)) { element.toggleAttribute(name, Boolean(value)); } else if (["href", "src", "action", "formaction", "xlink:href", "poster", "background", "cite"].includes(name) && __isDangerousUrl(value)) { element.removeAttribute(name); } else if (value === false || value == null) element.removeAttribute(name); else element.setAttribute(name, String(value)); };',
             *(self._generate_transition_helpers(used_transition_helpers, uses_flip) if uses_transitions else []),
             'const __patch = (target, html) => {',
             '  const template = document.createElement("template"); template.innerHTML = html;',

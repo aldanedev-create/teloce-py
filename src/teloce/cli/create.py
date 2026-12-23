@@ -149,6 +149,7 @@ if __name__ == '__main__':
 <head><meta charset="utf-8"><title>Teloce App</title></head>
 <body>
     <div id="app"></div>
+    <!-- teloce-ignore S1004: reviewed inline module bootstrap for this project -->
     <script type="module">
         import { mount } from "{{ url_for('static', filename='js/App.js') }}";
         mount("#app");
@@ -197,7 +198,7 @@ def create_flask_template(project_path: Path) -> None:
     
     # Create requirements.txt
     (project_path / 'requirements.txt').write_text(
-        "teloce-py>=0.2.4\nflask>=2.3.0\n"
+        "teloce-py>=0.4.0\nflask>=2.3.0\n"
     )
 
 
@@ -245,9 +246,9 @@ from django.core.wsgi import get_wsgi_application
 application = get_wsgi_application()
 """.strip())
     (project_path / 'templates' / 'index.html').write_text("""{% load static %}
-<!doctype html><html><body><div id="app"></div><script type="module">import { mount } from "{% static 'js/App.js' %}"; mount('#app');</script></body></html>
+<!doctype html><html><body><div id="app"></div><!-- teloce-ignore S1004: reviewed inline module bootstrap for this project --><script type="module">import { mount } from "{% static 'js/App.js' %}"; mount('#app');</script></body></html>
 """.strip())
-    (project_path / 'requirements.txt').write_text("teloce-py>=0.2.0b1\nDjango>=4.2.0\n")
+    (project_path / 'requirements.txt').write_text("teloce-py>=0.4.0\nDjango>=5.0,<6\n")
 
 
 def create_fastapi_template(project_path: Path) -> None:
@@ -275,7 +276,7 @@ if __name__ == '__main__':
     uvicorn.run(app, host='127.0.0.1', port=8000)
 """.strip())
     (project_path / 'templates' / 'index.html').write_text("""
-<!doctype html><html><body><div id="app"></div><script type="module">import { mount } from "{{ url_for('static', path='js/App.js') }}"; mount('#app');</script></body></html>
+<!doctype html><html><body><div id="app"></div><!-- teloce-ignore S1004: reviewed inline module bootstrap for this project --><script type="module">import { mount } from "{{ url_for('static', path='js/App.js') }}"; mount('#app');</script></body></html>
 """.strip())
     (project_path / 'requirements.txt').write_text("""
 teloce-py>=0.2.4
@@ -337,11 +338,11 @@ if __name__ == "__main__":
 <!doctype html>
 <html lang="en">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>{{ title }}</title></head>
-<body><div id="app"></div><script type="module">import { mount } from "/assets/static/js/App.js"; mount("#app");</script></body>
+<body><div id="app"></div><!-- teloce-ignore S1004: reviewed inline module bootstrap for this project --><script type="module">import { mount } from "/assets/static/js/App.js"; mount("#app");</script></body>
 </html>
 '''.strip())
     (project_path / 'requirements.txt').write_text(
-        "teloce-py>=0.2.4\nflaxon>=0.2,<1\n"
+        "teloce-py>=0.4.0\nflaxon>=0.2,<1\n"
     )
 
 
@@ -376,6 +377,12 @@ def create_teloce_config(project_path: Path) -> None:
         'watch': {
             'enabled': True,
             'debounce': 300,
+        },
+        'security': {
+            'strict': False,
+            'secrets': {'scan': True},
+            'csp': {'enabled': True},
+            'headers': {'hsts': False},
         },
     }
     (project_path / 'teloce.config.json').write_text(

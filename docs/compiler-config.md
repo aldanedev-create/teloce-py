@@ -114,3 +114,78 @@ Production switches:
 `--no-hash-assets`, `--no-extract-css`, `--no-minify`, `--no-tree-shake`, and
 `--max-size N` are available for controlled debugging or compatibility builds.
 Use `teloce dev` for readable HMR artifacts.
+
+## Security configuration
+
+Security settings can be placed under `"security"` in `teloce.config.json` or
+`[tool.teloce.security]` in `pyproject.toml`. Programmatic `Compiler`/`Builder`
+options override project files. `teloce.config.json` wins over
+`pyproject.toml` when both define the same key.
+
+```json
+{
+  "security": {
+    "strict": false,
+    "secrets": {
+      "scan": true,
+      "patterns": [],
+      "suppressions": []
+    },
+    "csp": {
+      "enabled": true,
+      "report_only": false,
+      "script_src": ["'self'"],
+      "style_src": ["'self'"],
+      "img_src": ["'self'", "data:"],
+      "connect_src": ["'self'"],
+      "font_src": ["'self'"],
+      "media_src": ["'self'"],
+      "frame_src": ["'self'"],
+      "extra_origins": [],
+      "extra_directives": {}
+    },
+    "headers": {
+      "hsts": false,
+      "hsts_max_age": 31536000,
+      "hsts_include_subdomains": true,
+      "hsts_preload": false,
+      "referrer_policy": "strict-origin-when-cross-origin",
+      "permissions_policy": "camera=(), microphone=(), geolocation=()",
+      "x_content_type_options": "nosniff",
+      "frame_ancestors": "'none'"
+    },
+    "integrity": true,
+    "csrf": {
+      "header_name": "X-CSRFToken",
+      "cookie_name": "csrftoken",
+      "cookie_secure": true,
+      "cookie_httponly": false,
+      "cookie_samesite": "Lax"
+    }
+  }
+}
+```
+
+- `strict` converts S-series security diagnostics (`S1001`–`S1010`) into build
+  errors and invalidates non-strict incremental cache entries.
+- `secrets.scan` enables the client-source secret scanner; `patterns` adds
+  custom regex rules (`name`, `pattern`, `severity`, `message`, `ignore_case`,
+  `value_group`) and `suppressions` lists `{pattern, reason}` entries.
+- `csp` controls the generated Content Security Policy; `'unsafe-eval'` is
+  refused and `extra_origins` are added to script/style/img/connect/font/media/
+  frame directives.
+- `headers.hsts` is off by default; enable it only for HTTPS deployments.
+- `integrity` controls SHA-384 metadata in `manifest.json` and the security
+  report.
+- `csrf` documents the header/cookie names used by the browser client and
+  Python helpers; server frameworks must still validate tokens.
+
+Build flags:
+
+- `--security-report` writes `security-report.json`, `_headers` and
+  `security/csp.json`, and adds SHA-384 integrity metadata to `manifest.json`.
+- `--strict-security` sets `security.strict = true` for the build.
+
+See [Security diagnostics](security/security-diagnostics.md), the other
+[security guides](security.md), and the runnable
+[`examples/security`](../examples/security/README.md) project.

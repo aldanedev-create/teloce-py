@@ -76,4 +76,4 @@ Add routes for /, /api/pages, /api/pages/<slug>, and /admin/. Use Django CSRF to
     {% load static %}<div id="app"></div>
     <script type="module">import { mount } from "{% static 'js/App.js' %}"; mount("#app");</script>
 
-Run `teloce doctor --verbose`, `teloce lint --strict`, and `teloce build --out-dir dist`, then run `python manage.py runserver`. In production use collectstatic, a production WSGI/ASGI server, and protected admin authorization.
+Run `teloce doctor --verbose`, `teloce lint --strict`, and `teloce build --out-dir dist --security-report --strict-security`, then run `python manage.py runserver`. In production use collectstatic, a production WSGI/ASGI server, and protected admin authorization. Django already provides CSRF middleware for admin and session-authenticated forms; for custom JSON endpoints use `teloce.security.validate_csrf()` and `safe_next_url()` from [Framework integration](../security/framework-integration.md).
