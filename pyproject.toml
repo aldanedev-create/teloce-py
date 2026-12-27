@@ -48,7 +48,7 @@ dependencies = [
 dynamic = ["version"]
 
 [project.optional-dependencies]
-typecheck = ['pytscheck>=0.2,<0.3; python_version >= "3.11"']
+typecheck = ['pytscheck>=0.2.0,<0.3; python_version >= "3.11"']
 # Pinned so `ruff check` and `mypy` are reproducible: both tools add and change
 # rules between releases, so an unpinned run reports a different number every
 # time. Bump these deliberately, together with the baseline in
