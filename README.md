@@ -11,6 +11,7 @@
 <p align="center">
   <a href="https://pypi.org/project/teloce-py/"><img src="https://img.shields.io/pypi/v/teloce-py" alt="PyPI version"></a>
   <a href="https://github.com/aldanedev-create/teloce-py/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="MIT license"></a>
+  <a href="https://aldanedev-create.github.io/teloce-py/"><img src="https://img.shields.io/badge/docs-website-4f46e5" alt="Documentation website"></a>
   <a href="https://github.com/aldanedev-create/teloce-py/blob/main/docs/README.md"><img src="https://img.shields.io/badge/docs-read-green" alt="Documentation"></a>
 </p>
 
