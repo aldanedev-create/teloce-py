@@ -53,6 +53,8 @@ This learning path teaches the complete workflow: write a `.vel` Single File Com
 47. [Static components, SSR, and embed builds](47-static-and-embed.md)
 48. [Build a Flask YouTube library with SSR](48-flask-youtube-ssr.md)
 49. [Security hardening from build to browser](49-security-hardening.md) — runnable companion: [`examples/security`](../../examples/security/README.md)
+50. [Packaged UI components and component `v-model`](50-ui-components-and-component-model.md)
+51. [A searchable Flask users manager](51-ui-users-crud.md) — runnable companion: [`examples/ui-users`](../../examples/ui-users/)
 
 ## What you can build
 

@@ -69,6 +69,8 @@ Then open the URL printed by the server. You do not need to manually run a separ
 - [Static components and embed builds](lessons/47-static-and-embed.md)
 - [Flask YouTube library with SSR](lessons/48-flask-youtube-ssr.md)
 - [Security hardening from build to browser](lessons/49-security-hardening.md) — [security example](../examples/security/README.md)
+- [Packaged UI components and component `v-model`](lessons/50-ui-components-and-component-model.md)
+- [A searchable Flask users manager](lessons/51-ui-users-crud.md) — [runnable example](../examples/ui-users/)
 - [Flask YouTube SSR example](../examples/flask-youtube-ssr/README.md)
 
 ## Security guides
