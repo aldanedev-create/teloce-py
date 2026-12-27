@@ -1,0 +1,275 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="light dark">
+    <meta name="theme-color" content="#f6f7fb">
+    <title>Teloce - Python-native frontend tools</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH" crossorigin="anonymous">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" integrity="sha384-XGjxtQfXaH2tnPFa9x+ruJTuLE3Aa6LhHSWRr1XeTyhezb4abCG4ccI5AkVDxqC+" crossorigin="anonymous">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@highlightjs/cdn-assets@11.9.0/styles/github-dark.min.css" integrity="sha384-wH75j6z1lH97ZOpMOInqhgKzFkAInZPPSPlZpYKYTOqsaizPvhQZmAtLcPKXpLyH" crossorigin="anonymous">
+    <link rel="stylesheet" href="./assets/style.css">
+    <script defer src="https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js" integrity="sha384-/TQbtLCAerC3jgaim+N78RZSDYV7ryeoBCVqTuzRrFec2akfBkHS7ACQ3PQhvMVi" crossorigin="anonymous"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/dompurify@3.1.6/dist/purify.min.js" integrity="sha384-+VfUPEb0PdtChMwmBcBmykRMDd+v6D/oFmB3rZM/puCMDYcIvF968OimRh4KQY9a" crossorigin="anonymous"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/@highlightjs/cdn-assets@11.9.0/highlight.min.js" integrity="sha384-F/bZzf7p3Joyp5psL90p/p89AZJsndkSoGwRpXcZhleCWhd8SnRuoYo4d0yirjJp" crossorigin="anonymous"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/minisearch@7.1.0/dist/umd/index.min.js" integrity="sha384-FBqOLaALKTX79HDe6PVpQ5AnzOLxiVydERTHb6rlAv3NE+uD6Cu8d6FDNhSDihaq" crossorigin="anonymous"></script>
+    <script defer src="./assets/router.js"></script>
+    <script defer src="./assets/search.js"></script>
+    <script defer src="./assets/app.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.14.1/dist/cdn.min.js" integrity="sha384-l8f0VcPi/M1iHPv8egOnY/15TDwqgbOR1anMIJWvU6nLRgZVLTLSaNqi/TOoT5Fh" crossorigin="anonymous"></script>
+  </head>
+  <body x-data="siteApp()" x-init="init()">
+    <a class="skip-link" href="#main-content">Skip to content</a>
+    <header class="site-header">
+      <div class="header-brand">
+        <button class="mobile-menu-button" type="button" aria-label="Open documentation navigation" aria-controls="site-sidebar" :aria-expanded="sidebarOpen.toString()" @click="sidebarOpen = !sidebarOpen">
+          <i class="bi bi-list" aria-hidden="true"></i>
+        </button>
+        <a class="brand-link" href="#/" aria-label="Teloce home">
+          <span class="brand-mark" aria-hidden="true">T</span>
+          <span>Teloce</span>
+        </a>
+      </div>
+      <nav class="top-nav" aria-label="Main navigation">
+        <template x-for="link in topLinks" :key="link.href">
+          <a :class="{ 'nav-mobile-hidden': link.hideOnMobile }" :href="link.href" :rel="link.external ? 'noopener noreferrer' : null" x-text="link.title"></a>
+        </template>
+        <button class="search-trigger" type="button" aria-label="Search documentation" aria-haspopup="dialog" aria-keyshortcuts="Control+K Meta+K" @click="openSearch()">
+          <i class="bi bi-search" aria-hidden="true"></i><kbd>Ctrl K</kbd>
+        </button>
+        <span class="site-version" role="note" x-show="version" :aria-label="`Documentation for Teloce-Py ${version}${hasUnreleasedChanges ? ', with unreleased changes' : ''}`">
+          <span x-text="`v${version}`"></span><span x-show="hasUnreleasedChanges"> · Unreleased</span>
+        </span>
+        <button class="theme-toggle" type="button" @click="toggleTheme()" :aria-label="theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'" :aria-pressed="(theme === 'dark').toString()">
+          <i class="bi bi-moon-stars-fill" x-cloak x-show="theme === 'light'" aria-hidden="true"></i>
+          <i class="bi bi-sun-fill" x-cloak x-show="theme === 'dark'" aria-hidden="true"></i>
+        </button>
+      </nav>
+    </header>
+
+    <div class="search-backdrop" x-cloak x-show="searchOpen" @click.self="closeSearch()">
+      <section class="search-dialog" role="dialog" aria-modal="true" aria-labelledby="search-title" @keydown.tab="trapSearchFocus($event)">
+        <header class="search-dialog__header">
+          <div>
+            <h2 id="search-title">Search the documentation</h2>
+            <p>Search guides, references, security notes, and lessons.</p>
+          </div>
+          <button class="search-close" type="button" aria-label="Close search" @click="closeSearch()">×</button>
+        </header>
+        <label class="search-field">
+          <span class="visually-hidden">Search documentation</span>
+          <input
+            x-ref="searchInput"
+            type="search"
+            role="combobox"
+            aria-autocomplete="list"
+            aria-controls="search-results"
+            :aria-expanded="searchResults.length > 0"
+            :aria-activedescendant="searchResults[searchSelectedIndex] ? `search-result-${searchSelectedIndex}` : null"
+            :value="searchQuery"
+            @input="searchQuery = $event.target.value; updateSearchResults()"
+            @keydown.arrow-down.prevent="moveSearchSelection(1)"
+            @keydown.arrow-up.prevent="moveSearchSelection(-1)"
+            @keydown.enter.prevent="selectSearchResult(searchResults[searchSelectedIndex])"
+            placeholder="Search all Teloce docs…"
+            autocomplete="off"
+          />
+          <kbd>ESC</kbd>
+        </label>
+        <p class="search-status" role="status" x-show="searchLoading">Loading the search index…</p>
+        <p class="search-error" role="alert" x-show="searchError" x-text="searchError"></p>
+        <p class="search-empty" x-show="searchQuery.trim() && !searchLoading && !searchError && searchResults.length === 0">No matching pages.</p>
+        <ul class="search-results" id="search-results" role="listbox" x-show="searchResults.length">
+          <template x-for="(result, index) in searchResults" :key="result.path">
+            <li>
+              <button
+                class="search-result"
+                type="button"
+                role="option"
+                :id="`search-result-${index}`"
+                :aria-selected="(index === searchSelectedIndex).toString()"
+                @mouseenter="searchSelectedIndex = index"
+                @click="selectSearchResult(result)"
+              >
+                <span class="search-result__title" x-text="result.title"></span>
+                <span class="search-result__group" x-text="searchResultCollection(result.collection)"></span>
+              </button>
+            </li>
+          </template>
+        </ul>
+        <p class="search-hint"><kbd>↑</kbd> <kbd>↓</kbd> to navigate · <kbd>Enter</kbd> to open · <kbd>Esc</kbd> to close</p>
+      </section>
+    </div>
+
+    <div class="site-layout">
+      <div class="sidebar-backdrop" x-cloak x-show="sidebarOpen" @click="sidebarOpen = false"></div>
+      <aside class="site-sidebar" id="site-sidebar" :class="{ 'is-open': sidebarOpen }" aria-label="Documentation navigation">
+        <div class="sidebar-title">Documentation</div>
+        <template x-for="group in groups" :key="group.title">
+          <section class="sidebar-group">
+            <h2 x-text="group.title"></h2>
+            <template x-for="page in group.pages" :key="page.slug">
+              <a class="sidebar-link" :href="pageUrl(page)" :aria-current="isActive(page) ? 'page' : null" @click="sidebarOpen = false" x-text="page.title"></a>
+            </template>
+          </section>
+        </template>
+        <section class="sidebar-group" x-show="uiComponents.length">
+          <h2>UI components</h2>
+          <template x-for="component in uiComponents" :key="component.path">
+            <a class="sidebar-link" :href="componentUrl(component)" :aria-current="currentPath === component.path ? 'page' : null" @click="sidebarOpen = false" x-text="component.title"></a>
+          </template>
+        </section>
+      </aside>
+
+      <main id="main-content" class="main-content" tabindex="-1">
+        <div class="page-status" role="status" x-cloak x-show="loading">
+          <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
+          Loading documentation…
+        </div>
+        <div class="page-error" role="alert" x-cloak x-show="loadError" x-text="loadError"></div>
+
+        <section class="home-page" x-cloak x-show="isHome && !loading">
+          <p class="home-version-note" role="note">
+            Documentation for Teloce-Py <strong x-text="version"></strong>.
+            <span x-show="hasUnreleasedChanges">Some features described here are unreleased.</span>
+          </p>
+          <div class="home-copy" x-html="homeMarkdown"></div>
+        </section>
+
+        <section class="not-found" x-cloak x-show="notFound && !loading">
+          <p class="eyebrow">404</p>
+          <h1>Page not found</h1>
+          <p>This page is not in the published documentation.</p>
+          <a href="#/">Return to the documentation home</a>
+        </section>
+
+        <template x-if="page && !loading && !loadError">
+          <article class="doc-page">
+            <div class="breadcrumbs">
+              <a :href="page.breadcrumbUrl" x-text="page.collection === 'learn' ? 'Learn' : page.collection === 'docs' ? 'Docs' : page.collection"></a>
+              <span aria-hidden="true">/</span>
+              <span x-text="page.title"></span>
+            </div>
+            <p class="doc-version-note" role="note">
+              Teloce-Py <strong x-text="version"></strong>.
+              <span x-show="hasUnreleasedChanges">Some documented features are unreleased.</span>
+            </p>
+            <div class="doc-heading-row">
+              <h1 class="doc-title" x-text="page.title"></h1>
+              <div class="page-actions">
+                <button class="page-action-button" type="button" @click="copyPageMarkdown(page)" x-text="pageCopyStatus || 'Copy Markdown'"></button>
+                <a class="edit-link" :href="rawPageUrl(page)" target="_blank" rel="noopener noreferrer">View Markdown <i class="bi bi-box-arrow-up-right" aria-hidden="true"></i></a>
+                <a class="edit-link" :href="page.editUrl" target="_blank" rel="noopener noreferrer">Edit on GitHub <i class="bi bi-box-arrow-up-right" aria-hidden="true"></i></a>
+              </div>
+            </div>
+            <div class="doc-content" x-html="renderedMarkdown"></div>
+            <nav class="page-pagination" aria-label="Page navigation" x-cloak x-show="page.previous || page.next">
+              <a class="page-pagination-link" x-show="page.previous" :href="page.previous ? page.previous.href : '#/'">
+                <span>Previous</span>
+                <strong x-text="page.previous ? page.previous.title : ''"></strong>
+              </a>
+              <a class="page-pagination-link page-pagination-next" x-show="page.next" :href="page.next ? page.next.href : '#/'">
+                <span>Next</span>
+                <strong x-text="page.next ? page.next.title : ''"></strong>
+              </a>
+            </nav>
+          </article>
+        </template>
+
+        <template x-if="uiPage && !loading && !loadError">
+          <article class="ui-gallery-page">
+            <div class="breadcrumbs">
+              <a href="#/ui/button">UI</a>
+              <span aria-hidden="true">/</span>
+              <span x-text="uiPage.title"></span>
+            </div>
+            <p class="doc-version-note" role="note">
+              UI component source from this repository's current branch; the gallery demos are compiled from the real <code>.vel</code> files.
+            </p>
+            <div class="doc-heading-row">
+              <h1 class="doc-title" x-text="uiPage.title"></h1>
+              <a class="edit-link" :href="uiPage.sourceUrl" target="_blank" rel="noopener noreferrer">View source <i class="bi bi-box-arrow-up-right" aria-hidden="true"></i></a>
+            </div>
+            <p class="ui-gallery-intro">Explore the component in a live preview, then review its API and copyable example.</p>
+
+            <section class="ui-gallery-section" aria-labelledby="demo">
+              <h2 id="demo">Live demo</h2>
+              <div class="ui-demo-frame">
+                <iframe :src="uiDemoUrl(uiPage)" :title="`${uiPage.title} live demo`" loading="lazy"></iframe>
+              </div>
+            </section>
+
+            <section class="ui-gallery-section" aria-labelledby="props">
+              <h2 id="props">Props</h2>
+              <ul class="ui-api-list">
+                <template x-for="prop in uiPage.props" :key="prop">
+                  <li><code x-text="prop"></code></li>
+                </template>
+              </ul>
+              <p class="ui-api-empty" x-show="!uiPage.props.length">This component has no props.</p>
+            </section>
+
+            <section class="ui-gallery-section" aria-labelledby="events">
+              <h2 id="events">Events</h2>
+              <ul class="ui-api-list">
+                <template x-for="event in uiPage.events" :key="event">
+                  <li><code x-text="event"></code></li>
+                </template>
+              </ul>
+              <p class="ui-api-empty" x-show="!uiPage.events.length">This component emits no custom events.</p>
+            </section>
+
+            <section class="ui-gallery-section" aria-labelledby="slots">
+              <h2 id="slots">Slots</h2>
+              <ul class="ui-api-list">
+                <template x-for="slot in uiPage.slots" :key="slot">
+                  <li><code x-text="slot"></code></li>
+                </template>
+              </ul>
+              <p class="ui-api-empty" x-show="!uiPage.slots.length">This component defines no slots.</p>
+            </section>
+
+            <section class="ui-gallery-section" aria-labelledby="example">
+              <h2 id="example">Example source</h2>
+              <div class="code-block">
+                <pre><code class="language-html" x-text="uiPage.demoSource"></code></pre>
+                <button class="code-copy-button" type="button" data-copy-code aria-label="Copy example source">Copy</button>
+              </div>
+            </section>
+
+            <details class="ui-gallery-section ui-source-details">
+              <summary id="implementation">Component source</summary>
+              <div class="code-block">
+                <pre><code class="language-html" x-text="uiPage.source"></code></pre>
+                <button class="code-copy-button" type="button" data-copy-code aria-label="Copy component source">Copy</button>
+              </div>
+            </details>
+
+            <nav class="page-pagination" aria-label="UI component navigation" x-show="uiPage.previous || uiPage.next">
+              <a class="page-pagination-link" x-show="uiPage.previous" :href="uiPage.previous ? uiPage.previous.href : '#/ui/button'">
+                <span>Previous component</span>
+                <strong x-text="uiPage.previous ? uiPage.previous.title : ''"></strong>
+              </a>
+              <a class="page-pagination-link page-pagination-next" x-show="uiPage.next" :href="uiPage.next ? uiPage.next.href : '#/ui/button'">
+                <span>Next component</span>
+                <strong x-text="uiPage.next ? uiPage.next.title : ''"></strong>
+              </a>
+            </nav>
+          </article>
+        </template>
+      </main>
+
+      <aside class="page-toc" aria-label="On this page" x-cloak x-show="(page || uiPage) && headings.length && !loading">
+        <h2>On this page</h2>
+        <nav>
+          <ul>
+            <template x-for="heading in headings" :key="heading.id">
+              <li :class="`toc-level-${heading.level}`"><a :href="heading.href" x-text="heading.title"></a></li>
+            </template>
+          </ul>
+        </nav>
+      </aside>
+    </div>
+  </body>
+</html>

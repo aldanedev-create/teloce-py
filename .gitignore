@@ -148,8 +148,16 @@ venv.bak/
 # Rope project settings
 .ropeproject
 
-# mkdocs documentation
-/site
+# GitHub Pages website source
+/site/demos/
+/site/content/docs/
+/site/content/blog/
+/site/content/examples/
+/site/content/navigation.json
+/site/content/search-index.json
+/site/content/ui-components.json
+/site/llms.txt
+/site/llms-full.txt
 
 # mypy
 .mypy_cache/

@@ -482,7 +482,7 @@ writes at runtime) **outside** the directory `build_project()` manages.
 With `clean: true` in the config (or by default in some builder modes),
 a rebuild can legitimately wipe the output directory — storing writable
 application data inside `dist/` risks losing it on the next restart. The
-Image Studio example from [Lesson 33](33-image-studio-saas.md) mounts a
+Image Studio example from [Lesson 33](33-Image-studio-saas.md) mounts a
 completely separate `/media` route backed by a plain directory the build
 never touches, specifically to avoid this:
 

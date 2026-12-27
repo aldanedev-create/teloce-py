@@ -1,0 +1,172 @@
+{
+  "topLinks": [
+    {
+      "title": "Docs",
+      "href": "#/docs/getting-started"
+    },
+    {
+      "title": "UI",
+      "href": "#/ui/button"
+    },
+    {
+      "title": "Learn",
+      "href": "#/learn/01-first-vel",
+      "hideOnMobile": true
+    },
+    {
+      "title": "Blog",
+      "href": "#/blog",
+      "hideOnMobile": true
+    },
+    {
+      "title": "Examples",
+      "href": "#/examples",
+      "hideOnMobile": true
+    },
+    {
+      "title": "Community",
+      "href": "#/community",
+      "hideOnMobile": true
+    },
+    {
+      "title": "GitHub",
+      "href": "https://github.com/aldanedev-create/teloce-py",
+      "external": true,
+      "hideOnMobile": true
+    }
+  ],
+  "groups": [
+    {
+      "title": "Prologue",
+      "routePrefix": "docs",
+      "sources": [
+        "README.md",
+        "about.md",
+        "status.md",
+        "compatibility.md",
+        "support.md",
+        "funding.md"
+      ]
+    },
+    {
+      "title": "Getting started",
+      "routePrefix": "docs",
+      "sources": [
+        "getting-started.md",
+        "structure.md",
+        "cli.md",
+        "workflow.md"
+      ]
+    },
+    {
+      "title": "Core concepts",
+      "routePrefix": "docs",
+      "sources": [
+        "architecture.md",
+        "sfc.md",
+        "vel-syntax.md",
+        "template-syntax.md",
+        "vel.md",
+        "compiler.md",
+        "components.md",
+        "directives.md",
+        "reactivity.md",
+        "router.md",
+        "scoped-css.md"
+      ]
+    },
+    {
+      "title": "UI",
+      "routePrefix": "docs",
+      "sources": [
+        "ui.md"
+      ]
+    },
+    {
+      "title": "Backends",
+      "routePrefix": "docs",
+      "sources": [
+        "frameworks.md",
+        "Flask.md",
+        "python-Framework.md",
+        "jinax-and-vel.md",
+        "multiple-html-pages.md",
+        "ssr-and-hydration.md"
+      ]
+    },
+    {
+      "title": "Going further",
+      "routePrefix": "docs",
+      "sources": [
+        "features.md",
+        "plugins.md",
+        "first-party-plugins.md",
+        "network-api.md",
+        "direct-dom.md",
+        "standalone-runtime.md",
+        "ppr-design.md",
+        "ecosystem.md"
+      ]
+    },
+    {
+      "title": "Testing and debugging",
+      "routePrefix": "docs",
+      "sources": [
+        "testing.md",
+        "debugging.md",
+        "typecheck.md",
+        "runtime-typechecking.md",
+        "javascript-typescript-tooling.md",
+        "errors.md",
+        "troubleshooting.md",
+        "compiler-performance.md",
+        "directive-contracts.md"
+      ]
+    },
+    {
+      "title": "Deployment",
+      "routePrefix": "docs",
+      "sources": [
+        "production.md",
+        "security.md",
+        "publishing.md",
+        "deployment-vercel.md"
+      ]
+    },
+    {
+      "title": "Reference",
+      "routePrefix": "docs",
+      "sources": [
+        "api.md",
+        "runtime-reference.md",
+        "compiler-config.md",
+        "cheatsheet.md",
+        "minifyjs.md"
+      ]
+    },
+    {
+      "title": "Tooling and integrations",
+      "routePrefix": "docs",
+      "sources": [
+        "vscode.md",
+        "studio.md",
+        "real-world-examples.md",
+        "team-workflow.md",
+        "npm-migration.md",
+        "npm-python.md",
+        "teloce-npm.md"
+      ]
+    },
+    {
+      "title": "Security guides",
+      "routePrefix": "docs",
+      "sourceGlob": "security/*.md"
+    },
+    {
+      "title": "Learn",
+      "routePrefix": "learn",
+      "sourceGlob": "lessons/*.md",
+      "order": "lesson-number"
+    }
+  ]
+}

@@ -11,6 +11,17 @@
   modal, table, alert, and navigation controls with light/dark theme tokens.
   The `ui-login` and `ui-users` Flask examples demonstrate CSRF-protected
   authentication and user CRUD without Node.
+- Added the static documentation website under `site/`, with project-site-
+  relative hash routing, light/dark themes, published guides and lessons, a
+  compiled UI gallery, search, release notes, example pages, and AI-readable
+  Markdown indexes. Its workflow builds and validates a Pages-ready artifact;
+  GitHub Pages deployment is not enabled.
+- Published the user-facing guides, security references, and numbered lessons
+  in the static documentation site, with generated navigation, code-copy
+  controls, edit links, local Markdown links, and previous/next page navigation.
+- Added source-derived `teloce/ui` gallery API pages and compiled per-component
+  previews, plus a site checker for published routes, raw Markdown, assets,
+  search coverage, and local links.
 - **Security hardening toolkit.** `teloce/secure` browser helpers
   (`sanitize`, `trusted`, `safeUrl`, `safeRedirect`, `safeGet`, `safeSet`,
   `postMessage`, `onMessage`, `tokenStore`, escaping helpers) with an allowlist
