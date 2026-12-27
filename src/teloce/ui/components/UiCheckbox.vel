@@ -1,0 +1,37 @@
+import global "./theme.css"
+
+<template>
+  <div class="ui-field" data-ui-field>
+    <label class="ui-checkbox">
+      <input
+        class="ui-checkbox__control"
+        type="checkbox"
+        :name="name"
+        :checked="modelValue"
+        :disabled="isDisabled"
+        :aria-invalid="error ? 'true' : 'false'"
+        :aria-describedby="error ? 'ui-checkbox-error-' + name : null"
+        @change="$emit('update:modelValue', $event.target.checked)"
+      />
+      <span>{{ label }}</span>
+    </label>
+    <p v-if="error" class="ui-field__error" :id="'ui-checkbox-error-' + name" role="alert">{{ error }}</p>
+  </div>
+</template>
+
+<script>
+export default {
+  props: ["modelValue", "name", "label", "error", "disabled"],
+  computed: {
+    isDisabled() { return this.disabled === true || this.disabled === "" || this.disabled === "true"; },
+  },
+};
+</script>
+
+<style scoped>
+.ui-field { margin-block: 0.75rem; }
+.ui-checkbox { align-items: center; color: var(--ui-text); display: inline-flex; font: 500 0.95rem/1.4 var(--ui-font); gap: 0.6rem; min-height: 2.75rem; }
+.ui-checkbox__control { accent-color: var(--ui-accent); height: 1.1rem; width: 1.1rem; }
+.ui-checkbox__control:focus-visible { outline: 3px solid color-mix(in srgb, var(--ui-accent) 35%, transparent); outline-offset: 2px; }
+.ui-field__error { color: var(--ui-danger); font: 0.875rem/1.4 var(--ui-font); margin: 0; }
+</style>

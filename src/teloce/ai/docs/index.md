@@ -16,6 +16,7 @@ Refresh the copies with `teloce ai-docs --force`. Do not edit them by hand.
 | Directives (complete list) | `directives.md` |
 | Write a custom directive | `directive-contracts.md` |
 | Components, props, slots, emits | `components.md` |
+| Packaged accessible UI components | `ui.md` |
 | State, computed values, watchers | `reactivity.md` |
 | Pages and navigation | `router.md` |
 | Requests, retries, caching, actions, sockets | `network-api.md` |

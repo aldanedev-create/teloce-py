@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="csrf-token" content="{{ csrf_token }}">
+    <title>Users · Teloce UI</title>
+  </head>
+  <body>
+    <main id="app"></main>
+    <!-- teloce-ignore S1004: reviewed inline module bootstrap for this example -->
+    <script type="module">
+      import { mount } from "{{ url_for('static', filename='js/App.js') }}";
+      mount("#app", { mode: {{ mode|tojson }}, user: {{ user|tojson }} });
+    </script>
+  </body>
+</html>

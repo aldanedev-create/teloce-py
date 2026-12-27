@@ -1,0 +1,93 @@
+import global "./theme.css"
+
+<template>
+  <div v-if="isOpen" class="ui-modal__backdrop" data-ui-modal @keydown="onKeydown($event)">
+    <section class="ui-modal" role="dialog" aria-modal="true" :aria-label="title || 'Dialog'" tabindex="-1">
+      <header class="ui-modal__header">
+        <h2 class="ui-modal__title">{{ title }}</h2>
+        <button class="ui-modal__close" type="button" aria-label="Close dialog" @click="close">×</button>
+      </header>
+      <div class="ui-modal__body"><slot></slot></div>
+      <footer class="ui-modal__footer"><slot name="footer"></slot></footer>
+    </section>
+  </div>
+</template>
+
+<script>
+const focusableSelector = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
+export default {
+  props: ["open", "title"],
+  data() { return { wasOpen: false, returnFocus: null }; },
+  computed: {
+    isOpen() { return this.open === true || this.open === "" || this.open === "true"; },
+  },
+  mounted() {
+    if (this.isOpen) {
+      this.returnFocus = document.activeElement;
+      this.wasOpen = true;
+      this.focusDialog();
+    }
+  },
+  updated() {
+    if (this.isOpen && !this.wasOpen) {
+      this.returnFocus = document.activeElement;
+      this.wasOpen = true;
+      this.focusDialog();
+    } else if (!this.isOpen && this.wasOpen) {
+      this.wasOpen = false;
+      this.restoreFocus();
+    }
+  },
+  beforeUnmount() { this.restoreFocus(); },
+  methods: {
+    focusDialog() {
+      const overlays = document.querySelectorAll("[data-ui-modal]");
+      const overlay = overlays[overlays.length - 1];
+      const dialog = overlay?.querySelector(".ui-modal");
+      const first = dialog?.querySelector(focusableSelector);
+      (first || dialog)?.focus();
+    },
+    restoreFocus() {
+      if (this.returnFocus?.isConnected) this.returnFocus.focus();
+      this.returnFocus = null;
+    },
+    close() {
+      this.$emit("close");
+      this.restoreFocus();
+    },
+    onKeydown(event) {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        this.close();
+        return;
+      }
+      if (event.key !== "Tab") return;
+      const dialog = event.currentTarget.querySelector(".ui-modal");
+      const items = [...(dialog?.querySelectorAll(focusableSelector) || [])];
+      if (!items.length) {
+        event.preventDefault();
+        dialog?.focus();
+      } else if (event.shiftKey && document.activeElement === items[0]) {
+        event.preventDefault();
+        items[items.length - 1].focus();
+      } else if (!event.shiftKey && document.activeElement === items[items.length - 1]) {
+        event.preventDefault();
+        items[0].focus();
+      }
+    },
+  },
+};
+</script>
+
+<style scoped>
+.ui-modal__backdrop { align-items: center; background: rgb(15 23 42 / 0.62); display: flex; inset: 0; justify-content: center; overflow: auto; padding: 1rem; position: fixed; z-index: 1000; }
+.ui-modal { background: var(--ui-surface); border: 1px solid var(--ui-border); border-radius: var(--ui-radius); box-sizing: border-box; color: var(--ui-text); font-family: var(--ui-font); margin: auto; max-height: calc(100vh - 2rem); max-width: 36rem; overflow: auto; width: 100%; }
+.ui-modal:focus-visible { outline: 3px solid var(--ui-accent); outline-offset: 3px; }
+.ui-modal__header { align-items: center; border-bottom: 1px solid var(--ui-border); display: flex; gap: 1rem; justify-content: space-between; padding: 0.75rem 1rem; }
+.ui-modal__title { font-size: 1.2rem; line-height: 1.35; margin: 0; }
+.ui-modal__close { background: transparent; border: 0; color: inherit; cursor: pointer; font: inherit; font-size: 1.5rem; min-height: 2.5rem; min-width: 2.5rem; }
+.ui-modal__close:focus-visible { outline: 3px solid var(--ui-accent); outline-offset: 2px; }
+.ui-modal__body { padding: 1rem; }
+.ui-modal__footer { border-top: 1px solid var(--ui-border); padding: 0.75rem 1rem; }
+</style>

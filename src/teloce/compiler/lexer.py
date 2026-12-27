@@ -119,6 +119,7 @@ class Token:
 
 _IDENT_RE = re.compile(r"[\w-]*")
 _EVENT_RE = re.compile(r"[\w.-]*")
+_EVENT_NAME_RE = re.compile(r"[\w:.-]*")
 _ACTION_RE = re.compile(r"[\w.:$-]*")
 _NON_SPACE_RE = re.compile(r"\S*")
 _SPACE_RE = re.compile(r"\s*")
@@ -564,7 +565,7 @@ class Lexer:
     def _read_event_name(self) -> str:
         """Read an event name including dot-separated modifiers."""
         start = self.position
-        match = _EVENT_RE.match(self.source, start)
+        match = _EVENT_NAME_RE.match(self.source, start)
         assert match is not None  # token position always starts an event name
         self._advance_to(match.end())
         return self.source[start:self.position]

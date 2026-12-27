@@ -24,7 +24,7 @@ from teloce.ast.nodes import (
     TextNode,
 )
 from teloce.compiler.minifier import minify_js
-from teloce.compiler.runtime_imports import rewrite_teloce_imports
+from teloce.compiler.runtime_imports import rewrite_teloce_imports, teloce_ui_imports
 from teloce.css.hashing import HashGenerator
 from teloce.css.modules import CSSModules
 from teloce.project.extensions import (
@@ -953,7 +953,7 @@ class Generator:
             '    if (attribute.name === "data-v-" || attribute.name.startsWith("data-v-") || attribute.name.startsWith("data-teloce-event-")) continue;',
             '    if (attribute.name === "data-teloce-is") { props.__dynamic = __evaluate(attribute.value, parentState); continue; }',
             '    if (attribute.name.startsWith(":")) props[attribute.name.slice(1)] = __evaluate(attribute.value, parentState);',
-            '    else if (attribute.name.startsWith("data-teloce-bind-")) { const name = attribute.name.slice("data-teloce-bind-".length); try { props[name] = JSON.parse(attribute.value); } catch (_) { props[name] = __evaluate(attribute.value, parentState); } }',
+            '    else if (attribute.name.startsWith("data-teloce-bind-")) { const name = attribute.name.slice("data-teloce-bind-".length).replace(/-([a-z])/g, (_, character) => character.toUpperCase()); try { props[name] = JSON.parse(attribute.value); } catch (_) { props[name] = __evaluate(attribute.value, parentState); } }',
             '    else if (!attribute.name.startsWith("data-")) props[attribute.name] = attribute.value;',
             '  }',
             '  return props;',
@@ -961,6 +961,7 @@ class Generator:
             f'const __template = {template_literal};',
             f'const __style = {style_literal};',
             f'const __styleClasses = {style_classes_literal};',
+            'const __eventAttributeName = eventKey => { const [name, ...modifiers] = eventKey.split("."); const encoded = name.includes(":") ? "__t-" + Array.from(name, character => character.codePointAt(0).toString(16)).join("-") : name; return "data-teloce-event-" + [encoded, ...modifiers].join("."); };',
             'const __moduleUrl = typeof import.meta !== "undefined" ? import.meta.url.split("?")[0] : "";',
             'const __hmrRegistry = typeof globalThis !== "undefined" ? (globalThis.__teloce_hmr_instances ||= new Map()) : new Map();',
             'const __registerHmr = record => { if (!__moduleUrl) return; if (!__hmrRegistry.has(__moduleUrl)) __hmrRegistry.set(__moduleUrl, new Set()); __hmrRegistry.get(__moduleUrl).add(record); };',
@@ -1078,14 +1079,14 @@ class Generator:
             '      const openEnd = source.indexOf(">", cursor); if (openEnd < 0) break;',
             '      const opening = source.slice(cursor, openEnd + 1); const itemMatch = opening.match(/item="([^"]*)"/); const collectionMatch = opening.match(/(?:in|collection)="([^"]*)"/); if (!itemMatch || !collectionMatch) break;',
             '      let depth = 1; let scan = openEnd + 1; let closeStart = -1; while (depth && scan < source.length) { const nextOpen = source.indexOf("<for ", scan); const nextClose = source.indexOf("</for>", scan); if (nextClose < 0) break; if (nextOpen >= 0 && nextOpen < nextClose) { depth++; scan = nextOpen + 5; } else { depth--; closeStart = nextClose; scan = nextClose + 6; } } if (depth || closeStart < 0) break;',
-            '      const body = source.slice(openEnd + 1, closeStart); const values = __evaluate(collectionMatch[1], state) || []; const rendered = Array.from(values).map((value, index) => { const loopScope = { ...state, [itemMatch[1]]: value, index }; const nested = __renderLoops(body, loopScope); return __resolveIfBlocks(nested.replace(/data-teloce-bind-([\\w-]+)="([^"]*)"/g, (_, name, expression) => { const decoded = expression.replace(/&#x27;/g, "\\\'").replace(/&quot;/g, "\\\"").replace(/&amp;/g, "&"); const result = __evaluate(decoded, loopScope); const serialized = JSON.stringify(result === undefined ? null : result); return `data-teloce-resolved-${name}="${serialized.replace(/"/g, "&quot;")}"`; }), loopScope).replace(/<([A-Za-z][\\w:-]*)([^>]*?)@([\\w.-]+)="([^"]*)"([^>]*)>/g, (_, tag, before, name, expression, after) => { const encoded = JSON.stringify({ [itemMatch[1]]: value, index }).replace(/&/g, "&amp;").replace(/"/g, "&quot;"); return `<${tag}${before}data-teloce-event-${name}="${expression}" data-teloce-loop-scope="${encoded}"${after}>`; }).replace(/<([A-Za-z][\\w:-]*)((?:(?!data-teloce-loop-scope)[^>])*?)data-teloce-model="([^"]*)"((?:(?!data-teloce-loop-scope)[^>])*?)>/g, (_, tag, before, expression, after) => { const encoded = JSON.stringify({ [itemMatch[1]]: value, index }).replace(/&/g, "&amp;").replace(/"/g, "&quot;"); return `<${tag}${before}data-teloce-model="${expression}" data-teloce-loop-scope="${encoded}"${after}>`; }).replace(/{{\\s*([^{}]+?)\\s*}}/g, (_, expression) => { const result = __evaluate(expression, loopScope); return result == null ? "" : __escapeHtml(String(result)); }); }).join("");',
+            '      const body = source.slice(openEnd + 1, closeStart); const values = __evaluate(collectionMatch[1], state) || []; const rendered = Array.from(values).map((value, index) => { const loopScope = { ...state, [itemMatch[1]]: value, index }; const nested = __renderLoops(body, loopScope); return __resolveIfBlocks(nested.replace(/data-teloce-bind-([\\w-]+)="([^"]*)"/g, (_, name, expression) => { const decoded = expression.replace(/&#x27;/g, "\\\'").replace(/&quot;/g, "\\\"").replace(/&amp;/g, "&"); const result = __evaluate(decoded, loopScope); const serialized = JSON.stringify(result === undefined ? null : result); return `data-teloce-resolved-${name}="${serialized.replace(/"/g, "&quot;")}"`; }), loopScope).replace(/<([A-Za-z][\\w:-]*)([^>]*?)@([\\w:.-]+)="([^"]*)"([^>]*)>/g, (_, tag, before, name, expression, after) => { const encoded = JSON.stringify({ [itemMatch[1]]: value, index }).replace(/&/g, "&amp;").replace(/"/g, "&quot;"); return `<${tag}${before}${__eventAttributeName(name)}="${expression}" data-teloce-loop-scope="${encoded}"${after}>`; }).replace(/<([A-Za-z][\\w:-]*)((?:(?!data-teloce-loop-scope)[^>])*?)data-teloce-model="([^"]*)"((?:(?!data-teloce-loop-scope)[^>])*?)>/g, (_, tag, before, expression, after) => { const encoded = JSON.stringify({ [itemMatch[1]]: value, index }).replace(/&/g, "&amp;").replace(/"/g, "&quot;"); return `<${tag}${before}data-teloce-model="${expression}" data-teloce-loop-scope="${encoded}"${after}>`; }).replace(/{{\\s*([^{}]+?)\\s*}}/g, (_, expression) => { const result = __evaluate(expression, loopScope); return result == null ? "" : __escapeHtml(String(result)); }); }).join("");',
             '      source = source.slice(0, cursor) + rendered + source.slice(closeStart + 6); cursor = source.indexOf("<for ");',
             '    } return source;',
             '  };',
             '  output = __renderLoops(output, state);',
             '  output = __resolveIfBlocks(output, state);',
             '  output = output.replace(/{{\\s*([^{}]+?)\\s*}}/g, (_, expression) => { const value = __evaluate(expression, state); return value == null ? "" : __escapeHtml(String(value)); });',
-            '  output = output.replace(/@([\\w.-]+)="([^"]*)"/g, "data-teloce-event-$1=\\"$2\\"");',
+            '  output = output.replace(/@([\\w:.-]+)="([^"]*)"/g, (_, name, expression) => `${__eventAttributeName(name)}=\\"${expression}\\"`);',
             '  output = output.replace(/:([\\w-]+)="([^"]*)"/g, (_, name, expression) => `${name}=\\"${String(__evaluate(expression, state) ?? "").replace(/\\\"/g, "&quot;")}\\"`);',
             '  return output;',
             '};',
@@ -1119,7 +1120,7 @@ class Generator:
             '    const __eventExpressionScope = values => new Proxy(values, { get(object, key, receiver) { return Reflect.has(object, key) ? Reflect.get(object, key, receiver) : state[key]; }, set(object, key, value, receiver) { if (Reflect.has(state, key)) { state[key] = value; return true; } return Reflect.set(object, key, value, receiver); } });',
             '    const __bindEvents = (element, force = false) => {',
             '      for (const attribute of Array.from(element.attributes)) if (attribute.name.startsWith("data-teloce-event-")) {',
-            '        const eventKey = attribute.name.slice("data-teloce-event-".length); const [eventName, ...modifiers] = eventKey.split("."); const handlerName = attribute.value; const actualEvent = nativeEvents.has(eventName) ? eventName : `teloce:${eventName}`;',
+            '        const eventKey = attribute.name.slice("data-teloce-event-".length); const [encodedName, ...modifiers] = eventKey.split("."); const eventName = encodedName.startsWith("__t-") ? encodedName.slice(4).split("-").map(value => String.fromCodePoint(Number.parseInt(value, 16))).join("") : encodedName; const handlerName = attribute.value; const actualEvent = nativeEvents.has(eventName) ? eventName : `teloce:${eventName}`;',
             '        if (!element.__teloceHandlers) element.__teloceHandlers = new Map(); const previousHandler = element.__teloceHandlers.get(attribute.name); const signature = eventKey + "=" + handlerName;',
             '        if (force || !previousHandler || previousHandler.signature !== signature) { if (previousHandler) element.removeEventListener(previousHandler.actualEvent, previousHandler.listener, previousHandler.options); const listener = event => { if (modifiers.includes("self") && event.target !== element) return; if (modifiers.includes("enter") && event.key !== "Enter") return; if (modifiers.includes("esc") && event.key !== "Escape") return; if (modifiers.includes("ctrl") && !event.ctrlKey) return; if (modifiers.includes("shift") && !event.shiftKey) return; if (modifiers.includes("alt") && !event.altKey) return; if (modifiers.includes("meta") && !event.metaKey) return; if (modifiers.includes("right") && event.button !== 2) return; if (modifiers.includes("middle") && event.button !== 1) return; if (modifiers.includes("left") && event.button !== 0) return; if (modifiers.includes("prevent")) event.preventDefault(); if (modifiers.includes("stop")) event.stopPropagation(); const eventScope = { ...state }; try { Object.assign(eventScope, JSON.parse(element.getAttribute("data-teloce-loop-scope") || "{}")); } catch (_) {} const handler = state[handlerName]; if (typeof handler === "function") handler(event?.detail ?? event); else __runEventExpression(handlerName, __eventExpressionScope({ ...eventScope, event, $event: event })); }; const options = { once: modifiers.includes("once"), capture: modifiers.includes("capture"), passive: modifiers.includes("passive") }; element.__teloceHandlers.set(attribute.name, { signature, actualEvent, listener, options }); element.addEventListener(actualEvent, listener, options); }',
             '      }',
@@ -1192,8 +1193,8 @@ class Generator:
                 'const __applyBinding = (element, name, value) => { element.__teloceManagedAttributes ||= new Set(); element.__teloceManagedAttributes.add(name); ',
             )
             .replace(
-                'const encoded = JSON.stringify({ [itemMatch[1]]: value, index }).replace(/&/g, "&amp;").replace(/"/g, "&quot;"); return `<${tag}${before}data-teloce-event-${name}="${expression}" data-teloce-loop-scope="${encoded}"${after}>`;',
-                'const scopeId = String(loopScopes.size); loopScopes.set(scopeId, loopScope); return `<${tag}${before}data-teloce-event-${name}="${expression}" data-teloce-loop-scope="${scopeId}"${after}>`;',
+                'const encoded = JSON.stringify({ [itemMatch[1]]: value, index }).replace(/&/g, "&amp;").replace(/"/g, "&quot;"); return `<${tag}${before}${__eventAttributeName(name)}="${expression}" data-teloce-loop-scope="${encoded}"${after}>`;',
+                'const scopeId = String(loopScopes.size); loopScopes.set(scopeId, loopScope); return `<${tag}${before}${__eventAttributeName(name)}="${expression}" data-teloce-loop-scope="${scopeId}"${after}>`;',
             )
             .replace(
                 'const eventScope = { ...state }; try { Object.assign(eventScope, JSON.parse(element.getAttribute("data-teloce-loop-scope") || "{}")); } catch (_) {} const handler = state[handlerName]; if (typeof handler === "function") handler(event?.detail ?? event); else __runEventExpression(handlerName, __eventExpressionScope({ ...eventScope, event, $event: event }));',
@@ -1234,6 +1235,9 @@ class Generator:
                 name = parts[-1].strip()
                 if name:
                     imports[name] = configured.get(name, self._compiled_import(source))
+        for _imported, local in teloce_ui_imports(component.script.raw):
+            if local in configured:
+                imports[local] = configured[local]
         return imports
 
     def _generate_component_imports(self, component: Component) -> list[str]:
@@ -1245,6 +1249,16 @@ class Generator:
         emitted = set()
         for item in getattr(component.script, "imports", []):
             source = item.source
+            if source == "teloce/ui":
+                local = item.alias or (item.names[0] if item.names else "")
+                path = configured.get(local)
+                if not local or not path or (local, path) in emitted:
+                    continue
+                if self.options.get("tree_shake", False) and local not in self._used_components:
+                    continue
+                emitted.add((local, path))
+                lines.append(f'import {local} from {json.dumps(path)};')
+                continue
             if not source.endswith(self.source_extensions):
                 continue
             local = item.alias or (item.names[0] if item.names else "")
@@ -1299,6 +1313,7 @@ class Generator:
         patterns = (
             rf'(?m)^\s*import\s+[^;\n]+?\s+from\s+[\'\"][^\'\"]+{extensions}[\'\"]\s*;?\s*$',
             rf'(?m)^\s*import\s+[\'\"][^\'\"]+{extensions}[\'\"]\s*;?\s*$',
+            r"""(?m)^\s*import\s*\{[^}]+\}\s*from\s*['"]teloce/ui['"]\s*;?\s*$""",
         )
         cleaned = source
         for pattern in patterns:
@@ -1627,6 +1642,7 @@ class Generator:
     def _generate_element(self, node: ElementNode) -> str:
         """Generate code for an element."""
         tag = node.tag
+        component_element = tag in self._used_components or tag.lower() == "component"
         attrs = []
         direct_binding_ids = []
 
@@ -1684,10 +1700,17 @@ class Generator:
             if dynamic_expression is not None and binding.name == "is":
                 continue
             if binding.name == 'model' or binding.name.startswith('model.'):
-                attrs.append(f'data-teloce-model="{html.escape(binding.value, quote=True)}"')
-                modifiers = binding.name.partition('.')[2]
-                if modifiers:
-                    attrs.append(f'data-teloce-model-modifiers="{html.escape(modifiers, quote=True)}"')
+                expression = html.escape(binding.value, quote=True)
+                if component_element:
+                    attrs.append(f'data-teloce-bind-model-value="{expression}"')
+                    attrs.append(
+                        f'@update:modelValue="{expression} = $event.detail"'
+                    )
+                else:
+                    attrs.append(f'data-teloce-model="{expression}"')
+                    modifiers = binding.name.partition('.')[2]
+                    if modifiers:
+                        attrs.append(f'data-teloce-model-modifiers="{html.escape(modifiers, quote=True)}"')
             elif binding.name == 'class':
                 attrs.append(f'data-teloce-bind-class="{html.escape(binding.value, quote=True)}"')
             elif binding.name == 'style':

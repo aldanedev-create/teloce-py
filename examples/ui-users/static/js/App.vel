@@ -1,0 +1,65 @@
+<template>
+  <main class="users-app">
+    <UiNavbar brand="Teloce users" :links="navigation" />
+    <section v-if="mode === 'list'" class="users-list">
+      <UiCard title="Users">
+        <p>Select a row to edit or delete that user.</p>
+        <UiButton @press="createUser">Create user</UiButton>
+      </UiCard>
+      <UiTable :rows="[]" :columns="columns" src="/api/users" searchable page-size="5" @rowclick="editUser" />
+    </section>
+    <section v-else class="users-form">
+      <UiCard :title="mode === 'create' ? 'Create user' : 'Edit user'" @success="saved">
+        <UiForm :action="validateUrl(mode === 'create' ? '/api/users' : '/api/users/' + user.id)" method="post">
+          <UiInput name="name" label="Name" :model-value="user.name" />
+          <UiInput name="email" label="Email" type="email" :model-value="user.email" />
+          <UiSelect name="role" label="Role" :options="roles" :model-value="user.role" />
+          <UiButton type="submit">Save user</UiButton>
+        </UiForm>
+        <UiForm v-if="mode === 'edit'" :action="validateUrl('/api/users/' + user.id + '/delete')" method="post">
+          <UiButton type="submit" variant="danger">Delete user</UiButton>
+        </UiForm>
+      </UiCard>
+    </section>
+  </main>
+</template>
+
+<script>
+import { UiButton, UiCard, UiForm, UiInput, UiNavbar, UiSelect, UiTable } from "teloce/ui";
+import { safeRedirect as validateRedirect, safeUrl as validateUrl } from "teloce/secure";
+
+export default {
+  props: ["mode", "user"],
+  components: { UiButton, UiCard, UiForm, UiInput, UiNavbar, UiSelect, UiTable },
+  data() {
+    return {
+      columns: [
+        { key: "name", label: "Name" },
+        { key: "email", label: "Email" },
+        { key: "role", label: "Role" },
+      ],
+      roles: [
+        { value: "member", label: "Member" },
+        { value: "admin", label: "Admin" },
+      ],
+      navigation: [
+        { href: "/users", label: "Users" },
+        { href: "/users/new", label: "Create user" },
+      ],
+    };
+  },
+  methods: {
+    validateUrl(value) { return validateUrl(value); },
+    createUser() { location.assign(validateRedirect("/users/new")); },
+    editUser(user) { location.assign(validateRedirect("/users/" + user.id)); },
+    saved(result) { location.assign(validateRedirect(result?.next, { fallback: "/users" })); },
+  },
+};
+</script>
+
+<style scoped>
+:global(body) { background: var(--ui-bg); color: var(--ui-text); font-family: var(--ui-font); margin: 0; min-height: 100vh; }
+.users-app { box-sizing: border-box; margin: 0 auto; max-width: 64rem; min-width: 0; padding: 1rem; width: 100%; }
+.users-list, .users-form { display: grid; gap: 1rem; grid-template-columns: minmax(0, 1fr); margin-top: 1.5rem; min-width: 0; }
+.users-list > * { max-width: 100%; min-width: 0; }
+</style>

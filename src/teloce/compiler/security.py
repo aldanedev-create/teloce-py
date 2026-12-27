@@ -297,6 +297,19 @@ class _ScriptAnalyzer:
         self.suppressions = suppressions
         self.sink = sink
         self.language = "ts" if filename.lower().endswith((".ts", ".tsx")) else "js"
+        self._secure_locals, self._secure_namespaces = _parse_secure_imports(
+            source, self.language
+        )
+
+    def _is_secure_call(self, expression: str, allowed: set[str]) -> bool:
+        call = _top_level_call(expression)
+        if call is None:
+            return False
+        name, _args = call
+        if "." in name:
+            namespace, _, helper = name.partition(".")
+            return namespace in self._secure_namespaces and helper in allowed
+        return self._secure_locals.get(name) in allowed
 
     def _location(self, node: Any) -> tuple[int, int]:
         row, column = node.start_point
@@ -401,6 +414,8 @@ class _ScriptAnalyzer:
 
     def _redirect_call(self, node: Any, name: str, arg_list: list[str]) -> None:
         if not arg_list:
+            return
+        if self._is_secure_call(arg_list[0], {"safeRedirect"}):
             return
         literal = _literal_string(arg_list[0])
         if literal is not None and not _is_dangerous_url(literal):

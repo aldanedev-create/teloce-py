@@ -562,7 +562,7 @@ class Lexer:
     def _read_event_name(self) -> str:
         """Read an event name including dot-separated modifiers."""
         start = self.position
-        while self.position < len(self.source) and (self.current_char().isalnum() or self.current_char() in '-_.'):
+        while self.position < len(self.source) and (self.current_char().isalnum() or self.current_char() in '-_.:'):
             self.advance()
         return self.source[start:self.position]
     

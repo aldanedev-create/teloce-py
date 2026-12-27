@@ -41,6 +41,33 @@ Use events for child-to-parent communication and slots for parent-provided
 markup. Keep server mutations in explicit API calls so loading and error states
 are visible in the UI.
 
+## Component `v-model`
+
+`v-model` on a child component passes the parent value as `modelValue` and
+assigns the payload of the child's `update:modelValue` event:
+
+```html
+<template><NameEditor v-model="name" /></template>
+```
+
+The child declares the prop and emits the matching event when it wants the
+parent to update its value:
+
+```js
+export default {
+  props: ["modelValue"],
+  methods: {
+    rename(value) { this.$emit("update:modelValue", value); }
+  }
+};
+```
+
+Native input events inside the child do not update the parent's model unless
+the child emits `update:modelValue`. Avoid component names that match native
+HTML tags (for example, `Button` or `Input`); the compiler reports these
+collisions because HTML parsing treats tag names case-insensitively. Prefer
+names such as `UiButton` and `UiInput`.
+
 ## Import rules
 
 Use relative local `.vel` imports. The builder resolves dependencies and

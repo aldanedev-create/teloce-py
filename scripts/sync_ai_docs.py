@@ -21,6 +21,7 @@ CURATED = {
     "directives.md": "docs/directives.md",
     "directive-contracts.md": "docs/directive-contracts.md",
     "components.md": "docs/components.md",
+    "ui.md": "docs/ui.md",
     "reactivity.md": "docs/reactivity.md",
     "router.md": "docs/router.md",
     "network-api.md": "docs/network-api.md",

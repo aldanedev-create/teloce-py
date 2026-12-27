@@ -15,10 +15,15 @@ from bisect import bisect_right
 from pathlib import Path
 from typing import Any
 
+from teloce.ast.elements import HTML_NATIVE_ELEMENTS
 from teloce.compiler.diagnostics import DiagnosticLevel, Diagnostics
 from teloce.compiler.generator import Generator
 from teloce.compiler.optimizer import Optimizer
-from teloce.compiler.runtime_imports import RUNTIME_MODULES, unknown_teloce_imports
+from teloce.compiler.runtime_imports import (
+    RUNTIME_MODULES,
+    teloce_ui_imports,
+    unknown_teloce_imports,
+)
 from teloce.compiler.security import (
     SECURITY_CODES,
     SecurityAnalyzer,
@@ -26,6 +31,7 @@ from teloce.compiler.security import (
 )
 from teloce.compiler.source_map import SourceMapGenerator, script_line_hints
 from teloce.compiler.transformer import Transformer
+from teloce.project.extensions import normalize_source_extensions
 from teloce.security.config import security_config_from_options
 from teloce.sfc.component import Component
 from teloce.sfc.parser import SFCParser
@@ -122,18 +128,68 @@ class Compiler:
     )
 
     def _check_teloce_imports(self, source: str, filename: str) -> None:
-        """Report ``teloce/<name>`` imports that do not name a shared runtime module."""
+        """Reject ``teloce/...`` imports that do not name a shared runtime module."""
         script_match = re.search(r"<script[^>]*>(.*?)</script>", source, re.DOTALL)
         script_text = script_match.group(1) if script_match else source
         script_offset = script_match.start(1) if script_match else 0
+        ui_imports = teloce_ui_imports(script_text)
+        resolved_components = set(self.options.get("component_imports", {}))
         for offset, specifier in unknown_teloce_imports(script_text):
+            if specifier == "teloce/ui" and ui_imports and {
+                local for _, local in ui_imports
+            }.issubset(resolved_components):
+                continue
             self.diagnostics.add(
-                DiagnosticLevel.WARNING,
-                f"Unknown Teloce module '{specifier}'.",
+                DiagnosticLevel.ERROR,
+                f"Unknown Teloce module '{specifier}'; the build cannot resolve this import.",
                 filename=filename,
                 line=source.count("\n", 0, script_offset + offset) + 1,
-                code="W1002",
+                code="E1002",
                 suggestions=["Import from one of: " + ", ".join(f"teloce/{name}" for name in RUNTIME_MODULES)],
+            )
+
+    def _check_native_component_names(self, component: Component, filename: str) -> None:
+        """Reject imported component tags that HTML parsing treats as native elements."""
+        script = component.script
+        extensions = normalize_source_extensions(
+            self.options.get("source_extensions"),
+            html_mode=Path(filename).suffix.lower() == ".html",
+        )
+        component_imports = {
+            item.alias or item.names[0]
+            for item in script.imports
+            if (
+                item.source.endswith(extensions)
+                or item.source == "teloce/ui"
+            )
+            and item.names
+            and item.names[0] != "*"
+        }
+        if not component_imports:
+            return
+        used_tags: set[str] = set()
+
+        def visit(nodes: list[Any]) -> None:
+            for node in nodes:
+                tag = getattr(node, "tag", None)
+                if isinstance(tag, str):
+                    used_tags.add(tag)
+                visit(getattr(node, "children", []) or [])
+                visit(getattr(node, "else_children", []) or [])
+
+        visit(component.template)
+        for name in component_imports:
+            if name not in used_tags:
+                continue
+            if name.lower() not in HTML_NATIVE_ELEMENTS:
+                continue
+            self.diagnostics.add(
+                DiagnosticLevel.ERROR,
+                f"Imported component '{name}' conflicts with the native HTML element "
+                f"<{name.lower()}>. Rename the component, for example to 'Ui{name}'.",
+                filename=filename,
+                code="E1003",
+                suggestions=["Use a component name that does not match a native HTML element."],
             )
 
     def _check_cdn_imports(self, source: str, filename: str) -> None:
@@ -255,6 +311,9 @@ class Compiler:
         # SFCParser already lexes and parses the template. Keeping one
         # canonical template AST avoids parsing the AST as if it were text.
         ast = component.template
+        self._check_native_component_names(component, filename)
+        if any(diagnostic.code in {"E1002", "E1003"} for diagnostic in self.diagnostics):
+            return self._empty_result()
 
         security_findings: list = []
         security_suppressed: list = []

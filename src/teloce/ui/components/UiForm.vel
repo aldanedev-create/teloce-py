@@ -1,0 +1,139 @@
+import global "./theme.css"
+
+<template>
+  <form
+    class="ui-form"
+    :action="action"
+    :method="(method || 'post').toLowerCase()"
+    aria-busy="false"
+    @submit.prevent="submit"
+  >
+    <slot></slot>
+  </form>
+</template>
+
+<script>
+export default {
+  props: ["action", "method"],
+  methods: {
+    async submit(event) {
+      const form = event.currentTarget;
+      if (!form || form.dataset.uiSubmitting === "true") return;
+      if (!form || !form.reportValidity()) return;
+      form.dataset.uiSubmitting = "true";
+      form.setAttribute("aria-busy", "true");
+      const submitters = [...form.querySelectorAll('button[type="submit"], input[type="submit"]')];
+      const previous = submitters.map(button => ({ button, disabled: button.disabled, text: button.textContent }));
+      for (const { button } of previous) {
+        button.disabled = true;
+        button.setAttribute("aria-busy", "true");
+        if (button.tagName === "BUTTON") button.textContent = "Submitting…";
+      }
+      const body = new FormData(form);
+      const csrfMeta = document.querySelector('meta[name="csrf-token"], meta[name="csrfmiddlewaretoken"]');
+      const csrfField = body.get("csrf_token") || body.get("csrfmiddlewaretoken") || body.get("_csrf");
+      const token = csrfMeta?.content || csrfField;
+      const headers = new Headers({ Accept: "application/json" });
+      if (token) headers.set("X-CSRFToken", String(token));
+      const method = String(this.method || form.method || "post").toUpperCase();
+      const url = new URL(this.action || form.action || location.href, location.href);
+      if (method === "GET") {
+        for (const [key, value] of body.entries()) url.searchParams.append(key, String(value));
+      }
+      try {
+        const response = await fetch(url, {
+          method,
+          headers,
+          credentials: "same-origin",
+          body: method === "GET" ? undefined : body,
+        });
+        const contentType = response.headers.get("content-type") || "";
+        const result = contentType.includes("application/json")
+          ? await response.json()
+          : { detail: await response.text() };
+        if (!response.ok) {
+          const source = result?.errors ?? result?.detail;
+          const errors = [];
+          if (Array.isArray(source)) {
+            for (const item of source) {
+              const location = Array.isArray(item.loc) ? item.loc.filter(part => part !== "body") : [];
+              const field = String(item.field || location[location.length - 1] || "");
+              errors.push([field, String(item.msg || item.message || "Invalid value")]);
+            }
+          } else if (source && typeof source === "object") {
+            for (const [field, message] of Object.entries(source)) errors.push([field, String(message)]);
+          }
+          let firstInvalidControl = null;
+          for (const [field, message] of errors) {
+            const control = form.elements.namedItem(field);
+            if (!(control instanceof HTMLElement)) {
+              showFormError(form, message);
+              continue;
+            }
+            if (!firstInvalidControl) firstInvalidControl = control;
+            control.setAttribute("aria-invalid", "true");
+            const errorId = "ui-form-error-" + field.replace(/[^A-Za-z0-9_-]/g, "-");
+            const wrapper = control.closest("[data-ui-field]") || control.parentElement;
+            if (wrapper) {
+              let error = wrapper.querySelector("[data-ui-server-error]");
+              if (!error) {
+                error = document.createElement("p");
+                error.className = "ui-field__error";
+                error.setAttribute("data-ui-server-error", "");
+                error.id = errorId;
+                error.dataset.uiField = field;
+                error.setAttribute("role", "alert");
+                wrapper.append(error);
+              }
+              error.textContent = message;
+              const describedBy = new Set((control.getAttribute("aria-describedby") || "").split(/\s+/).filter(Boolean));
+              describedBy.add(errorId);
+              control.setAttribute("aria-describedby", [...describedBy].join(" "));
+            }
+          }
+          if (firstInvalidControl) firstInvalidControl.focus();
+          if (!errors.length) showFormError(
+            form,
+            String(typeof source === "string" ? source : result?.message || response.statusText || "The form could not be submitted."),
+          );
+          this.$emit("error", result);
+          return;
+        }
+        this.$emit("success", result);
+      } catch (error) {
+        showFormError(
+          form,
+          error instanceof Error ? error.message : "The form could not be submitted.",
+        );
+        this.$emit("error", error);
+      } finally {
+        for (const { button, disabled, text } of previous) {
+          if (!button.isConnected) continue;
+          button.disabled = disabled;
+          button.removeAttribute("aria-busy");
+          if (button.tagName === "BUTTON") button.textContent = text;
+        }
+        delete form.dataset.uiSubmitting;
+        form.setAttribute("aria-busy", "false");
+      }
+    },
+  },
+};
+
+function showFormError(form, message) {
+  let error = form.querySelector("[data-ui-form-error]");
+  if (!error) {
+    error = document.createElement("p");
+    error.className = "ui-form__error";
+    error.dataset.uiFormError = "";
+    error.setAttribute("role", "alert");
+    form.prepend(error);
+  }
+  error.textContent = message;
+}
+</script>
+
+<style scoped>
+.ui-form { color: var(--ui-text); font-family: var(--ui-font); }
+.ui-form__error { background: color-mix(in srgb, var(--ui-danger) 10%, var(--ui-surface)); border-radius: var(--ui-radius); color: var(--ui-danger); padding: 0.75rem; }
+</style>

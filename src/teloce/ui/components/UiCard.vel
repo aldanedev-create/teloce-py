@@ -1,0 +1,20 @@
+import global "./theme.css"
+
+<template>
+  <section class="ui-card">
+    <header v-if="title"><h2 class="ui-card__title">{{ title }}</h2></header>
+    <div class="ui-card__body"><slot></slot></div>
+    <footer class="ui-card__footer"><slot name="footer"></slot></footer>
+  </section>
+</template>
+
+<script>
+export default { props: ["title"] };
+</script>
+
+<style scoped>
+.ui-card { background: var(--ui-surface); border: 1px solid var(--ui-border); border-radius: var(--ui-radius); box-sizing: border-box; color: var(--ui-text); font-family: var(--ui-font); min-width: 0; width: 100%; }
+.ui-card__title { font-size: 1.2rem; line-height: 1.35; margin: 0; padding: var(--ui-space); }
+.ui-card__body { padding: 0 var(--ui-space) var(--ui-space); }
+.ui-card__footer { border-top: 1px solid var(--ui-border); padding: 0.75rem var(--ui-space); }
+</style>

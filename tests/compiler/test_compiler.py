@@ -4,6 +4,7 @@ Tests for the compiler module.
 
 from pathlib import Path
 
+from teloce.ast.nodes import ElementNode
 from teloce.compiler.compiler import Compiler, compile, compile_file, compile_project
 
 
@@ -94,6 +95,54 @@ export default {
         result = compile(source)
         assert result['success'] is True
         assert 'className' in result['code']
+
+    def test_component_model_compiles_to_model_value_prop_and_update_event(self):
+        source = '''
+<template><Child v-model="value" /></template>
+<script>
+import Child from "./Child.vel";
+export default { data() { return { value: "initial" }; } };
+</script>
+'''
+        result = compile(source, filename="Parent.vel", source_maps=False)
+
+        assert result['success'] is True
+        assert 'data-teloce-bind-model-value=\\"value\\"' in result['code']
+        assert '@update:modelValue=\\"value = $event.detail\\"' in result['code']
+        assert 'data-teloce-model=\\"value\\"' not in result['code']
+
+    def test_component_names_that_collide_with_native_html_tags_fail_clearly(self):
+        for name in ("Button", "Input"):
+            source = f'''
+<template><{name} /></template>
+<script>
+import {name} from "./{name}.vel";
+export default {{}};
+</script>
+'''
+            result = compile(source, filename="Parent.vel", source_maps=False)
+
+            assert result['success'] is False
+            messages = [item['message'] for item in result['diagnostics']['errors']]
+            assert any(
+                name in message and "native HTML element" in message
+                and "Ui" in message
+                for message in messages
+            )
+
+    def test_colon_component_event_is_parsed_as_one_event_name(self):
+        source = '''
+<template><Child @update:modelValue="value = $event.detail" /></template>
+<script>export default { data() { return { value: "" }; } };</script>
+'''
+        result = compile(source, filename="Parent.vel", source_maps=False)
+
+        assert result['success'] is True
+        element = result['ast'][0]
+        assert isinstance(element, ElementNode)
+        assert [(event.name, event.handler) for event in element.events] == [
+            ("update:modelValue", "value = $event.detail")
+        ]
 
     def test_compile_with_for(self):
         """Test compilation with for loop."""

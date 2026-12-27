@@ -37,6 +37,10 @@ def test_examples_compile_and_build():
             shutil.copytree(example, workspace)
             for vel_file in vel_files:
                 copied = workspace / vel_file.relative_to(example)
+                if "from \"teloce/ui\"" in copied.read_text(encoding="utf-8"):
+                    # The project build resolves this package import and emits
+                    # its requested component modules below dist/static/js.
+                    continue
                 result = compile_file(copied)
                 assert result["success"], (vel_file, result["diagnostics"])
                 assert result["code"]
@@ -50,8 +54,9 @@ def test_examples_compile_and_build():
             # editable run. The test workspace must always exercise a full
             # rebuild instead of inheriting that cache.
             build = Builder(build_options).build(workspace)
-            assert build["total"] == len(vel_files)
-            assert build["compiled"] == len(vel_files)
+            packaged_ui_count = {"ui-login": 4, "ui-users": 7}.get(example.name, 0)
+            assert build["total"] == len(vel_files) + packaged_ui_count
+            assert build["compiled"] == len(vel_files) + packaged_ui_count
 
             if example.name == "flask":
                 spec = importlib.util.spec_from_file_location("flask_example_app", workspace / "app.py")

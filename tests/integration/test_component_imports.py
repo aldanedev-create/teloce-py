@@ -1,12 +1,18 @@
 """Production-style nested `.vel` component build tests."""
 
+import functools
+import http.server
+import os
 import subprocess
 import tempfile
+import threading
 from pathlib import Path
+
+import pytest
 
 from teloce.build.builder import Builder
 from teloce.build.bundler import BundleError, ModuleBundler
-from teloce.compiler.compiler import compile as compile_component
+from teloce.compiler.compiler import Compiler, compile as compile_component
 
 PARENT = '''
 <template><section><Child /></section></template>
@@ -64,6 +70,184 @@ def test_missing_vel_component_import_fails_the_build():
         assert result["failed"] == 1
         assert result["compiled"] == 0
         assert "Component import not found" in result["errors"][0]["error"]
+
+
+@pytest.mark.parametrize(
+    "build_options",
+    [{"dev": True}, {"mode": "production"}, {"standalone": True}],
+    ids=["dev", "production", "standalone"],
+)
+def test_component_v_model_passes_value_and_applies_emitted_update(tmp_path: Path, build_options):
+    source_dir = tmp_path / "static" / "js"
+    source_dir.mkdir(parents=True)
+    child_source = (
+        '<template><div><input @input="draft = $event.target.value">'
+        '<button @click="$emit(\'update:modelValue\', draft)">save</button>'
+        '<output>{{ modelValue }}</output></div></template>'
+        '<script>export default { props: ["modelValue"], data() { return { draft: "" }; } };</script>'
+    )
+    app_source = (
+        '<template><main><Child v-model="value" /></main></template>'
+        '<script>import Child from "./Child.vel"; '
+        'export default { data() { return { value: "initial" }; } };</script>'
+    )
+
+    if build_options.get("standalone"):
+        child_result = Compiler({"source_maps": False}).compile(child_source, "Child.vel")
+        app_result = Compiler({"source_maps": False}).compile(app_source, "App.vel")
+        assert child_result["success"] is True, child_result["diagnostics"]
+        assert app_result["success"] is True, app_result["diagnostics"]
+        (source_dir / "Child.js").write_text(child_result["code"], encoding="utf-8")
+        (source_dir / "App.js").write_text(app_result["code"], encoding="utf-8")
+    else:
+        (source_dir / "Child.vel").write_text(child_source, encoding="utf-8")
+        (source_dir / "App.vel").write_text(app_source, encoding="utf-8")
+        result = Builder({"source_maps": False, **build_options}).build(tmp_path)
+        assert result["failed"] == 0, result["errors"]
+
+    output_dir = source_dir if build_options.get("standalone") else tmp_path / "dist" / "static" / "js"
+    app_module = (output_dir / "App.js").as_uri()
+    jsdom_module = (Path(__file__).resolve().parents[2] / "node_modules/jsdom/lib/api.js").as_uri()
+    script = tmp_path / "model-check.mjs"
+    script.write_text(
+        "import assert from 'node:assert/strict';\n"
+        f"import {{ JSDOM }} from {jsdom_module!r};\n"
+        f"import {{ mount }} from {app_module!r};\n"
+        "const dom = new JSDOM('<!doctype html><main id=\"app\"></main>');\n"
+        "for (const name of ['window', 'document', 'CustomEvent', 'Node', 'HTMLElement', 'MutationObserver']) "
+        "globalThis[name] = dom.window[name];\n"
+        "const app = mount(document.querySelector('#app'));\n"
+        "const input = document.querySelector('input');\n"
+        "assert.equal(document.querySelector('output').textContent, 'initial');\n"
+        "input.value = 'changed';\n"
+        "input.dispatchEvent(new window.Event('input', { bubbles: true }));\n"
+        "for (let i = 0; i < 12; i += 1) await Promise.resolve();\n"
+        "assert.equal(app.state.value, 'initial', 'native child input does not update the parent model');\n"
+        "document.querySelector('button').click();\n"
+        "for (let i = 0; i < 12; i += 1) await Promise.resolve();\n"
+        "assert.equal(app.state.value, 'changed');\n"
+        "assert.equal(document.querySelector('output').textContent, 'changed');\n"
+        "app.unmount();\n"
+        "dom.window.close();\n",
+        encoding="utf-8",
+    )
+    checked = subprocess.run(["node", str(script)], capture_output=True, text=True, check=False)
+    assert checked.returncode == 0, checked.stdout + checked.stderr
+
+
+@pytest.mark.skipif(
+    os.environ.get("TELOCE_BROWSER_TESTS") != "1",
+    reason="Set TELOCE_BROWSER_TESTS=1 to run browser regressions",
+)
+@pytest.mark.parametrize(
+    "build_options",
+    [{"dev": True}, {"mode": "production"}],
+    ids=["dev", "production"],
+)
+def test_component_v_model_in_chromium(tmp_path: Path, build_options):
+    sync_api = pytest.importorskip("playwright.sync_api")
+    source_dir = tmp_path / "static" / "js"
+    source_dir.mkdir(parents=True)
+    (source_dir / "Child.vel").write_text(
+        '<template><div><input @input="draft = $event.target.value">'
+        '<button @click="$emit(\'update:modelValue\', draft)">save</button>'
+        '<output>{{ modelValue }}</output></div></template>'
+        '<script>export default { props: ["modelValue"], data() { return { draft: "" }; } };</script>',
+        encoding="utf-8",
+    )
+    (source_dir / "App.vel").write_text(
+        '<template><main><Child v-model="value" /></main></template>'
+        '<script>import Child from "./Child.vel"; '
+        'export default { data() { return { value: "initial" }; } };</script>',
+        encoding="utf-8",
+    )
+
+    result = Builder({"source_maps": False, **build_options}).build(tmp_path)
+    assert result["failed"] == 0, result["errors"]
+
+    dist_dir = tmp_path / "dist"
+    (dist_dir / "index.html").write_text(
+        '<!doctype html><main id="app"></main><script type="module">'
+        'import { mount } from "/static/js/App.js"; mount(document.querySelector("#app"));'
+        "</script>",
+        encoding="utf-8",
+    )
+    server = http.server.ThreadingHTTPServer(
+        ("127.0.0.1", 0),
+        functools.partial(http.server.SimpleHTTPRequestHandler, directory=str(dist_dir)),
+    )
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    try:
+        with sync_api.sync_playwright() as playwright:
+            browser = playwright.chromium.launch(args=["--no-sandbox"])
+            try:
+                page = browser.new_page()
+                page_errors = []
+                page.on("pageerror", lambda error: page_errors.append(str(error)))
+                page.goto(f"http://127.0.0.1:{server.server_port}/")
+                page.locator("output").wait_for()
+                assert page.locator("output").inner_text() == "initial"
+                page.locator("input").fill("changed")
+                assert page.locator("output").inner_text() == "initial"
+                page.get_by_role("button", name="save").click()
+                assert page.locator("output").inner_text() == "changed"
+                assert page_errors == []
+            finally:
+                browser.close()
+    finally:
+        server.shutdown()
+        server.server_close()
+        thread.join()
+
+
+@pytest.mark.parametrize(
+    "build_options",
+    [{"dev": True}, {"mode": "production"}],
+    ids=["dev", "production"],
+)
+def test_teloce_ui_import_builds_only_requested_component(tmp_path: Path, build_options):
+    source_dir = tmp_path / "static" / "js"
+    source_dir.mkdir(parents=True)
+    (source_dir / "App.vel").write_text(
+        '<template><main><UiButton>Continue</UiButton></main></template>'
+        '<script>import { UiButton } from "teloce/ui"; '
+        'export default { components: { UiButton } };</script>',
+        encoding="utf-8",
+    )
+
+    result = Builder({"source_maps": False, **build_options}).build(tmp_path)
+
+    assert result["failed"] == 0, result["errors"]
+    modules = list((tmp_path / "dist" / "static" / "js").glob("App*.js"))
+    app = "\n".join(module.read_text(encoding="utf-8") for module in modules)
+    assert 'from "teloce/ui"' not in app
+    if build_options.get("dev"):
+        assert 'import UiButton from "./_teloce/ui/components/UiButton.js";' in app
+    assert (tmp_path / "dist" / "static" / "js" / "_teloce" / "ui" / "components" / "UiButton.js").is_file()
+    assert not (
+        tmp_path / "dist" / "static" / "js" / "_teloce" / "ui" / "components" / "UiInput.js"
+    ).exists()
+
+
+@pytest.mark.parametrize("name", ["Button", "Input"])
+def test_native_element_name_collision_is_rejected_by_compiler(tmp_path: Path, name: str):
+    source_dir = tmp_path / "static" / "js"
+    source_dir.mkdir(parents=True)
+    (source_dir / f"{name}.vel").write_text("<template><div>component</div></template>", encoding="utf-8")
+    (source_dir / "App.vel").write_text(
+        f'<template><main><{name} /></main></template>'
+        f'<script>import {name} from "./{name}.vel"; export default {{}};</script>',
+        encoding="utf-8",
+    )
+
+    result = Builder({"dev": True, "source_maps": False}).build(tmp_path)
+
+    assert result["failed"] == 1
+    assert any(
+        name in error["error"] and "native HTML element" in error["error"]
+        for error in result["errors"]
+    )
 
 
 def test_pages_directory_automatically_generates_an_spa_router():

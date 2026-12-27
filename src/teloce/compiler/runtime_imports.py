@@ -23,8 +23,26 @@ RUNTIME_MODULES = {
 }
 
 _IMPORT_RE = re.compile(
-    r"""(?P<head>\b(?:from|import)\s*\(?\s*)(?P<quote>["'])teloce(?:/(?P<sub>[A-Za-z0-9_-]+))?(?P=quote)"""
+    r"""(?P<head>\b(?:from|import)\s*\(?\s*)(?P<quote>["'])teloce(?:/(?P<sub>[^"'\s]+))?(?P=quote)"""
 )
+_UI_IMPORT_RE = re.compile(
+    r"""(?m)^\s*import\s*\{(?P<names>[^}]+)\}\s*from\s*(?P<quote>["'])teloce/ui(?P=quote)\s*;?"""
+)
+
+
+def teloce_ui_imports(source: str) -> list[tuple[str, str]]:
+    """Return imported component names and their local aliases from ``teloce/ui``."""
+    components = []
+    for match in _UI_IMPORT_RE.finditer(source):
+        for binding in match.group("names").split(","):
+            parts = re.split(r"\s+as\s+", binding.strip(), maxsplit=1)
+            imported = parts[0].strip()
+            local = parts[-1].strip()
+            if re.fullmatch(r"[A-Za-z_$][\w$]*", imported) and re.fullmatch(
+                r"[A-Za-z_$][\w$]*", local
+            ):
+                components.append((imported, local))
+    return components
 
 
 def rewrite_teloce_imports(source: str, runtime_import: str) -> str:

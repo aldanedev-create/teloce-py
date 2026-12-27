@@ -1,0 +1,38 @@
+import global "./theme.css"
+
+<template>
+  <div class="ui-field" data-ui-field>
+    <label class="ui-label" :for="'ui-select-' + name">{{ label }}</label>
+    <select
+      class="ui-control"
+      :id="'ui-select-' + name"
+      :name="name"
+      :disabled="isDisabled"
+      :aria-invalid="error ? 'true' : 'false'"
+      :aria-describedby="error ? 'ui-select-error-' + name : null"
+      @change="$emit('update:modelValue', $event.target.value)"
+    >
+      <option v-for="option in options" :key="option.value" :value="option.value" :selected="option.value === modelValue">{{ option.label }}</option>
+    </select>
+    <p v-if="error" class="ui-field__error" :id="'ui-select-error-' + name" role="alert">{{ error }}</p>
+  </div>
+</template>
+
+<script>
+export default {
+  props: ["modelValue", "name", "label", "options", "error", "disabled"],
+  computed: {
+    isDisabled() { return this.disabled === true || this.disabled === "" || this.disabled === "true"; },
+  },
+};
+</script>
+
+<style scoped>
+.ui-field { display: grid; gap: 0.4rem; margin-block: 0.75rem; }
+.ui-label { color: var(--ui-text); font: 600 0.95rem/1.4 var(--ui-font); }
+.ui-control { background: var(--ui-surface); border: 1px solid var(--ui-border); border-radius: var(--ui-radius); box-sizing: border-box; color: var(--ui-text); font: 1rem/1.4 var(--ui-font); min-height: 2.75rem; padding: 0.6rem 0.75rem; width: 100%; }
+.ui-control:focus-visible { border-color: var(--ui-accent); outline: 3px solid color-mix(in srgb, var(--ui-accent) 30%, transparent); }
+.ui-control[aria-invalid="true"] { border-color: var(--ui-danger); }
+.ui-control:disabled { cursor: not-allowed; opacity: 0.65; }
+.ui-field__error { color: var(--ui-danger); font: 0.875rem/1.4 var(--ui-font); margin: 0; }
+</style>

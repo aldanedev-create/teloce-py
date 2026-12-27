@@ -1,0 +1,39 @@
+import global "./theme.css"
+
+<template>
+  <nav class="ui-navbar" aria-label="Main navigation">
+    <a class="ui-navbar__brand" href="/">{{ brand }}</a>
+    <button
+      class="ui-navbar__toggle"
+      type="button"
+      aria-label="Toggle navigation"
+      :aria-expanded="menuOpen ? 'true' : 'false'"
+      @click="menuOpen = !menuOpen"
+    >Menu</button>
+    <div class="ui-navbar__links" :class="menuOpen ? 'ui-navbar__links--open' : ''">
+      <a v-for="link in links" :key="link.href" :href="link.href">{{ link.label }}</a>
+      <slot></slot>
+    </div>
+  </nav>
+</template>
+
+<script>
+export default {
+  props: ["brand", "links"],
+  data() { return { menuOpen: false }; },
+};
+</script>
+
+<style scoped>
+.ui-navbar { align-items: center; background: var(--ui-surface); border-bottom: 1px solid var(--ui-border); color: var(--ui-text); display: flex; flex-wrap: wrap; font-family: var(--ui-font); gap: 1rem; justify-content: space-between; padding: 0.65rem 1rem; }
+.ui-navbar__brand { color: inherit; font-size: 1.1rem; font-weight: 700; text-decoration: none; }
+.ui-navbar__toggle { background: var(--ui-surface); border: 1px solid var(--ui-border); border-radius: var(--ui-radius); color: inherit; cursor: pointer; display: none; font: inherit; min-height: 2.5rem; padding-inline: 0.75rem; }
+.ui-navbar__links { align-items: center; display: flex; gap: 1rem; }
+.ui-navbar__links a { color: inherit; min-height: 2.5rem; padding: 0.5rem 0.25rem; text-decoration: none; }
+.ui-navbar a:focus-visible, .ui-navbar__toggle:focus-visible { outline: 3px solid var(--ui-accent); outline-offset: 2px; }
+@media (max-width: 640px) {
+  .ui-navbar__toggle { display: inline-flex; align-items: center; }
+  .ui-navbar__links { align-items: stretch; display: none; flex-basis: 100%; flex-direction: column; gap: 0.25rem; }
+  .ui-navbar__links--open { display: flex; }
+}
+</style>

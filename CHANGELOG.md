@@ -2,6 +2,15 @@
 
 ### Added
 
+- Component `v-model` now passes `modelValue` to child components and assigns
+  `$event.detail` from `update:modelValue` events. Component names that collide
+  with native HTML tags now fail with an actionable diagnostic, and unknown
+  `teloce/*` imports fail compilation instead of leaving browser-unresolvable
+  imports in generated code.
+- Added the packaged `teloce/ui` component library, including accessible form,
+  modal, table, alert, and navigation controls with light/dark theme tokens.
+  The `ui-login` and `ui-users` Flask examples demonstrate CSRF-protected
+  authentication and user CRUD without Node.
 - **Security hardening toolkit.** `teloce/secure` browser helpers
   (`sanitize`, `trusted`, `safeUrl`, `safeRedirect`, `safeGet`, `safeSet`,
   `postMessage`, `onMessage`, `tokenStore`, escaping helpers) with an allowlist

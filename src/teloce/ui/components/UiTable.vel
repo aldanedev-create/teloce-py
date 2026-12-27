@@ -1,0 +1,121 @@
+import global "./theme.css"
+
+<template>
+  <section class="ui-table">
+    <label v-if="isSearchable" class="ui-table__search">
+      <span>Search</span>
+      <input type="search" v-model="query" />
+    </label>
+    <p v-if="loading" class="ui-table__status" role="status">Loading rows…</p>
+    <p v-else-if="loadError" class="ui-table__status ui-table__status--error" role="alert">{{ loadError }}</p>
+    <div v-else-if="pageRows.length" class="ui-table__scroll" tabindex="0" aria-label="Scrollable table">
+      <table>
+        <thead><tr><th v-for="column in columns" :key="column.key" scope="col">{{ column.label }}</th></tr></thead>
+        <tbody>
+          <tr v-for="row in pageRows" :key="row.id" @click="selectRow(row)">
+            <td v-for="column in columns" :key="column.key">{{ row[column.key] }}</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <div v-else class="ui-table__empty">
+      <slot name="empty"></slot>
+      <p v-if="!__slots.empty">No rows found.</p>
+    </div>
+    <nav v-if="pageCount > 1" class="ui-table__pages" aria-label="Table pages">
+      <button type="button" :disabled="page <= 1" @click="changePage(page - 1)">Previous</button>
+      <span>Page {{ page }} of {{ pageCount }}</span>
+      <button type="button" :disabled="page >= pageCount" @click="changePage(page + 1)">Next</button>
+    </nav>
+  </section>
+</template>
+
+<script>
+export default {
+  props: ["rows", "columns", "src", "searchable", "pageSize"],
+  data() {
+    return { loadedRows: [], loading: false, loadError: "", query: "", page: 1, requestController: null };
+  },
+  computed: {
+    isSearchable() {
+      return this.searchable === true || this.searchable === "" || this.searchable === "true";
+    },
+    sourceRows() {
+      if (this.src) return this.loadedRows;
+      return Array.isArray(this.rows) ? this.rows : [];
+    },
+    filteredRows() {
+      const query = String(this.query || "").trim().toLowerCase();
+      if (!this.isSearchable || !query) return this.sourceRows;
+      return this.sourceRows.filter(row => Object.values(row || {}).some(value => String(value ?? "").toLowerCase().includes(query)));
+    },
+    pageCount() {
+      const size = Math.max(1, Number(this.pageSize) || 10);
+      return Math.max(1, Math.ceil(this.filteredRows.length / size));
+    },
+    pageRows() {
+      const size = Math.max(1, Number(this.pageSize) || 10);
+      const start = (Math.min(this.page, this.pageCount) - 1) * size;
+      return this.filteredRows.slice(start, start + size);
+    },
+  },
+  mounted() { if (this.src) this.loadRows(); },
+  beforeUnmount() { this.requestController?.abort(); },
+  watch: {
+    src(value) {
+      this.requestController?.abort();
+      this.loadedRows = [];
+      this.loadError = "";
+      this.page = 1;
+      if (value) this.loadRows();
+    },
+    query() { this.page = 1; },
+  },
+  methods: {
+    async loadRows() {
+      this.requestController?.abort();
+      const controller = new AbortController();
+      this.requestController = controller;
+      this.loading = true;
+      this.loadError = "";
+      try {
+        const response = await fetch(this.src, { credentials: "same-origin", signal: controller.signal });
+        if (!response.ok) throw new Error(`Unable to load rows (${response.status}).`);
+        const result = await response.json();
+        const rows = Array.isArray(result) ? result : result?.rows ?? result?.items;
+        if (!Array.isArray(rows)) throw new Error("The table response must be an array or contain a rows/items array.");
+        if (this.requestController === controller) this.loadedRows = rows;
+      } catch (error) {
+        if (error?.name !== "AbortError" && this.requestController === controller) {
+          this.loadError = error instanceof Error ? error.message : "Unable to load rows.";
+        }
+      } finally {
+        if (this.requestController === controller) {
+          this.requestController = null;
+          this.loading = false;
+        }
+      }
+    },
+    selectRow(row) { this.$emit("rowclick", row); },
+    changePage(page) { this.page = Math.max(1, Math.min(this.pageCount, page)); },
+  },
+};
+</script>
+
+<style scoped>
+.ui-table { color: var(--ui-text); font-family: var(--ui-font); min-width: 0; }
+.ui-table__search { display: grid; gap: 0.35rem; margin-block: 0.75rem; max-width: 24rem; }
+.ui-table__search input { background: var(--ui-surface); border: 1px solid var(--ui-border); border-radius: var(--ui-radius); color: var(--ui-text); font: inherit; min-height: 2.5rem; padding: 0.5rem 0.7rem; }
+.ui-table__scroll { border: 1px solid var(--ui-border); border-radius: var(--ui-radius); max-width: 100%; overflow-x: auto; }
+.ui-table table { border-collapse: collapse; min-width: 100%; }
+.ui-table th, .ui-table td { border-bottom: 1px solid var(--ui-border); padding: 0.7rem 0.8rem; text-align: left; white-space: nowrap; }
+.ui-table th { background: var(--ui-surface); font-size: 0.9rem; }
+.ui-table tbody tr { cursor: pointer; }
+.ui-table tbody tr:hover { background: color-mix(in srgb, var(--ui-accent) 8%, var(--ui-surface)); }
+.ui-table__status, .ui-table__empty { padding: 0.8rem; }
+.ui-table__status--error { color: var(--ui-danger); }
+.ui-table__pages { align-items: center; display: flex; gap: 0.75rem; justify-content: flex-end; margin-top: 0.75rem; }
+.ui-table__pages button { background: var(--ui-surface); border: 1px solid var(--ui-border); border-radius: var(--ui-radius); color: var(--ui-text); min-height: 2.5rem; padding-inline: 0.75rem; }
+.ui-table__pages button:focus-visible, .ui-table__search input:focus-visible, .ui-table__scroll:focus-visible { outline: 3px solid var(--ui-accent); outline-offset: 2px; }
+.ui-table__pages button:disabled { opacity: 0.55; }
+</style>

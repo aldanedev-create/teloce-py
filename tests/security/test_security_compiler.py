@@ -156,6 +156,17 @@ function go() {
         for unexpected in ("S1004", "S1010", "S1007", "S1001"):
             assert unexpected not in found, f"unexpected {unexpected}: {found}"
 
+    def test_imported_safe_redirect_and_url_helpers_are_not_flagged(self):
+        result = compile_source(
+            '<UiForm :action="validateUrl(path)" />',
+            """
+import { safeRedirect as validateRedirect, safeUrl as validateUrl } from "teloce/secure";
+function go(path) { location.assign(validateRedirect(path)); }
+""",
+        )
+        assert "S1002" not in codes(result)
+        assert "S1007" not in codes(result)
+
     def test_prototype_member_access_in_templates(self):
         result = compile_source(
             '<p>{{ user.__proto__.role }}</p>'

@@ -300,6 +300,7 @@
   ],
   "teloce.compiler.runtime_imports": [
     "rewrite_teloce_imports",
+    "teloce_ui_imports",
     "unknown_teloce_imports"
   ],
   "teloce.compiler.security": [
@@ -941,6 +942,7 @@
     "runtime_declaration_files",
     "user_bound_names"
   ],
+  "teloce.ui": [],
   "teloce.version": [],
   "teloce.watcher": [
     "FileWatcher",

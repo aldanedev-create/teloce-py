@@ -9,13 +9,15 @@ import hashlib
 import inspect
 import json
 import os
+import posixpath
 import re
 import shutil
+import tempfile
 import time
 from collections.abc import Sequence
 from concurrent.futures import ProcessPoolExecutor
 from importlib.resources import files as package_files
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 from typing import Any, Dict, List, Optional
 
 from minifyjs import Options as MinifyJSOptions
@@ -39,10 +41,12 @@ from teloce.compiler.generator import (
 )
 from teloce.compiler.minifier import minify_css, minify_js
 from teloce.compiler.optimizer import Optimizer
+from teloce.compiler.runtime_imports import teloce_ui_imports
 from teloce.components.dependency_graph import DependencyGraph
 from teloce.javascript.tree_sitter_backend import parse_tree
 from teloce.compiler.runtime_imports import rewrite_teloce_imports
 from teloce.sfc.parser import SFCParser
+from teloce.sfc.script import ScriptParser
 from teloce.javascript.ts_transpile import rewrite_ts_specifiers
 from teloce.javascript.ts_transpile import transpile as transpile_ts
 from teloce.project.extensions import (
@@ -327,6 +331,12 @@ class Builder:
                     source_root = configured_source
             vel_files = self.scanner.scan(source_root, exclude_paths=[self.out_dir])
             self._prepare_composition_roots(vel_files)
+        try:
+            ui_build_files, ui_compiled = self._prepare_teloce_ui_components(vel_files)
+            ui_build_error = None
+        except (OSError, ValueError, RuntimeError) as error:
+            ui_build_files, ui_compiled = [], 0
+            ui_build_error = str(error)
         cache = self._load_build_cache()
         ts_files = self._ts_source_files(source_root) if self.options.get('typescript', True) else []
         source_hashes = {
@@ -387,6 +397,13 @@ class Builder:
                 'strict': bool(self.security_config.strict),
             },
         }
+        results["files"].extend(ui_build_files)
+        results["total"] += ui_compiled
+        results["compiled"] += ui_compiled
+        results["cache_misses"] += ui_compiled
+        if ui_build_error:
+            results["failed"] += 1
+            results["errors"].append({"file": "<teloce/ui>", "error": ui_build_error})
         if self.options.get('shared_runtime'):
             # Generated browser modules live below dist/static. Keep the
             # shared runtime in that same public tree so Flask, Django,
@@ -1830,6 +1847,147 @@ class Builder:
                 results['failed'] += 1
                 results['errors'].append({'file': str(ts_file), 'error': str(e)})
 
+    def _prepare_teloce_ui_components(
+        self, vel_files: Sequence[Path]
+    ) -> tuple[list[dict[str, Any]], int]:
+        """Build only the packaged UI components requested by project sources."""
+        if self.options.get("_skip_teloce_ui_build"):
+            return [], 0
+
+        requested: set[str] = set()
+        for path in vel_files:
+            source = self._read_source(path)
+            script = re.search(r"<script[^>]*>(.*?)</script>", source, re.DOTALL)
+            if script:
+                requested.update(name for name, _ in teloce_ui_imports(script.group(1)))
+        if not requested:
+            return [], 0
+
+        ui_package = package_files("teloce.ui").joinpath("components")
+        sources: dict[PurePosixPath, str] = {}
+        pending = {PurePosixPath(f"{name}.vel") for name in requested}
+        while pending:
+            relative = pending.pop()
+            if relative in sources:
+                continue
+            if relative.is_absolute() or ".." in relative.parts or relative.suffix != ".vel":
+                raise ValueError(f"Invalid teloce/ui component path: {relative}")
+            resource = ui_package.joinpath(*relative.parts)
+            if not resource.is_file():
+                raise ValueError(
+                    f"Unknown teloce/ui component '{relative.stem}'; "
+                    "check the component name and import it from teloce/ui."
+                )
+            source = resource.read_text(encoding="utf-8")
+            sources[relative] = source
+            script = re.search(r"<script[^>]*>(.*?)</script>", source, re.DOTALL)
+            if not script:
+                continue
+            parsed_script = ScriptParser(
+                {"source_extensions": self.source_extensions}
+            ).parse(script.group(1), str(relative))
+            pending.update(
+                PurePosixPath(f"{name}.vel")
+                for name, _ in teloce_ui_imports(script.group(1))
+            )
+            imports = parsed_script.imports
+            for item in imports:
+                if item.source.startswith(".") and Path(item.source).suffix in {"", ".vel"}:
+                    dependency_specifier = (
+                        item.source if item.source.endswith(".vel") else item.source + ".vel"
+                    )
+                    dependency = PurePosixPath(posixpath.normpath(
+                        str(relative.parent / dependency_specifier)
+                    ))
+                    if dependency.is_absolute() or ".." in dependency.parts:
+                        raise ValueError(
+                            f"teloce/ui component dependency escapes its package: {item.source}"
+                        )
+                    pending.add(dependency)
+
+        static_dir = Path(str(self.options.get("static_dir", "static")))
+        if static_dir.is_absolute() or ".." in static_dir.parts:
+            raise ValueError("static_dir must be a relative path inside the build output")
+        package_output = static_dir / "js" / "_teloce" / "ui" / "components"
+        with tempfile.TemporaryDirectory(prefix="teloce-ui-build-") as temporary:
+            temporary_root = Path(temporary)
+            temporary_sources = temporary_root / package_output
+            for relative, source in sources.items():
+                staged = temporary_sources / Path(*relative.parts)
+                staged.parent.mkdir(parents=True, exist_ok=True)
+                staged.write_text(source, encoding="utf-8")
+
+            def copy_css_resources(directory, relative=PurePosixPath(".")):
+                for child in directory.iterdir():
+                    child_relative = relative / child.name
+                    if child.is_dir():
+                        copy_css_resources(child, child_relative)
+                    elif child.name.endswith(".css"):
+                        staged = temporary_sources / Path(*child_relative.parts)
+                        staged.parent.mkdir(parents=True, exist_ok=True)
+                        staged.write_text(child.read_text(encoding="utf-8"), encoding="utf-8")
+
+            copy_css_resources(ui_package)
+            source_root = package_output.as_posix()
+            ui_builder = Builder({
+                **self.options,
+                "clean": True,
+                "bundle": False,
+                "spa": False,
+                "source_roots": [source_root],
+                "_skip_teloce_ui_build": True,
+            })
+            ui_result = ui_builder.build(temporary_root)
+            if ui_result["failed"]:
+                errors = "; ".join(str(item.get("error", item)) for item in ui_result["errors"])
+                raise RuntimeError(f"Could not build teloce/ui components: {errors}")
+
+            temporary_output = temporary_root / "dist"
+            generated_dir = temporary_output / package_output
+            generated_css = {
+                str(item.get("output", ""))
+                for item in ui_result.get("files", [])
+                if str(item.get("output", "")).startswith(package_output.as_posix() + "/")
+                and str(item.get("output", "")).endswith(".css")
+            }
+            ui_files: list[dict[str, Any]] = []
+            for generated in sorted(generated_dir.rglob("*")):
+                relative_output = generated.relative_to(temporary_output)
+                if generated.suffix != ".js" and relative_output.as_posix() not in generated_css:
+                    continue
+                destination = self.out_dir / relative_output
+                destination.parent.mkdir(parents=True, exist_ok=True)
+                if generated.suffix == ".js" and self.options.get("shared_runtime"):
+                    nested_runtime = ui_builder._shared_runtime_path()
+                    old_runtime = Path(
+                        os.path.relpath(nested_runtime, generated.parent)
+                    ).as_posix()
+                    target_runtime = Path(
+                        os.path.relpath(self._shared_runtime_path(), destination.parent)
+                    ).as_posix()
+                    if not old_runtime.startswith("."):
+                        old_runtime = "./" + old_runtime
+                    if not target_runtime.startswith("."):
+                        target_runtime = "./" + target_runtime
+                    code = generated.read_text(encoding="utf-8").replace(
+                        json.dumps(old_runtime), json.dumps(target_runtime)
+                    )
+                    destination.write_text(code, encoding="utf-8")
+                else:
+                    shutil.copy2(generated, destination)
+                input_name = (
+                    f"teloce-ui:{relative_output.stem}"
+                    if generated.suffix == ".css"
+                    else f"<teloce/ui:{relative_output.name}>"
+                )
+                ui_files.append({
+                    "input": input_name,
+                    "output": relative_output.as_posix(),
+                    "size": destination.stat().st_size,
+                })
+
+        return ui_files, int(ui_result.get("compiled", 0))
+
     def _compile_file(self, vel_file: Path) -> Dict[str, Any]:
         """Compile a single Teloce component source file."""
         source = self._read_source(vel_file)
@@ -1959,6 +2117,26 @@ class Builder:
                 name = parts[-1].strip()
                 if name:
                     resolved[name] = specifier
+        ui_component_root = package_files("teloce.ui").joinpath("components")
+        ui_output = (
+            self.out_dir
+            / str(self.options.get("static_dir", "static"))
+            / "js"
+            / "_teloce"
+            / "ui"
+            / "components"
+        )
+        for imported, local in teloce_ui_imports(source):
+            resource = ui_component_root.joinpath(f"{imported}.vel")
+            if not resource.is_file():
+                raise FileNotFoundError(
+                    f"Unknown teloce/ui component '{imported}' in {vel_file}"
+                )
+            child_output = ui_output / f"{imported}.js"
+            specifier = Path(os.path.relpath(child_output, output_path.parent)).as_posix()
+            if not specifier.startswith("."):
+                specifier = "./" + specifier
+            resolved[local] = specifier
         return resolved
 
     def _read_source(self, path: Path) -> str:

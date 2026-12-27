@@ -262,12 +262,12 @@ const __teloceCreateCompiledComponent = /** @param {CompiledDefinition} definiti
   // StrictMode (development only): mount, unmount, mount again so missing cleanup shows up.
   if (/** @type {DynamicRecord} */ (definition)?.methods?.__teloceStrict && !options.hydrate && !(/** @type {DynamicRecord} */ (options)).strictPass) {
     const create = () => __teloceCreateCompiledComponent(definition, /** @type {CompiledOptions} */ ({ ...options, strictPass: true }));
-    return /** @type {any} */ ({ mount: /** @param {any} target @param {any} [props] */ (target, props) => {
+    return { mount: /** @param {string | Element | null} target @param {DynamicRecord} [props] @returns {{unmount: () => void}} */ (target, props = {}) => {
       __teloceStrictOn = true;
       const report = __teloceTrackLeaks();
       try { create().mount(target, props).unmount(); } finally { report(); }
       return create().mount(target, props);
-    } });
+    } };
   }
   const template = String(options.template ?? "");
   const camelizeProp = /** @param {string} name */ name => String(name).replace(/-([a-z])/g, (_, character) => character.toUpperCase());
@@ -595,6 +595,13 @@ const __teloceCreateCompiledComponent = /** @param {CompiledDefinition} definiti
 
   const renderTemplate = /** @param {DynamicValue} source @param {DynamicRecord} scope */ (source, scope, loopScopes = new Map()) => {
     let output = String(source ?? "");
+    const eventAttribute = /** @param {string} eventKey */ eventKey => {
+      const [name, ...modifiers] = eventKey.split(".");
+      const encodedName = name.includes(":")
+        ? "__t-" + Array.from(name, character => character.codePointAt(0)?.toString(16) ?? "0").join("-")
+        : name;
+      return "data-teloce-event-" + [encodedName, ...modifiers].join(".");
+    };
     output = output.replace(/<slot\b([^>]*)>\s*<\/slot>/g, (_, attributes) => {
       const name = attributes.match(/(?:^|\s)name="([^"]*)"/)?.[1] || "default";
       return scope.__slots?.[name] || "";
@@ -615,8 +622,8 @@ const __teloceCreateCompiledComponent = /** @param {CompiledDefinition} definiti
       return `data-teloce-memo="${__teloceEscapeAttribute(JSON.stringify(value === undefined ? null : value))}"`;
     });
     output = output.replace(/v-model="([^"]*)"/g, (_, expression) => `data-teloce-model="${__teloceEscapeAttribute(expression)}"`);
-    output = output.replace(/v-on:([\w.-]+)="([^"]*)"/g, (_, name, expression) => `data-teloce-event-${name}="${__teloceEscapeAttribute(expression)}"`);
-    output = output.replace(/@([\w.-]+)="([^"]*)"/g, (_, name, expression) => `data-teloce-event-${name}="${__teloceEscapeAttribute(expression)}"`);
+    output = output.replace(/v-on:([\w:.-]+)="([^"]*)"/g, (_, name, expression) => `${eventAttribute(name)}="${__teloceEscapeAttribute(expression)}"`);
+    output = output.replace(/@([\w:.-]+)="([^"]*)"/g, (_, name, expression) => `${eventAttribute(name)}="${__teloceEscapeAttribute(expression)}"`);
     return output;
   };
 
@@ -1329,7 +1336,10 @@ const __teloceCreateCompiledComponent = /** @param {CompiledDefinition} definiti
       if (attribute.name.startsWith("data-teloce-event-")) {
         seenEvents.add(attribute.name);
         const eventKey = attribute.name.slice("data-teloce-event-".length);
-        const [eventName, ...modifiers] = eventKey.split(".");
+        const [encodedName, ...modifiers] = eventKey.split(".");
+        const eventName = encodedName.startsWith("__t-")
+          ? encodedName.slice(4).split("-").map(/** @param {string} value */ value => String.fromCodePoint(Number.parseInt(value, 16))).join("")
+          : encodedName;
         const actualEvent = nativeEvents.has(eventName) ? eventName : `teloce:${eventName}`;
         const signature = `${eventKey}=${attribute.value}`;
         const previous = eventRecords.get(attribute.name);

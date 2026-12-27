@@ -79,6 +79,7 @@ where = ["src"]
 [tool.setuptools.package-data]
 "teloce.runtime" = ["*.js", "plugins/*.js"]
 "teloce.ai" = ["templates/*.tmpl", "docs/*.md"]
+"teloce.ui" = ["components/*.vel", "components/*.css"]
 
 [tool.setuptools.dynamic]
 version = { attr = "teloce.version.__version__" }
