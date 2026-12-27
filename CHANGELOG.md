@@ -14,8 +14,8 @@
 - Added the static documentation website under `site/`, with project-site-
   relative hash routing, light/dark themes, published guides and lessons, a
   compiled UI gallery, search, release notes, example pages, and AI-readable
-  Markdown indexes. Its workflow builds and validates a Pages-ready artifact;
-  GitHub Pages deployment is not enabled.
+  Markdown indexes. Its workflow builds, validates, and deploys the site to
+  GitHub Pages.
 - Published the user-facing guides, security references, and numbered lessons
   in the static documentation site, with generated navigation, code-copy
   controls, edit links, local Markdown links, and previous/next page navigation.

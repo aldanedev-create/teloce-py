@@ -20,6 +20,8 @@ assets and routes also work under the `/teloce-py/` project-site path. Markdown
 rendering, search, and syntax highlighting use the pinned CDN assets in
 `index.html`, so the preview needs network access.
 
-The `Build documentation site` workflow validates the output and uploads a
-Pages-ready artifact. GitHub Pages deployment remains disabled until the
-repository owner enables it.
+The `Build documentation site` workflow validates and deploys the output to
+GitHub Pages on pushes to `main`. In repository settings, set **Settings →
+Pages → Build and deployment → Source** to **GitHub Actions**. The connected
+GitHub token did not have permission to change this repository setting
+automatically.
