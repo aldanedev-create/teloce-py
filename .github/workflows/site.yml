@@ -54,18 +54,3 @@ jobs:
       - name: Deploy site
         id: deployment
         uses: actions/deploy-pages@v4
-  deploy:
-    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
-    name: Deploy GitHub Pages
-    needs: build
-    runs-on: ubuntu-22.04
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    permissions:
-      pages: write
-      id-token: write
-    steps:
-      - name: Deploy site
-        id: deployment
-        uses: actions/deploy-pages@v4
